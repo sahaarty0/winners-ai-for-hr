@@ -119,6 +119,9 @@ h1, h2 { font-family: "Space Grotesk", "Cairo", system-ui, sans-serif; }
 .step { display: flex; align-items: center; gap: 10px; }
 .step .num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.82rem; background: var(--accent-soft); color: var(--accent); }
 .step.done .num { background: var(--accent); color: #fff; }
+.step.locked { opacity: 0.45; cursor: not-allowed; }
+.step.locked .num::after { content: "\1F512"; font-size: 0.7rem; }
+.step.locked .num { font-size: 0; }
 .step[aria-current="step"] .num { background: var(--btn); color: var(--btn-fg); }
 .step .lbl { min-width: 0; font-size: 0.84rem; color: var(--fg); }
 .guide { padding: 12px 18px; } .guide ul { margin: 4px 0 8px; padding-inline-start: 20px; font-size: 0.9rem; } .guide li { margin-bottom: 4px; }
@@ -1314,7 +1317,8 @@ function applyStatic() {
 function renderStepper() {
   $("stepper").innerHTML = T[state.lang].stages.map((label, i) => {
     const n = i + 1, num = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦"][i] : n;
-    return `<button class="step ${state.stage > n ? "done" : ""}" data-go="${n}" ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
+    const locked = n > (state.maxStage || 1);
+    return `<button class="step ${(state.maxStage || 1) > n && state.stage !== n ? "done" : ""} ${locked ? "locked" : ""}" data-go="${n}" ${locked ? 'disabled aria-disabled="true"' : ''} ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
   }).join("");
 }
 function navHtml(nextLabel, canNext = true) {
@@ -2060,8 +2064,14 @@ function canLeave(n) {
 }
 function flash(msg) { const el = document.createElement("div"); el.className = "warnbox"; el.textContent = msg; $("stage").prepend(el); setTimeout(() => el.remove(), 2400); }
 function go(n) {
-  if (n > state.stage) { const why = canLeave(n); if (why) { flash(why); return; } }
-  state.stage = n; render();
+  // guided wizard: a later step opens only after the previous one is completed
+  const reach = state.maxStage || 1;
+  if (n > state.stage) {
+    if (n > Math.max(reach, state.stage + 1)) return;
+    const why = canLeave(n); if (why) { flash(why); return; }
+    state.maxStage = Math.max(reach, n);
+  }
+  state.stage = n; render(); window.scrollTo && window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
