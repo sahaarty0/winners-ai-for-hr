@@ -20,3 +20,6 @@ Status: all content (Arabic translations, questions, exercises, thresholds, trai
 5. Add users by running `addUser_('assessor','Name')` and reading the code from the log.
 
 Limits: access codes are shared secrets over HTTPS, not full authentication. Use sample names only until data-protection review (Egypt PDPL 151/2020) is done. Tested only against a mocked backend, not a live Apps Script deployment.
+
+## Status (2026-11-29)
+Apps Script backend deployed and tested (ping, list, get, set with 50 KB payload, delete, role checks). Library imported into the Sheet via `importLibrary()` (reads `library_import.json` from this branch). Access codes are shared secrets and are not stored in this repo.

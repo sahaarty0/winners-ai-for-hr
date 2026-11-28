@@ -1351,7 +1351,7 @@ function r1() {
   drawProfile();
   $("company").oninput = () => { state.company = $("company").value; };
   $("saveProj").onclick = saveProject; drawProjects();
-  { const c = acCfg(); $("beUrl").value = c.url; $("beConn").onclick = async () => {
+  { const c = acCfg(); $("beUrl").value = c.url || "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec"; $("beConn").onclick = async () => {
     try { localStorage.setItem("ac_backend_url", $("beUrl").value.trim()); localStorage.setItem("ac_access_code", $("beCode").value.trim()); } catch (_) {}
     try { const j = await acCall({ action: "ping" }); acRole = j.role; $("beMsg").textContent = t("beOk", j.role) + (j.role === "viewer" ? " · " + t("beViewer") : ""); $("saveProj").disabled = j.role === "viewer"; drawProjects(); }
     catch (_) { acRole = ""; $("beMsg").textContent = t("beFail"); }
