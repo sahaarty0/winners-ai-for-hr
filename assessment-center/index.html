@@ -1449,7 +1449,7 @@ const state = {
   lang: "en", stage: 1, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
   candidates: [], assessors: [], sched: {}, cand: null, ex: null,
-  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", projectId: null, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
+  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", projectId: null, projectVersion:0, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
 };
 const t = (k, ...a) => { const v = T[state.lang][k]; return typeof v === "function" ? v(...a) : v; };
 const L = (o) => (o && (state.lang === "ar" ? o.ar : o.en)) || "";
@@ -2607,7 +2607,7 @@ function acShim() {
     get: async () => { const j = await acCall({ action: "list" }); return { docs: j.items.map(i => ({ id: i.id, data: () => i })) }; },
     doc: id => ({
       get: async () => { const j = await acCall({ action: "get", id }); return { data: () => j.item }; },
-      set: async o => { await acCall({ action: "set", id, name: o.name, company: o.company, data: o.data }); },
+      set: async o => { return await acCall({ action: "set", id, name: o.name, company: o.company, data: o.data, expectedVersion:o.expectedVersion||0 }); },
       delete: async () => { await acCall({ action: "delete", id }); }
     })
   }) };
@@ -2633,16 +2633,26 @@ async function drawProjects() {
     const snap = await db.collection("projects").get();
     const items = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) })).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 20);
     host.innerHTML = items.length ? `<ul class="plain">${items.map(p => `<li class="item"><span style="flex:1;min-width:0">${esc(p.name || p.id)} <span class="q-ind">${p.savedAt ? new Date(p.savedAt).toLocaleString(state.lang === "ar" ? "ar-EG" : "en-GB") : ""}</span></span><button class="ghost" data-loadp="${esc(p.id)}">${esc(t("load"))}</button><button class="ghost" data-delp="${esc(p.id)}">${esc(t("remove"))}</button></li>`).join("")}</ul>` : `<p class="q-ind">${esc(t("noProj"))}</p>`;
-    host.querySelectorAll("[data-loadp]").forEach(b => b.onclick = async () => { const d = await db.collection("projects").doc(b.dataset.loadp).get(); const data = d.data(); try { restoreState(data.data); state.projectId = p.id; state.approvedDecisions = data.decisions || {}; state.demoMode = false; $("projMsg").textContent = t("loaded"); render(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
+    host.querySelectorAll("[data-loadp]").forEach(b => b.onclick = async () => { const d = await db.collection("projects").doc(b.dataset.loadp).get(); const data = d.data(); try { restoreState(data.data); state.projectId = b.dataset.loadp; state.projectVersion=Number(data.revision||0); state.approvedDecisions = data.decisions || {}; state.demoMode = false; $("projMsg").textContent = t("loaded"); render(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
     host.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => { try { await db.collection("projects").doc(b.dataset.delp).delete(); drawProjects(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
   } catch (_) { host.innerHTML = `<p class="q-ind">${esc(t("saveErr"))}</p>`; }
 }
 async function saveProject() {
   const db = await getDb(); if (!db) return;
   const name = ($("projName").value || "").trim() || `${state.company} · ${state.title}`;
-  const id = (name.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "project") + "-" + Date.now().toString(36);
-  try { await db.collection("projects").doc(id).set({ name, company: state.company, savedAt: Date.now(), data: snapshotState() }); state.projectId = id; state.approvedDecisions = {}; $("projMsg").textContent = t("saved"); drawProjects(); }
-  catch (_) { $("projMsg").textContent = t("saveErr"); }
+  if(Object.keys(state.approvedDecisions||{}).length){
+    $("projMsg").textContent=state.lang==="ar"?"المشروع فيه نتائج معتمدة؛ مينفعش تعدّل النسخة دي.":"Approved projects are locked. Create a new project copy.";return;
+  }
+  const id=state.projectId||("ac-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7));
+  try{
+    const result=await db.collection("projects").doc(id).set({name,company:state.company,savedAt:Date.now(),data:snapshotState(),expectedVersion:state.projectVersion||0});
+    state.projectId=id;state.projectVersion=Number(result?.revision||state.projectVersion||0);
+    $("projMsg").textContent=t("saved");drawProjects();
+  }catch(err){
+    $("projMsg").textContent=err?.message==="conflict_reload_project"?
+      (state.lang==="ar"?"فيه تعديل أحدث على المشروع؛ افتحه تاني قبل الحفظ.":"A newer version exists. Reload before saving."):
+      (state.lang==="ar"?"تعذر الحفظ؛ راجع الصلاحيات والربط.":"Could not save. Check access and connection.");
+  }
 }
 
 // ---- Stage 6
