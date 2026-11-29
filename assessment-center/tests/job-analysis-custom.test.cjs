@@ -122,4 +122,11 @@ check('Coverage allocator assigns two exercises to each of fourteen competencies
  f();for(const c of codes)assert.equal(exs.filter(e=>state.matrix[e.id+'|'+c.code]).length,2);
  for(const e of exs)assert.ok(codes.filter(c=>state.matrix[e.id+'|'+c.code]).length<=5);
 });
+
+check('Generic single-word match cannot default a specialist to L1',()=>{
+ const c=[{code:'FC03',en:'Networking'}];
+ const lib={FC03:{1:[{en:'Builds relationships',ar:'يبني علاقات'}],2:[{en:'Uses relationships',ar:'يستفيد من العلاقات'}],3:[{en:'Builds a network of relationships',ar:'يبني شبكة العلاقات'}]}};
+ const a=tools.analyze('الواجبات والمسؤوليات:\nبناء علاقات مع الجامعات ومراكز التوظيف لتوفير مرشحين مؤهلين.',c,{},[],'أخصائي توظيف',lib);
+ assert.ok(a.mappings[0].level>=2);
+});
 console.log('Assessment Job Analysis and Custom Competency checks registered: '+n+' (plus asynchronous TXT test).');

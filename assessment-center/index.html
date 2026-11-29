@@ -376,7 +376,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
   </div>
 </div>
 
-<script src="./job-document.js?v=2.4"></script>
+<script src="./job-document.js?v=2.4.1"></script>
 <script src="./exercise-generator.js"></script>
 <script>
 // ============ LANGUAGE ============
@@ -1816,7 +1816,7 @@ function drawProfile() {
       state.manual.add(code);
     } else if (v === state.predicted.codes[code].level) state.manual.delete(code); else state.manual.add(code);
     if(state.jobProposal?.applied){const item=state.jobProposal.mappings.find(m=>m.code===code);
-      if(item){item.level=v;item.reason="Required level edited by reviewer";item.reasonAr="تم تعديل المستوى يدويًا";item.confidence="REVIEWER_EDITED";}
+      if(item){item.level=v;if(item.indicatorRef?.level!==v)item.indicatorRef=null;item.reason="Required level edited by reviewer";item.reasonAr="تم تعديل المستوى يدويًا";item.confidence="REVIEWER_EDITED";}
     }
     state.indicatorPlan={};state.exerciseDesign=null;drawProfile();
   });
@@ -1840,7 +1840,7 @@ function reviewJobDocument(){
   }
   state.jobCandidateProposal={kind:state.jobSourceKind||"JD",
     sourceName:(state.jobFileName|| (state.lang==="ar"?"نص ملصوق":"Pasted job text")).slice(0,200),
-    excludedAssessmentSections:analyzed.excludedAssessmentSections, mappings:analyzed.mappings.map(m=>({...m,selected:true}))};
+    excludedAssessmentSections:analyzed.excludedAssessmentSections, mappings:analyzed.mappings.map((m,i)=>({...m,selected:i<Math.floor(EX.length*AC_RULES.exerciseCompetenciesMax/2)}))};
   msg.textContent=state.lang==="ar"?"راجع الاقتراحات والمؤشر المرجعي لكل مستوى." :"Review suggestions and each level's library reference.";
   if(analyzed.excludedAssessmentSections)msg.textContent+=state.lang==="ar"?" تم استبعاد أقسام التقييم وKPIs من التحليل.":" Appraisal and KPI sections excluded.";
   renderJobDocumentPreview();drawProfile();
@@ -1868,7 +1868,7 @@ function renderJobDocumentPreview(){
     draft.mappings[Number(x.dataset.jobUse)].selected=x.checked;
   });
   host.querySelectorAll("[data-job-level]").forEach(x=>x.onchange=()=>{
-    const m=draft.mappings[Number(x.dataset.jobLevel)];m.level=Number(x.value);m.confidence="REVIEWER_EDITED";m.reason="Required level edited by reviewer";m.reasonAr="تم تعديل المستوى يدويًا";
+    const m=draft.mappings[Number(x.dataset.jobLevel)];m.level=Number(x.value);if(m.indicatorRef?.level!==m.level)m.indicatorRef=null;m.confidence="REVIEWER_EDITED";m.reason="Required level edited by reviewer";m.reasonAr="تم تعديل المستوى يدويًا";
   });
   $("cancelJobSuggestions").onclick=()=>{state.jobCandidateProposal=null;renderJobDocumentPreview();drawProfile();$("jobDocMessage").textContent=ar?"تم إلغاء الاقتراحات غير المطبقة.":"Unapplied suggestions discarded.";};
   $("applyJobSuggestions").onclick=()=>{
@@ -1879,6 +1879,7 @@ function renderJobDocumentPreview(){
       msg.textContent=ar?"فيه درجات محفوظة؛ ابدأ مشروع تقييم جديد قبل تغيير خريطة الكفاءات.":"Existing ratings must not be overwritten. Start a new project.";return;
     }
     const customSelected=(state.customCompetencies||[]).filter(c=>state.selComps.has(c.code)).map(c=>c.code);
+    if(Math.ceil((chosen.length+customSelected.length)*2/AC_RULES.exerciseCompetenciesMax)>EX.length){msg.textContent=ar?"عدد الكفاءات يتجاوز سعة التمارين السبعة. اختَر 17 كفاءة بحد أقصى لضمان تمرينين لكل كفاءة.":"Selected competencies exceed seven-exercise capacity. Select at most 17 for two exercises each.";return;}
     state.selComps=new Set(chosen.map(x=>x.code).concat(customSelected));
     state.manual=new Set(customSelected.concat(chosen.filter(m=>m.confidence==="REVIEWER_EDITED").map(m=>m.code)));
     for(const m of chosen){
@@ -1891,7 +1892,6 @@ function renderJobDocumentPreview(){
     state.indicatorPlan={};state.exerciseDesign=null;state.legacyExerciseDesign=false;
     state.designInit=true;
     const needed=Math.max(3,Math.ceil(state.selComps.size*2/AC_RULES.exerciseCompetenciesMax));
-    if(needed>EX.length){state.designInit=false;}
     for(const e of EX)if(state.selEx.size<Math.min(needed,EX.length))state.selEx.add(e.id);
     autoMatrix();
     state.jobCandidateProposal=null;

@@ -59,7 +59,7 @@ const STOP_SECTION=/(?:نموذج\s*تقييم\s*(?:360|٣٦٠)|(?:تقييم|ا
 const DUTY_HEAD=/(?:الغرض من الوظيف[هة]|الواجبات والمس[ئو]وليات|المهارات والكفاءات الاساسي[هة]|الخصائص الشخصي[هة]|job purpose|job responsibilities|key responsibilities|essential competencies|personal attributes)/i;
 function sectionText(text){
  const input=String(text||"").slice(0,100000).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"");
- const stop=input.search(STOP_SECTION); // also check normalized form via line scanning, preserving source excerpts
+ // Scan lines in original order, preserving source excerpts.
  let skipped=false,role=[],kind="general";
  for(const line of input.split(/\r?\n/)){
   const x=norm(line).replace(/ة/g,"ه");
@@ -110,11 +110,11 @@ function libraryScore(clause,indicator){
  // A concept plus supporting lexical overlap, or two independent concepts, is preferred.
  return {score:2*c+Math.min(w,4)*0.7,w,c};
 }
-function indicatorMatch(code,evidence,library,cap){
+function indicatorMatch(code,evidence,library,cap,floor=1){
  const refs=library?.[code];if(!refs)return null;
  let options=[];
  for(let lv=1;lv<=5;lv++){
-  if(lv>cap)continue;
+  if(lv>cap||lv<floor)continue;
   for(let i=0;i<(refs[lv]||[]).length;i++){
    const ref=refs[lv][i],en=ref.en||"",ar=ref.ar||"";
    const scores=[libraryScore(evidence,en),libraryScore(evidence,ar)].sort((a,b)=>b.score-a.score);
@@ -141,12 +141,13 @@ function analyze(text,comps,baseLevels,deptCodes,jobTitle,library){
      // Generic verbs and purpose statements cannot establish high authority on their own.
      let cap=lev?.level||3;
      if(library&&(kind==="purpose"||kind==="skills"))cap=Math.min(cap,3);
-     const ref=indicatorMatch(c.code,s,library,cap);
      const restricted=lev?.level===1;
+     const floor=restricted||fallback(title)===1?1:2;
+     const ref=indicatorMatch(c.code,s,library,cap,floor);
      const explicitHigh=lev?.level>=4&&kind!=="purpose"&&kind!=="skills"&&/(?:approve|allocate resources|manage budgets|lead a team|lead the team|enterprise-wide|enterprise strategy|across business units|corporate strategy|اعتماد|تخصيص الموارد|قياده فريق|اداره فريق|على مستوى المؤسسه|استراتيجيه المؤسسه)/i.test(lex(s));
      let level,confidence;
      if(restricted){level=1;confidence="SCOPE_LIMIT";}
-     else if(ref){level=ref.level;confidence="INDICATOR_MATCH";}
+     else if(ref){level=ref.level;confidence=ref.score>=4?"INDICATOR_MATCH":"REVIEW_REQUIRED";}
      else if(lev&&(!library||explicitHigh)){level=cap;confidence="DIRECT_RULE";}
      else if(lev?.level===2){level=2;confidence="REVIEW_REQUIRED";}
      else{level=library?2:(lev?.level||fallback(title));confidence="REVIEW_REQUIRED";}
@@ -157,8 +158,8 @@ function analyze(text,comps,baseLevels,deptCodes,jobTitle,library){
    const rank=e=> (e.ref?e.ref.score:0)+(e.kind==="duties"?1.5:e.kind==="skills"?.5:0)+(e.confidence==="SCOPE_LIMIT"?3:0)+(e.confidence==="DIRECT_RULE"?1:0);
    const best=evidence.slice().sort((a,b)=>rank(b)-rank(a)||b.hits.length-a.hits.length||a.level-b.level)[0];
    const hits=[...new Set(evidence.flatMap(e=>e.hits))],level=best.level,ref=best.ref;
-   const rationale=ref?"Closest library indicator L"+ref.level+" ("+(ref.index+1)+"); review behavioral equivalence.":best.confidence==="SCOPE_LIMIT"?"Explicit supervised scope; L1 draft.":best.confidence==="DIRECT_RULE"?"Scope cue: "+best.signal+"; L"+level+" draft.":"Insufficient level-specific evidence; conservative L"+level+" for review.";
-   const rationaleAr=ref?"أقرب مؤشر سلوكي بالمكتبة L"+ref.level+" ("+(ref.index+1)+")؛ راجع التكافؤ السلوكي.":best.confidence==="SCOPE_LIMIT"?"نطاق إشراف مباشر؛ مقترح L1.":best.confidence==="DIRECT_RULE"?"دلالة نطاق المسؤولية: "+best.signal+"؛ مقترح L"+level+".":"الدليل على المستوى غير كافٍ؛ مقترح تحفظي L"+level+" للمراجعة.";
+   const rationale=ref?(best.confidence==="REVIEW_REQUIRED"?"Weak match to library indicator L":"Closest library indicator L")+ref.level+" ("+(ref.index+1)+"); review behavioral equivalence.":best.confidence==="SCOPE_LIMIT"?"Explicit supervised scope; L1 draft.":best.confidence==="DIRECT_RULE"?"Scope cue: "+best.signal+"; L"+level+" draft.":"Insufficient level-specific evidence; conservative L"+level+" for review.";
+   const rationaleAr=ref?(best.confidence==="REVIEW_REQUIRED"?"تطابق ضعيف مع مؤشر بالمكتبة L":"أقرب مؤشر سلوكي بالمكتبة L")+ref.level+" ("+(ref.index+1)+")؛ راجع التكافؤ السلوكي.":best.confidence==="SCOPE_LIMIT"?"نطاق إشراف مباشر؛ مقترح L1.":best.confidence==="DIRECT_RULE"?"دلالة نطاق المسؤولية: "+best.signal+"؛ مقترح L"+level+".":"الدليل على المستوى غير كافٍ؛ مقترح تحفظي L"+level+" للمراجعة.";
    result.push({code:c.code,name:c.en||c.ar||c.code,level,score:hits.length+(best.ref?best.ref.score:0)+((deptCodes||[]).includes(c.code)?1:0),hits:hits.slice(0,5),evidence:best.clause,levelSignal:best.signal,confidence:best.confidence,indicatorRef:ref?{key:ref.key,level:ref.level,en:ref.en,ar:ref.ar}:null,reason:rationale,reasonAr:rationaleAr});
  }
  result.sort((a,b)=>b.score-a.score||a.code.localeCompare(b.code));
