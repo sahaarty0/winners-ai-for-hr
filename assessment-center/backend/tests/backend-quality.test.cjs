@@ -25,7 +25,8 @@ const H = {
   Indicators:['indicator_id','competency_code','level','indicator_en','indicator_ar','indicator_ar_alt_draft','source','status','added_at','arabic_review_status'],
   Questions:['question_id','competency_code','level','question_type','question_ar','question_en','positive_indicators','negative_indicators','source','status'],
   Training_Resources:['resource_id','competency_code','kind','text_en','text_ar','source','status','added_at'],
-  System_Config:['key','value','status','owner','notes']
+  System_Config:['key','value','status','owner','notes'],
+  Indicator_Plans:['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at']
 };
 Object.entries(H).forEach(([name,h])=>db[name]=[h]);
 db.Access.push(['','admin','Admin','active','','owner@example.test'],
@@ -77,6 +78,7 @@ const snapshot={company:'TEST',dept:'hr',title:'HR Manager',candidates:[{id:'c1'
  checks:{purpose:true,job:true,train:true,indep:true,consent:true,access:true,fair:true,data:true},
  ratings:{'c1|cbi|CC01|a1':5},notes:{fake:'not valid'},final:{'c1|CC01':5}};
 check('Admin saves a versioned project',()=>assert.equal(call('admin','set',{id:'p1',name:'Demo',data:JSON.stringify(snapshot),expectedVersion:0}).revision,1));
+check('Four selected indicators are saved per exercise',()=>assert.equal(db.Indicator_Plans.filter(r=>r[7]==='active').length,8));
 check('Unverified browser scores are discarded',()=>assert.equal(Object.keys(JSON.parse(call('admin','get',{id:'p1'}).item.data).ratings).length,0));
 check('Stale project versions are rejected',()=>assert.equal(call('admin','set',{id:'p1',name:'Demo',data:JSON.stringify(snapshot),expectedVersion:0}).error,'conflict_reload_project'));
 check('Assessor only gets their assignment',()=>assert.equal(call('a1','assigned').assignments.length,1));
