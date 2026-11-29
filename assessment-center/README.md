@@ -1,25 +1,58 @@
-# Winners Assessment Center (prototype)
+# Winners Assessment Center — Assessment & Development Platform
 
-Bilingual (EN/AR, RTL) competency-based Assessment Center prototype.
+**الإصدار: Backend v2.0 — 29 نوفمبر 2026**
 
-- `index.html`: single-file prototype (6 stages: profile, design, people, assessment, integration, reports). Open in a browser. Persistence (db), AI suggestions and downloads work only when hosted as a Claude artifact; otherwise they fall back gracefully.
-- `Winners_Assessment_Library.xlsx`: library workbook (competencies, indicators, jobs, questions, training resources, audit log).
-- `indicators_ar_deepl.json`: Arabic indicators (DeepL machine translation, draft).
-- `training_resources.json`: suggested training topics per competency (EN/AR pairs, draft).
+منصة ثنائية اللغة لتصميم وتشغيل مراكز التقييم والتطوير. تم الحفاظ على المراحل الست الأصلية:
+**Job Profile → Design → People → Assessment → Integration → Reports**.
 
-Status: all content (Arabic translations, questions, exercises, thresholds, training topics) is draft pending SME review. Privacy notes mention Egypt PDPL 151/2020 and require legal review.
+## ما الذي اتغير في المراحل الأربع؟
 
-## Optional Google Sheet backend (v15)
+| المرحلة | ما تم إنجازه | حالة التشغيل |
+|---|---|---|
+| 1. قاعدة البيانات | Google Sheets منظمة، فهرس الوظائف، سجل الملاحظات والدرجات، إدارة الإصدارات، ربط مكتبة الكفاءات من الـBackend | تم إنشاء التبويبات، ربط الوظائف ينتظر اعتماد بيانات حقيقية |
+| 2. الأمان | Google Identity Token بدل كود دخول مشترك، صلاحيات Admin / Manager / Assessor / Viewer، وعزل التقييمات حسب التكليف | الكود مكتمل، يحتاج OAuth Client ID وإعادة نشر Apps Script |
+| 3. التقييم | عدم إصدار Ready تلقائيًا، فصل Not Observed عن الدرجة المنخفضة، أدلة مستقلة، اعتماد بشري بمراجعة الوظيفة والكفاءات | منطق الكود مكتمل، يحتاج تجربة حية وبيانات وظائف معتمدة |
+| 4. الجودة | اختبارات Backend آلية على بيانات وهمية، سجل Validation_Results، حفظ نسخ المشاريع وتوثيق القرارات | اختبارات محاكاة ناجحة؛ الاختبارات الحية والاعتماد المهني لم تكتمل |
 
-`backend/Code.gs` is an Apps Script web app that stores projects in your Google Sheet and gives three roles via access codes (admin, assessor, viewer).
+## ملفات العمل
 
-1. Open the Google Sheet, then Extensions > Apps Script, paste `Code.gs`.
-2. Run `setup()` once and authorise. The first admin code is printed in the execution log (shown once, store it).
-3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
-4. Open `index.html` (host it, for example on GitHub Pages), expand "Backend (Google Sheet)" in stage 1, paste the web app URL and your code, press Connect.
-5. Add users by running `addUser_('assessor','Name')` and reading the code from the log.
+- `index.html` — واجهة المتدربين والمقيمين مع صلاحيات Google.
+- `backend/Code.gs` — Backend v2 لـGoogle Apps Script.
+- `backend/tests/backend-quality.test.cjs` — اختبارات قابلة لإعادة التشغيل.
+- `Winners_Assessment_Library.xlsx` — نسخة مرجعية من مكتبة الكفاءات.
+- `indicators_ar_deepl.json` — ترجمة عربية **مسودة، وليست معتمدة**.
+- `training_resources.json` — مقترحات تدريبية **مسودة**.
 
-Limits: access codes are shared secrets over HTTPS, not full authentication. Use sample names only until data-protection review (Egypt PDPL 151/2020) is done. Tested only against a mocked backend, not a live Apps Script deployment.
+## تفعيل الربط الجديد — 5 خطوات بسيطة
 
-## Status (2026-11-29)
-Apps Script backend deployed and tested (ping, list, get, set with 50 KB payload, delete, role checks). Library imported into the Sheet via `importLibrary()` (reads `library_import.json` from this branch). Access codes are shared secrets and are not stored in this repo.
+1. افتح **Google Cloud Console** وأنشئ **OAuth Client ID** من نوع Web Application. أضف `https://sahaarty0.github.io` في **Authorized JavaScript Origins**، وأضف أي نطاق آخر تُنشر عليه الأداة. احتفظ بالـClient ID.
+2. افتح ملف **Winners Assessment Platform - Backend** في Google Sheets، ثم **Extensions → Apps Script**. استبدل محتوى `Code.gs` بالنسخة الموجودة هنا، ثم شغّل `setup()` مرة واحدة.
+3. في **Apps Script → Project Settings → Script Properties** أضف `ASSESSMENT_GOOGLE_CLIENT_ID` وقيمته الـClient ID من الخطوة الأولى.
+4. أنشئ **New Deployment → Web App**: Execute as **Me**، وWho has access **Anyone** فقط لأن الـBackend يتحقق من **Google ID Token** عند كل طلب. إذا كانت سياسة المؤسسة تمنع هذا النمط، يجب اختيار بنية API مصادقة مؤسسية مختلفة قبل استخدام بيانات حقيقية.
+5. افتح الواجهة؛ من **Backend (Google Sheet)** أدخل رابط الـWeb App والـClient ID، ثم اضغط **الدخول بحساب Google**. لا تستخدم أكواد الوصول القديمة.
+
+**الصلاحيات:** عمود `email` في تبويب `Access` هو هوية المستخدم المعتمدة. لا تمنح دور `admin` إلا لمسؤول النظام. ويمكن إسناد مقيم إلى مهمة فقط بعد إضافة بريده داخل بيانات المقيّمين بالمشروع وحفظه.
+
+## ضوابط مهمة قبل الاستخدام الحقيقي
+
+- تبويبا `Jobs` و`Job_Competencies` لم تتم تعبئتهما بوظائف معتمدة. **لن يُسمح باعتماد قرار جاهزية** قبل استكمالها من Job Analysis معتمد.
+- كل سؤال من `Questions` والترجمة العربية والتوصيات التدريبية يحتاج مراجعة HR/SME ثم اعتماد إصدار واضح.
+- لا يجوز اعتبار **نسبة اتفاق المقيمين الوصفية** دليلًا كافيًا على الثبات أو الصدق العلمي؛ ذلك يحتاج دراسة مستقلة.
+- كل تقييم نهائي يحتاج أدلة سلوكية موثقة، وتغطية كفاءات عبر تمارين متعددة، ومقيمين مستقلين، وقرارًا بشريًا.
+- يتطلب تشغيل الأداة ببيانات حقيقية مراجعة الخصوصية ومدة الاحتفاظ بالبيانات وإجراءات التظلّم والاعتراض لدى جهة العمل.
+
+## الاختبارات
+
+يمكن لأي مطوّر تشغيل الاختبارات على جهازه:
+
+```bash
+node assessment-center/backend/tests/backend-quality.test.cjs
+```
+
+ويعمل GitHub Actions على اختبار نسخة الـBackend عند تعديل ملفاتها. **نجاح اختبارات Mock لا يعني أن Web App المنشور قد تم اختباره**.
+
+## الحالة المعتمدة
+
+**النسخة المصدرية وGoogle Sheets مطورتان. أما نشر Apps Script v2 وضبط Google OAuth واختبار التشغيل الحي ومراجعة الخبراء فلم تُنجز من هذه الجلسة.**
+
+هذا تحديث على المشروع الحالي وليس إنشاء مشروع جديد.
