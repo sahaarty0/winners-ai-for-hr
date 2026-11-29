@@ -101,4 +101,25 @@ check('Original Koliverastein header logo is visible and old badge removed',()=>
  assert.ok(!html.includes('WINNERS · ASSESSMENT CENTER'));
  assert.ok(!html.includes('WINNERS · مركز التقييم'));
 });
+
+check('Recruitment technology and metadata separation',()=>{
+ const set=[{code:'FC12',en:'Applying Expertise & Technology'},{code:'LC02',en:'Planning & Organizing'},{code:'FC01',en:'Business Acumen'}];
+ const doc='الإدارة / القسم: الموارد البشرية\nالواجبات والمسئوليات:\nاستخدام منصات التوظيف الرقمية و ATS للبحث عن المرشحين المناسبين.\nنموذج تقييم 360 درجة\nالميزانية المخصصة';
+ const a=tools.analyze(doc,set,{},[],'أخصائي توظيف');
+ assert.ok(a.mappings.some(m=>m.code==='FC12'));assert.ok(!a.mappings.some(m=>m.code==='LC02'||m.code==='FC01'));assert.equal(a.excludedAssessmentSections,true);
+});
+check('Library indicator constrains the level and is visible as evidence',()=>{
+ const c=[{code:'FC12',en:'Applying Expertise & Technology'}];
+ const lib={FC12:{2:[{en:'Uses digital tools and technology effectively',ar:'يستخدم أدوات التوظيف الرقمية بفعالية'}],4:[{en:'Creates enterprise governance systems',ar:'يضع حوكمة المؤسسة'}]}};
+ const a=tools.analyze('الواجبات والمسؤوليات:\nاستخدام أدوات التوظيف الرقمية بفعالية للبحث عن المرشحين المناسبين.',c,{},[],'أخصائي توظيف',lib);
+ assert.equal(a.mappings[0].level,2);assert.equal(a.mappings[0].indicatorRef.key,'2:0');
+});
+check('Coverage allocator assigns two exercises to each of fourteen competencies',()=>{
+ const src=html.slice(html.indexOf('function autoMatrix()'),html.indexOf('function matrixCodes('));
+ const codes=Array.from({length:14},(_,i)=>({code:'C'+i})),exs=['cbi','inbox','case','role','group','pres'].map(id=>({id}));
+ const state={selComps:new Set(codes.map(c=>c.code)),selEx:new Set(exs.map(e=>e.id))};
+ const f=new Function('state','EX','COMPS','AC_RULES','SUIT',src+';return autoMatrix;')(state,exs,codes,{exerciseCompetenciesMax:5},{});
+ f();for(const c of codes)assert.equal(exs.filter(e=>state.matrix[e.id+'|'+c.code]).length,2);
+ for(const e of exs)assert.ok(codes.filter(c=>state.matrix[e.id+'|'+c.code]).length<=5);
+});
 console.log('Assessment Job Analysis and Custom Competency checks registered: '+n+' (plus asynchronous TXT test).');

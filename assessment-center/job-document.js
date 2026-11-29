@@ -2,27 +2,27 @@
 (function(root){
 "use strict";
 const K={
-CC01:["customer","client","customer experience","العميل","العملاء","خدمة العملاء"],
-CC02:["sales target","targets","results","revenue","performance","المستهدف","النتائج","تحقيق الأهداف","الإيرادات"],
-CC03:["accountability","responsibility","ownership","compliance","المساءلة","المسؤولية","الالتزام"],
-CC04:["collaboration","teamwork","team","التعاون","العمل الجماعي","الفريق"],
-CC05:["innovation","creative","continuous improvement","الابتكار","التحسين المستمر"],
+CC01:["customer","client","customer experience","العميل","العملاء","خدمة العملاء","تجربة المرشحين","احتياجات الادارات"],
+CC02:["sales target","targets","results","revenue","performance","المستهدف","النتائج","تحقيق الأهداف","الإيرادات","سرعة وكفاءة","الوفاء بمواعيد","مواعيد التعيين"],
+CC03:["accountability","responsibility","ownership","compliance","المساءلة","المسؤولية","الالتزام","الامتثال","الاجراءات القانونية","اللوائح العمالية","labor regulations","legal compliance"],
+CC04:["collaboration","teamwork","team","التعاون","العمل الجماعي","الفريق","فرق العمل","العمل مع الادارات","التنسيق مع الادارات"],
+CC05:["innovation","creative","continuous improvement","الابتكار","التحسين المستمر","تحسين عمليات","process improvement"],
 LC01:["coach","coaching","mentoring","mentor","develop team","train employees","تطوير الفريق","تدريب الموظفين","التوجيه","تطوير الموظفين"],
-LC02:["planning","plan","organizing","resources","scheduling","التخطيط","تخطيط","تنظيم العمل","الموارد","الجدولة"],
+LC02:["planning","plan","organizing","resources","scheduling","التخطيط","تخطيط","تنظيم العمل","تخصيص الموارد","الجدولة","خطط التوظيف","اعداد الخطط","تنظيم المقابلات","جدولة المقابلات"],
 LC03:["change management","transformation","lead change","إدارة التغيير","قيادة التغيير","التحول"],
 LC04:["decision making","decisions","decide","decision-making","make decisions","اتخاذ القرار","القرارات"],
 FC01:["business strategy","commercial","budget","profit","market","استراتيجية الأعمال","الميزانية","الربحية","السوق"],
-FC02:["communication","presentation","reporting","prepare reports","reports","التواصل","العرض","التقارير"],
-FC03:["networking","partnerships","relationships","بناء العلاقات","الشراكات"],
-FC04:["data analysis","analyze","analyse","analytics","insights","collect data","collect standard data","analyzing data","analysing data","تحليل البيانات","التحليل","المؤشرات"],
+FC02:["communication","presentation","reporting","prepare reports","reports","التواصل","العرض التقديمي","التقارير","اجراء المقابلات","الاستماع الجيد"],
+FC03:["networking","partnerships","relationships","بناء العلاقات","بناء علاقات","الشراكات","مصادر استقطاب","مصادر التوظيف"],
+FC04:["data analysis","analyze","analyse","analytics","insights","collect data","collect standard data","analyzing data","analysing data","تحليل البيانات","التحليل","تحليل معدلات","تحليل الاحتياجات","فحص السير الذاتية","تحليل السير الذاتية"],
 FC05:["adapt","flexible","changing priorities","التكيف","المرونة"],
 FC06:["problem solving","root cause","resolve issues","حل المشكلات","الأسباب الجذرية"],
 FC07:["influence","persuasion","negotiation","التأثير","الإقناع","التفاوض"],
 FC08:["trust","integrity","ethical","confidentiality","السرية","النزاهة","الثقة"],
 FC09:["learning agility","continuous learning","upskill","التعلم المستمر","تنمية المهارات"],
-FC10:["attention to detail","accuracy","quality control","audit","التدقيق","الدقة","ضبط الجودة"],
+FC10:["attention to detail","accuracy","quality control","audit","التدقيق","الدقة","ضبط الجودة","الانتباه للتفاصيل","فحص السير الذاتية"],
 FC11:["initiative","proactive","self starter","المبادرة","استباقي"],
-FC12:["technical expertise","systems","technology","digital tools","software","automation","الخبرة الفنية","التقنية","الأنظمة","الأتمتة"]
+FC12:["technical expertise","systems","technology","digital tools","software","automation","الخبرة الفنية","التقنية","التقنيات","الأنظمة","الأتمتة","ادوات التوظيف الرقمية","منصات التوظيف الرقمية","قواعد بيانات","قاعدة بيانات","ats","linkedin","recruitment platforms","applicant tracking system"]
 };
 function norm(s){return String(s||"").normalize("NFKC").toLowerCase().replace(/[\u064b-\u065f\u0670]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/\s+/g," ").trim();}
 function hasTerm(source,raw){
@@ -51,29 +51,118 @@ function directLevel(s){
  for(const [level,terms] of SIGNALS.slice(0,4)){const hit=terms.find(t=>hasTerm(s,t));if(hit)return {level,signal:hit};}
  return null;
 }
-function analyze(text,comps,baseLevels,deptCodes,jobTitle){
+
+/* Match role responsibilities to actual level-specific behavioral indicators.
+   A lexical/conceptual matcher, not semantic AI or validated job analysis. */
+const META=/^(?:(?:المسمي|المسمى) الوظيفي|job title|العائله الوظيفيه|العائلة الوظيفية|مكان العمل|كود الوظيف|الرئيس المباشر|reports to|الاداره\s*\/|الادارة\s*\/|department|job code|location|page \d|top of form|bottom of form)/i;
+const STOP_SECTION=/(?:نموذج\s*تقييم\s*(?:360|٣٦٠)|(?:تقييم|التقييم)\s*(?:360|٣٦٠)\s*درج|التقييم\s*بمؤشرات\s*الاداء\s*الرئيسي[هة]|(?:key performance indicators|performance appraisal|360.degree feedback|360.degree assessment|rating scale|kpi(?:s)?\s*[:：]))/i;
+const DUTY_HEAD=/(?:الغرض من الوظيف[هة]|الواجبات والمس[ئو]وليات|المهارات والكفاءات الاساسي[هة]|الخصائص الشخصي[هة]|job purpose|job responsibilities|key responsibilities|essential competencies|personal attributes)/i;
+function sectionText(text){
+ const input=String(text||"").slice(0,100000).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"");
+ const stop=input.search(STOP_SECTION); // also check normalized form via line scanning, preserving source excerpts
+ let skipped=false,role=[],kind="general";
+ for(const line of input.split(/\r?\n/)){
+  const x=norm(line).replace(/ة/g,"ه");
+  if(STOP_SECTION.test(x)||STOP_SECTION.test(line)){skipped=true;break;}
+  if(META.test(x)||/^(?:شركه\s|الاداره العامه|بطاقه وصف وظيفي|\(بطاقه وصف وظيفي\))/.test(x))continue;
+  if(DUTY_HEAD.test(x)){kind=/مهارات|كفاءات|خصائص|competencies|attributes/.test(x)?"skills":/الغرض|purpose/.test(x)?"purpose":"duties";continue;}
+  role.push({text:line,kind});
+ }
+ return {rows:role,excluded:skipped};
+}
+const STOPWORDS=new Set("the a an to of and or for in on with is are be as by at from it its this that their own within role work job employee employees organization company team level results data information يقوم يتم يعمل عمل العمل الوظيفه وظيفه الموظف الموظفين المؤسسه الشركه الفريق الفرق المستوي مستوى علي عن من في الي او و مع خلال جميع بشكل المناسب المناسبه الذي التي ذلك هذه هذا لضمان حسب بناء عند وفقا".split(" "));
+const CONCEPTS=[
+ ["confidentiality","confidential","sensitive information","سرية","السريه","معلومات حساسه","بيانات حساسه"],
+ ["digital tools","technology","software","systems","ats","linkedin","تقنيه","تقنيات","تكنولوجيا","انظمه","ادوات رقميه","ادوات التوظيف الرقميه","منصات التوظيف الرقميه"],
+ ["accuracy","details","accurate","detail","الدقه","دقه","تفاصيل","التفاصيل","الانتباه للتفاصيل"],
+ ["communication","communicate","تواصل","التواصل","يتواصل","استماع","الاستماع","listening","listen"],
+ ["negotiation","negotiate","persuade","persuasion","influence","التفاوض","تفاوض","يقنع","اقناع","الاقناع"],
+ ["networking","relationships","network","partnerships","علاقات","العلاقات","شبكه العلاقات","مصادر التوظيف","مصادر استقطاب"],
+ ["teamwork","collaboration","collaborate","coordinate","coordination","تعاون","التعاون","يتعاون","التنسيق","ينسق","العمل الجماعي"],
+ ["planning","plan","plans","schedule","scheduling","التخطيط","تخطيط","خطط","يخطط","الجدوله","جدوله"],
+ ["analysis","analyze","analyse","analytical","تحليل","التحليل","يحلل","تحليلات"],
+ ["problem solving","problems","solutions","resolve","حل المشكلات","المشكلات","مشاكل","المشاكل","حلول","الحلول"],
+ ["compliance","policies","procedures","regulations","الامتثال","الالتزام","السياسات","الاجراءات","اللوائح"],
+ ["adaptability","adapt","flexibility","التكيف","تكيف","المرونه","مرونه","متغيره","تغيرات"],
+ ["decisions","decision making","decision","قرارات","القرارات","قرار","القرار"],
+ ["improve","improvement","improving","تحسين","التحسين","يحسن"],
+ ["customer","client","customers","clients","العميل","العملاء","احتياجات الادارات","تجربه المرشحين"],
+ ["targets","objectives","goals","اهداف","الاهداف","هدف","الهدف"],
+ ["deadline","deadlines","timeliness","مواعيد","المواعيد","الموعد","التوقيت"],
+ ["budget","costs","cost","ميزانيه","الميزانيه","تكاليف","التكاليف"],
+ ["sources","multiple sources","مصادر","المصادر"],
+ ["review","verify","check","مراجعه","يراجع","يتحقق","فحص","يتاكد"],
+ ["evaluate","assessment","assess","evaluation","تقييم","التقييم","يقيم","تصنيف"],
+ ["professional knowledge","expertise","خبره","الخبره","مهارات فنيه","معرفه وظيفيه"]
+];
+function lex(s){return norm(s).replace(/ة/g,"ه").replace(/ـ/g,"");}
+function words(s){
+ return new Set(lex(s).match(/[\p{L}\p{N}]+/gu)?.map(w=>w.replace(/^(?:وال|بال|لل)(?=.{3})/,"").replace(/^ال(?=.{3})/,"").replace(/(?:ات|ون|ين|ها|هم)$/,"").replace(/(?:ing|ed|s)$/,"")).filter(w=>w.length>=3&&!STOPWORDS.has(w))||[]);
+}
+function conceptSet(s){
+ const x=lex(s), out=new Set();
+ CONCEPTS.forEach((g,i)=>{if(g.some(term=>hasTerm(x,lex(term))))out.add(i);});return out;
+}
+function overlap(a,b){return [...a].filter(x=>b.has(x)).length;}
+function libraryScore(clause,indicator){
+ const a=words(clause),b=words(indicator),ac=conceptSet(clause),bc=conceptSet(indicator);
+ const w=overlap(a,b),c=overlap(ac,bc);
+ // A concept plus supporting lexical overlap, or two independent concepts, is preferred.
+ return {score:2*c+Math.min(w,4)*0.7,w,c};
+}
+function indicatorMatch(code,evidence,library,cap){
+ const refs=library?.[code];if(!refs)return null;
+ let options=[];
+ for(let lv=1;lv<=5;lv++){
+  if(lv>cap)continue;
+  for(let i=0;i<(refs[lv]||[]).length;i++){
+   const ref=refs[lv][i],en=ref.en||"",ar=ref.ar||"";
+   const scores=[libraryScore(evidence,en),libraryScore(evidence,ar)].sort((a,b)=>b.score-a.score);
+   const s=scores[0];if(s.score<2||(!s.c&&s.w<3))continue;
+   options.push({level:lv,index:i,key:lv+":"+i,en,ar,score:s.score,concepts:s.c,words:s.w});
+  }
+ }
+ options.sort((a,b)=>b.score-a.score||a.level-b.level||a.index-b.index);
+ return options[0]||null;
+}
+function analyze(text,comps,baseLevels,deptCodes,jobTitle,library){
  const source=norm(String(text||"").slice(0,100000));
  if(source.length<60)return {mappings:[],totalMatches:0,notice:"DOCUMENT_TOO_SHORT"};
- const title=norm(jobTitle||""),segments=clauses(text),result=[];
+ const title=norm(jobTitle||""),section=sectionText(text),result=[];
+ const segments=section.rows.flatMap(r=>clauses(r.text).map(s=>({s,kind:r.kind})));
  for(const c of comps||[]){
    if(!c||c.custom||!K[c.code])continue;
    const evidence=[];
-   for(const s of segments){
+   for(const {s,kind} of segments){
      if(NEG.test(s))continue;
      const hits=K[c.code].filter(x=>hasTerm(s,x));
      if(!hits.length)continue;
      const lev=directLevel(s);
-     evidence.push({hits,clause:s.slice(0,240),level:lev?.level||fallback(title),signal:lev?.signal||"",direct:!!lev});
+     // Generic verbs and purpose statements cannot establish high authority on their own.
+     let cap=lev?.level||3;
+     if(library&&(kind==="purpose"||kind==="skills"))cap=Math.min(cap,3);
+     const ref=indicatorMatch(c.code,s,library,cap);
+     const restricted=lev?.level===1;
+     const explicitHigh=lev?.level>=4&&kind!=="purpose"&&kind!=="skills"&&/(?:approve|allocate resources|manage budgets|lead a team|lead the team|enterprise-wide|enterprise strategy|across business units|corporate strategy|اعتماد|تخصيص الموارد|قياده فريق|اداره فريق|على مستوى المؤسسه|استراتيجيه المؤسسه)/i.test(lex(s));
+     let level,confidence;
+     if(restricted){level=1;confidence="SCOPE_LIMIT";}
+     else if(ref){level=ref.level;confidence="INDICATOR_MATCH";}
+     else if(lev&&(!library||explicitHigh)){level=cap;confidence="DIRECT_RULE";}
+     else if(lev?.level===2){level=2;confidence="REVIEW_REQUIRED";}
+     else{level=library?2:(lev?.level||fallback(title));confidence="REVIEW_REQUIRED";}
+     evidence.push({hits,clause:s.slice(0,240),level,signal:lev?.signal||"",confidence,ref,kind});
    }
    if(!evidence.length)continue;
-   const explicit=evidence.filter(e=>e.direct),best=(explicit.length?explicit:evidence).slice().sort((a,b)=>b.level-a.level||b.hits.length-a.hits.length)[0];
-   const hits=[...new Set(evidence.flatMap(e=>e.hits))],level=best.level;
-   result.push({code:c.code,name:c.en||c.ar||c.code,level,score:hits.length+((deptCodes||[]).includes(c.code)?1:0),hits:hits.slice(0,5),evidence:best.clause,levelSignal:best.signal,confidence:best.direct?"DIRECT_RULE":"REVIEW_REQUIRED",
-     reason:best.direct?"JD/JA scope cue: "+best.signal+" → L"+level:"No explicit scope cue; provisional L"+level+"; reviewer must confirm.",
-     reasonAr:best.direct?"دلالة نطاق المسؤولية: "+best.signal+" ← المستوى "+level:"لا يوجد دليل صريح على نطاق المسؤولية؛ المستوى "+level+" مقترح ويحتاج مراجعة."});
+   // Duties are the primary source. Skills support the requirement, but do not prove wider authority.
+   const rank=e=> (e.ref?e.ref.score:0)+(e.kind==="duties"?1.5:e.kind==="skills"?.5:0)+(e.confidence==="SCOPE_LIMIT"?3:0)+(e.confidence==="DIRECT_RULE"?1:0);
+   const best=evidence.slice().sort((a,b)=>rank(b)-rank(a)||b.hits.length-a.hits.length||a.level-b.level)[0];
+   const hits=[...new Set(evidence.flatMap(e=>e.hits))],level=best.level,ref=best.ref;
+   const rationale=ref?"Closest library indicator L"+ref.level+" ("+(ref.index+1)+"); review behavioral equivalence.":best.confidence==="SCOPE_LIMIT"?"Explicit supervised scope; L1 draft.":best.confidence==="DIRECT_RULE"?"Scope cue: "+best.signal+"; L"+level+" draft.":"Insufficient level-specific evidence; conservative L"+level+" for review.";
+   const rationaleAr=ref?"أقرب مؤشر سلوكي بالمكتبة L"+ref.level+" ("+(ref.index+1)+")؛ راجع التكافؤ السلوكي.":best.confidence==="SCOPE_LIMIT"?"نطاق إشراف مباشر؛ مقترح L1.":best.confidence==="DIRECT_RULE"?"دلالة نطاق المسؤولية: "+best.signal+"؛ مقترح L"+level+".":"الدليل على المستوى غير كافٍ؛ مقترح تحفظي L"+level+" للمراجعة.";
+   result.push({code:c.code,name:c.en||c.ar||c.code,level,score:hits.length+(best.ref?best.ref.score:0)+((deptCodes||[]).includes(c.code)?1:0),hits:hits.slice(0,5),evidence:best.clause,levelSignal:best.signal,confidence:best.confidence,indicatorRef:ref?{key:ref.key,level:ref.level,en:ref.en,ar:ref.ar}:null,reason:rationale,reasonAr:rationaleAr});
  }
  result.sort((a,b)=>b.score-a.score||a.code.localeCompare(b.code));
- return {mappings:result,totalMatches:result.length,notice:result.length?"DRAFT_MATCH":"NO_MATCH"};
+ return {mappings:result,totalMatches:result.length,notice:result.length?"DRAFT_MATCH":"NO_MATCH",excludedAssessmentSections:section.excluded};
 }
 const loading={};
 function loadScript(url,flag){

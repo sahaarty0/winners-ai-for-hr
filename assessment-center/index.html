@@ -376,7 +376,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
   </div>
 </div>
 
-<script src="./job-document.js?v=2.3"></script>
+<script src="./job-document.js?v=2.4"></script>
 <script src="./exercise-generator.js"></script>
 <script>
 // ============ LANGUAGE ============
@@ -1571,18 +1571,23 @@ function defaultComps() {
   return sel;
 }
 function autoMatrix() {
-  const exs = EX.filter(e => state.selEx.has(e.id));
-  const counts = Object.fromEntries(exs.map(e => [e.id, 0]));
-  const m = {};
-  for (const c of COMPS.filter(c => state.selComps.has(c.code))) {
-    const suited=exs.filter(e=>e.id!=="cbi" && counts[e.id]<AC_RULES.exerciseCompetenciesMax && (SUIT[e.id]||[]).includes(c.code)).sort((a,b)=>counts[a.id]-counts[b.id]);
-    const pick=suited.slice(0,2);
-    const cbi=exs.find(e=>e.id==="cbi"&&counts[e.id]<AC_RULES.exerciseCompetenciesMax);
-    if(cbi&&pick.length<3)pick.push(cbi);
-    if(pick.length<2)for(const e of exs.filter(e=>!pick.includes(e)&&counts[e.id]<AC_RULES.exerciseCompetenciesMax).sort((a,b)=>counts[a.id]-counts[b.id])){pick.push(e);if(pick.length>=2)break;}
-    for (const e of pick) { m[e.id + "|" + c.code] = true; counts[e.id]++; }
+  const exs=EX.filter(e=>state.selEx.has(e.id)),comps=COMPS.filter(c=>state.selComps.has(c.code)),limit=AC_RULES.exerciseCompetenciesMax;
+  const counts=Object.fromEntries(exs.map(e=>[e.id,0])),m={};
+  const order=(c,used)=>exs.filter(e=>!used.includes(e.id)&&counts[e.id]<limit).sort((a,b)=>{
+    const av=(SUIT[a.id]||[]).includes(c.code)?2:a.id==="cbi"?1:0,bv=(SUIT[b.id]||[]).includes(c.code)?2:b.id==="cbi"?1:0;
+    return counts[a.id]-counts[b.id]||bv-av;
+  });
+  // Two passes before optional extra coverage, so late competencies are not starved.
+  for(let pass=0;pass<2;pass++)for(const c of comps){
+    const used=exs.filter(e=>m[e.id+"|"+c.code]).map(e=>e.id),e=order(c,used)[0];
+    if(e){m[e.id+"|"+c.code]=true;counts[e.id]++;}
   }
-  state.matrix = m;
+  // If a selected exercise has no mapping, place a suitable competency where possible.
+  for(const e of exs.filter(e=>counts[e.id]===0)){
+    const c=comps.slice().sort((a,b)=>Number((SUIT[e.id]||[]).includes(b.code))-Number((SUIT[e.id]||[]).includes(a.code)))[0];
+    if(c){m[e.id+"|"+c.code]=true;counts[e.id]++;}
+  }
+  state.matrix=m;
 }
 function matrixCodes(exId) { return COMPS.map(c => c.code).filter(code => state.matrix[exId + "|" + code] && state.selComps.has(code)); }
 function validateDesign() {
@@ -1826,7 +1831,8 @@ function reviewJobDocument(){
   if(text.length<60){msg.textContent=state.lang==="ar"?"أضف وصفًا وظيفيًا واضحًا، على الأقل عدة جمل عن المسؤوليات.":"Add several sentences describing the actual job duties.";return;}
   if(exerciseLocked()){msg.textContent=state.lang==="ar"?"النتائج معتمدة؛ أنشئ مشروعًا جديدًا علشان تغيّر الكفاءات.":"Approved results exist. Create a new project.";return;}
   const dept=DEPTS.find(x=>x.id===state.dept);
-  const analyzed=window.AssessmentJobTools.analyze(text,COMPS,state.required,dept?.key||[],state.title);
+  const library=Object.fromEntries(COMPS.filter(c=>!c.custom).map(c=>[c.code,Object.fromEntries([1,2,3,4,5].map(lv=>[lv,(WIND[c.code]?.levels?.[lv]||[]).map((en,i)=>({en,ar:WIND_AR[c.code]?.[lv]?.[i]||""}))]))]));
+  const analyzed=window.AssessmentJobTools.analyze(text,COMPS,state.required,dept?.key||[],state.title,library);
   if(!analyzed.mappings.length){
     state.jobCandidateProposal=null;
     msg.textContent=state.lang==="ar"?"مش لاقي تطابقات كفاية في النص. زوّد تفاصيل المسؤوليات أو ضيف كفاءة مخصصة في المرحلة الثانية.":"No useful matches. Add responsibilities or create a custom competency in Stage 2.";
@@ -1834,8 +1840,9 @@ function reviewJobDocument(){
   }
   state.jobCandidateProposal={kind:state.jobSourceKind||"JD",
     sourceName:(state.jobFileName|| (state.lang==="ar"?"نص ملصوق":"Pasted job text")).slice(0,200),
-    mappings:analyzed.mappings.map(m=>({...m,selected:true}))};
-  msg.textContent=state.lang==="ar"?"دي اقتراحات أولية من المستند؛ اختَر المناسب وراجع مستوياته.":"Draft suggestions only. Review the competencies and levels.";
+    excludedAssessmentSections:analyzed.excludedAssessmentSections, mappings:analyzed.mappings.map(m=>({...m,selected:true}))};
+  msg.textContent=state.lang==="ar"?"راجع الاقتراحات والمؤشر المرجعي لكل مستوى." :"Review suggestions and each level's library reference.";
+  if(analyzed.excludedAssessmentSections)msg.textContent+=state.lang==="ar"?" تم استبعاد أقسام التقييم وKPIs من التحليل.":" Appraisal and KPI sections excluded.";
   renderJobDocumentPreview();drawProfile();
 }
 function renderJobDocumentPreview(){
@@ -1853,7 +1860,7 @@ function renderJobDocumentPreview(){
     <tbody>${draft.mappings.map((m,i)=>`<tr><td><input type="checkbox" data-job-use="${i}" ${m.selected?"checked":""}></td>
       <td>${esc(nm(m.code))} <small>${esc(m.code)}</small></td>
       <td><select data-job-level="${i}">${[1,2,3,4,5].map(v=>`<option value="${v}" ${v===m.level?"selected":""}>${v}</option>`).join("")}</select></td>
-      <td><b>${esc(ar?(m.reasonAr||m.reason):m.reason)}</b><p class="q-ind">${esc(m.evidence||"")}</p><small>${esc((m.hits||[]).join("، "))}</small></td></tr>`).join("")}</tbody></table></div>
+      <td><b>${esc(ar?(m.reasonAr||m.reason):m.reason)}</b><p class="q-ind">${esc(m.evidence||"")}</p><small>${esc((m.hits||[]).join("، "))}</small>${m.indicatorRef?`<p class="q-ind"><b>${esc(m.code)} · L${m.indicatorRef.level} · ${esc(m.indicatorRef.key)}</b> — ${esc(ar?(m.indicatorRef.ar||m.indicatorRef.en):m.indicatorRef.en)}</p>`:""}</td></tr>`).join("")}</tbody></table></div>
     <div class="row" style="margin-top:12px"><button class="primary" id="applyJobSuggestions">${ar?"تطبيق الكفاءات والمستويات المختارة":"Apply selected competency levels"}</button>
       <button class="ghost" id="cancelJobSuggestions">${ar?"إلغاء الاقتراحات":"Discard suggestions"}</button><span id="jobApplyMessage" class="q-ind"></span></div>
     <p class="q-ind">${ar?"التطبيق يغيّر مسودة المشروع، لكنه لا يُعتبر اعتمادًا وظيفيًا أو قرار تعيين.":"Applying changes the project draft, not a validated job analysis or hiring decision."}</p>`;
@@ -1879,13 +1886,17 @@ function renderJobDocumentPreview(){
       state.predicted.codes[m.code]={level:m.level,why:ar?(m.reasonAr||m.reason):m.reason};
     }
     state.jobProposal={applied:true,kind:draft.kind,sourceName:draft.sourceName,
-      mappings:chosen.map(m=>({code:m.code,name:m.name,level:m.level,hits:m.hits,levelSignal:m.levelSignal||"",confidence:m.confidence||"REVIEW_REQUIRED",reason:m.reason||"",reasonAr:m.reasonAr||""}))};
+      mappings:chosen.map(m=>({code:m.code,name:m.name,level:m.level,hits:m.hits,levelSignal:m.levelSignal||"",confidence:m.confidence||"REVIEW_REQUIRED",reason:m.reason||"",reasonAr:m.reasonAr||"",indicatorRef:m.indicatorRef?{key:m.indicatorRef.key,level:m.indicatorRef.level}:null}))};
     state.jobProfileVerified=false;state.showAllProfile=false;
     state.indicatorPlan={};state.exerciseDesign=null;state.legacyExerciseDesign=false;
-    state.designInit=true;autoMatrix();
+    state.designInit=true;
+    const needed=Math.max(3,Math.ceil(state.selComps.size*2/AC_RULES.exerciseCompetenciesMax));
+    if(needed>EX.length){state.designInit=false;}
+    for(const e of EX)if(state.selEx.size<Math.min(needed,EX.length))state.selEx.add(e.id);
+    autoMatrix();
     state.jobCandidateProposal=null;
     drawProfile();renderJobDocumentPreview();
-    $("jobDocMessage").textContent=ar?"تم تحديث الكفاءات والمستويات. كمل توزيعها على التمارين.":"Competencies and levels updated. Continue to exercise design.";
+    $("jobDocMessage").textContent=(ar?"تم تحديث الكفاءات والمستويات. عدد التمارين المختارة: ":"Competencies and levels updated. Selected exercises: ")+state.selEx.size+(needed>EX.length?(ar?"؛ السعة غير كافية، قلّل الكفاءات.":"; capacity insufficient, reduce competencies."):"");
   };
 }
 
