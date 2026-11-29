@@ -147,7 +147,7 @@ function get_(u,id) {
   });})
     .forEach(function(r){o.notes[[r.candidate_id,r.exercise_id,r.assessor_id].join('|')]=String(r.evidence||'');});
   var decisions={};rows_('Decisions').filter(function(d){return d.project_id===id&&d.status==='approved';})
-    .forEach(function(d){decisions[d.candidate_id]={decision:d.decision,approved_by:d.approved_by,approved_at:d.approved_at};try{o.final=Object.assign(o.final,JSON.parse(d.ratings_json));}catch(_){}});
+    .forEach(function(d){decisions[d.candidate_id]={decision:d.decision,approved_by:d.approved_by,approved_at:d.approved_at};try{var signed=JSON.parse(d.ratings_json);Object.keys(signed).forEach(function(code){o.final[d.candidate_id+'|'+code]=Number(signed[code]);});}catch(_){}});
   audit_('project_read',id,u,'project details opened','','');
   return {ok:true,item:{id:id,name:p.name,company:p.company,savedAt:Number(p.saved_at),revision:Number(p.revision)||0,data:JSON.stringify(o),decisions:decisions}};
 }
