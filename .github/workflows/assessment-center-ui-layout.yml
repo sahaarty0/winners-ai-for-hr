@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'assessment-center/index.html'
+      - 'assessment-center/job-document.js'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
   pull_request:
     paths:
       - 'assessment-center/index.html'
+      - 'assessment-center/job-document.js'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
 permissions:
@@ -21,4 +23,6 @@ jobs:
         with:
           node-version: '22'
       - name: Check LTR/RTL sidebar, raised controls and JavaScript syntax
-        run: node assessment-center/tests/ui-layout.test.cjs
+        run: |
+          node assessment-center/tests/ui-layout.test.cjs
+          node assessment-center/tests/job-analysis-custom.test.cjs
