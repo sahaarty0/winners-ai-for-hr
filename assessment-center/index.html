@@ -1253,6 +1253,12 @@ function applyPrediction() {
 function defaultComps() {
   const dept = DEPTS.find(d => d.id === state.dept) || DEPTS[DEPTS.length - 1];
   const sel = new Set(dept.key);
+  if (state.jobProfileVerified && acCatalog) {
+    const match = (acCatalog.jobs || []).find(j=>String(j.department).toLowerCase()===String(state.dept).toLowerCase()
+      && (String(j.en).toLowerCase()===String(state.title).trim().toLowerCase() || String(j.ar).toLowerCase()===String(state.title).trim().toLowerCase()));
+    const mapped = match ? (acCatalog.jobMappings || []).filter(m=>m.job_id===match.id&&m.status==='approved').map(m=>m.code) : [];
+    if(mapped.length)return new Set(mapped.slice(0,8));
+  }
   if ((state.predicted?.band || 3) >= 4) sel.add("LC04");
   const rest = COMPS.map(c => c.code).filter(c => !sel.has(c) && !c.startsWith("LC"))
     .sort((a, b) => (state.required[b] || 0) - (state.required[a] || 0));
@@ -1644,7 +1650,7 @@ const GUIDE = [
     ["Evaluate: rate each competency for this exercise only, after the exercise.","قيّم: قيّم كل كفاءة لهذا التمرين فقط، بعد انتهائه."]] },
   { h: ["Rating scale 1 to 5","مقياس التقييم من 1 إلى 5"], i: [
     ["Levels are cumulative. Rate the highest level at which most indicators were shown consistently, and the lower levels were shown too.","المستويات تراكمية. قيّم بأعلى مستوى ظهرت فيه معظم مؤشراته باستمرار مع ظهور المستويات الأدنى."],
-    ["The scale has no 0. If there is no evidence at all, rate 1 and write \"no evidence observed\" in the notes.","المقياس لا يحتوي على صفر. إن لم يوجد أي دليل، قيّم 1 واكتب \"لم يُلاحظ دليل\" في الملاحظات."],
+    ["If no behavioral evidence was observed, choose Not Observed. Do not assign a low score only because no evidence was available.","في حالة عدم ملاحظة دليل سلوكي، اختر «لم تتم الملاحظة» بدلًا من إعطاء درجة منخفضة."],
     ["Compare the rating with the required level only in the wash-up, not during the exercise.","قارن التقييم بالمستوى المطلوب في جلسة الدمج فقط، لا أثناء التمرين."]] },
   { h: ["Common rating errors","أخطاء التقييم الشائعة"], i: [
     ["Halo: one strong impression lifts every rating.","تأثير الهالة: انطباع قوي واحد يرفع كل التقييمات."],
@@ -1782,7 +1788,7 @@ async function runAI() {
   if (!sample) { $("aiMsg").textContent = t("aiNone"); return; }
   const codes = matrixCodes(exId);
   const spec = codes.map(code => `${code} ${COMP[code].en} (required level ${state.required[code]}):\n` + indicatorsFor(code).map((i, k) => `  ${k + 1}. [L${i.lv}] ${i.txt}`).join("\n")).join("\n\n");
-  const prompt = `You assist a human assessor in an assessment center. Use ONLY the evidence notes below. For each competency, list the numbers of indicators that the notes show the candidate demonstrated, and suggest a rating from 1 to 5 (the highest level at which most indicators were consistently shown; use rating 1 and an empty list when there is no evidence). Do not invent evidence. Return JSON only, shaped like {"CODE":{"rating":3,"indicators":[1,2],"evidence":"short quote from the notes"}} with one entry per competency code listed.\n\nCompetencies and indicators:\n${spec}\n\nEvidence notes (may be in Arabic or English):\n"""\n${text}\n"""`;
+  const prompt = `You assist a human assessor in an assessment center. Use ONLY the evidence notes below. For each competency, list the numbers of indicators that the notes show the candidate demonstrated, and suggest a rating from 1 to 5 (the highest level at which most indicators were consistently shown; use rating null and an empty list when there is no evidence). Do not invent evidence. Return JSON only, shaped like {"CODE":{"rating":3,"indicators":[1,2],"evidence":"short quote from the notes"}} with one entry per competency code listed.\n\nCompetencies and indicators:\n${spec}\n\nEvidence notes (may be in Arabic or English):\n"""\n${text}\n"""`;
   $("aiBtn").disabled = true; $("aiMsg").textContent = t("aiBusy");
   try { const res = await sample.json(prompt, { modelTier: "default", cache: false }); state.ai[nkey] = res && typeof res === "object" ? res : {}; $("aiMsg").textContent = ""; }
   catch (e) { $("aiMsg").textContent = t("aiFail"); }
