@@ -1548,6 +1548,11 @@ function applyPrediction() {
 
 // ============ DESIGN HELPERS ============
 function defaultComps() {
+  if(state.jobProposal?.applied){
+    const planned=(state.jobProposal.mappings||[]).map(m=>m.code).filter(c=>COMP[c]);
+    const extras=state.customCompetencies.filter(c=>state.selComps.has(c.code)).map(c=>c.code);
+    if(planned.length)return new Set([...planned,...extras]);
+  }
   const dept = DEPTS.find(d => d.id === state.dept) || DEPTS[DEPTS.length - 1];
   const sel = new Set(dept.key);
   if (state.jobProfileVerified && acCatalog) {
@@ -1560,6 +1565,7 @@ function defaultComps() {
   const rest = COMPS.map(c => c.code).filter(c => !sel.has(c) && !c.startsWith("LC"))
     .sort((a, b) => (state.required[b] || 0) - (state.required[a] || 0));
   while (sel.size < 6 && rest.length) sel.add(rest.shift());
+  for(const c of state.customCompetencies)if(state.selComps.has(c.code))sel.add(c.code);
   return sel;
 }
 function autoMatrix() {
@@ -1759,7 +1765,12 @@ function r1() {
   }
   $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
-  $("resetPred").onclick = () => { state.required = Object.fromEntries(Object.entries(state.predicted.codes).map(([k, v]) => [k, v.level])); state.manual = new Set(); drawProfile(); };
+  $("resetPred").onclick = () => {
+    state.jobProposal=null;state.jobCandidateProposal=null;
+    state.required=Object.fromEntries(Object.entries(state.predicted.codes).map(([k,v])=>[k,v.level]));
+    state.manual=new Set(state.customCompetencies.map(c=>c.code));
+    state.designInit=false;drawProfile();renderJobDocumentPreview();
+  };
 }
 function drawProfile() {
   const p = state.predicted;
@@ -2508,8 +2519,16 @@ async function acLoadCatalog() {
     });
     Object.keys(TRAIN).forEach(k=>delete TRAIN[k]);
     (data.training||[]).forEach(x=>{ if (COMP[x.code]) (TRAIN[x.code] ||= []).push([x.en,x.ar]); });
+    const preservedReq={...state.required},priorDesign=state.designInit,priorSel=new Set(state.selComps);
+    installCustomCompetencies();
     state.catalogLoaded=true;
     applyPrediction();
+    if(state.jobProposal?.applied){
+      for(const m of state.jobProposal.mappings||[])if(COMP[m.code])state.required[m.code]=Number(m.level);
+      state.selComps=priorSel;state.designInit=priorDesign;
+    }
+    for(const c of state.customCompetencies||[])state.required[c.code]=Number(c.level);
+    if($("profBody"))drawProfile();
   }
 }
 async function acBeginLogin() {
@@ -2598,11 +2617,12 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: 1, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: 2, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, jobCandidateProposal:null, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  installCustomCompetencies();
   state.predicted = predictProfile(state.title, state.dept);
 }
 async function drawProjects() {
