@@ -102,8 +102,8 @@ td.heat { padding: 6px 4px; } td.heat b { display: block; font-size: 1rem; } td.
 .trgap { position: absolute; top: 8px; inset-inline-end: 10px; font-size: 0.78rem; background: var(--warn-soft); color: var(--warn); padding: 1px 8px; border-radius: 999px; }
 .hero { position: relative; overflow: hidden; background: var(--accent); color: #fff; border-radius: 18px; padding: 16px 22px 24px; margin-bottom: 14px; border-bottom: 5px solid var(--btn); }
 .hero::before { content: ""; position: absolute; inset-inline-end: -70px; inset-block-start: -70px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(224,176,0,.32), transparent 70%); }
-.hero-top { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.koliverastein-logo { display:block;width:120px;height:120px;object-fit:contain;background:#fff;border-radius:10px;padding:5px;flex-shrink:0; } @media(max-width:600px){.koliverastein-logo{width:88px;height:88px;}}
+.hero-top { position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+
 .hero-in { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; }
 .hero-text { flex: 1 1 260px; min-width: 0; }
 .hero h1 { font-family: "Space Grotesk", "Cairo", system-ui, sans-serif; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.1; margin: 0 0 12px; color: #fff; }
@@ -330,28 +330,28 @@ html[dir="ltr"] .stepper .step {text-align:left;}
 }
 
 
-/* Koliverastein subtle watermark — centered inside the working area.
+/* Koliverastein copyright watermark — centered in the viewport, not a header logo.
    Decorative only: no impact on tables, text selection, buttons or form focus. */
 #stage::after {
   content:"";
   position:fixed;
   z-index:30;
   top:50%;
-  left:calc(50% + 140px);
+  left:50%;
   transform:translate(-50%,-50%);
   width:clamp(340px,42vw,540px);
   aspect-ratio:754/751;
   background: url("./assets/koliverastein-watermark.svg") center/contain no-repeat;
-  opacity:.019;
+  opacity:.045;
   pointer-events:none;
   user-select:none;
 }
-html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
+html[dir="rtl"] #stage::after {left:50%;}
 @media(max-width:880px) {
   #stage::after, html[dir="rtl"] #stage::after {
     left:50%;
     width:min(88vw,440px);
-    opacity:.016;
+    opacity:.038;
   }
 }
 @media print {
@@ -364,7 +364,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="hero-top"><img class="koliverastein-logo" src="./assets/koliverastein-watermark.svg" alt="Koliverastein"><div class="row"><button class="lang" id="portfolioBtn">Consolidated Reports</button><button class="lang" id="langBtn"></button></div></div>
+    <div class="hero-top"><div class="row"><button class="lang" id="portfolioBtn">Consolidated Reports</button><button class="lang" id="langBtn"></button></div></div>
     <div class="hero-in">
       <div class="hero-text"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
       <div class="hero-art" id="heroArt"></div>
@@ -2760,9 +2760,9 @@ function pb(en,ar){return state.lang==="ar"?ar:en;}
 function printReportPdf(title,body){
  const ar=state.lang==="ar",frame=document.createElement("iframe");frame.style.cssText="position:fixed;width:1px;height:1px;left:-10000px;top:0;border:0";document.body.appendChild(frame);
  const doc=frame.contentDocument;
- doc.open();doc.write('<!doctype html><html lang="'+state.lang+'" dir="'+(ar?"rtl":"ltr")+'"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 portrait;margin:14mm}body{font:11pt Arial,sans-serif;color:#173653;line-height:1.5}h1,h2,h3,h4{break-after:avoid}table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:9pt}td,th{border:1px solid #c6d0dc;padding:5px;text-align:start;overflow-wrap:anywhere}th{background:#eef3f8}thead{display:table-header-group}tr{break-inside:avoid}.card{margin:12px 0;padding:8px;border:1px solid #d8e0ea;border-radius:6px}details{display:block;margin:8px 0}summary{font-weight:bold}.ac-chart{display:block;width:100%;max-width:180mm;height:auto}.ac-chart-card,.ac-idp{break-inside:avoid}.ac-dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kpis{display:flex;gap:8px;flex-wrap:wrap}.kpi{border:1px solid #c6d0dc;padding:8px;flex:1}.kpi b,.kpi span{display:block}.q-ind{color:#46586d;font-size:9pt}.ac-idp dt{font-weight:bold}.ac-idp dd{margin-inline-start:12px;margin-bottom:4px}.ac-idp{border-top:1px solid #ccc;margin-top:10px}button{display:none!important}.table-wrap{overflow:visible}svg{max-width:100%}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body><h1>'+esc(title)+'</h1><p>Koliverastein · By: Dr. Saied El Saharty</p>'+body+'</body></html>');doc.close();
+ doc.open();doc.write('<!doctype html><html lang="'+state.lang+'" dir="'+(ar?"rtl":"ltr")+'"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 portrait;margin:14mm}body{font:11pt Arial,sans-serif;color:#173653;line-height:1.5}h1,h2,h3,h4{break-after:avoid}table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:9pt}td,th{border:1px solid #c6d0dc;padding:5px;text-align:start;overflow-wrap:anywhere}th{background:#eef3f8}thead{display:table-header-group}tr{break-inside:avoid}.card{margin:12px 0;padding:8px;border:1px solid #d8e0ea;border-radius:6px}details{display:block;margin:8px 0}summary{font-weight:bold}.ac-chart{display:block;width:100%;max-width:180mm;height:auto}.ac-chart-card,.ac-idp{break-inside:avoid}.ac-dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kpis{display:flex;gap:8px;flex-wrap:wrap}.kpi{border:1px solid #c6d0dc;padding:8px;flex:1}.kpi b,.kpi span{display:block}.q-ind{color:#46586d;font-size:9pt}.ac-idp dt{font-weight:bold}.ac-idp dd{margin-inline-start:12px;margin-bottom:4px}.ac-idp{border-top:1px solid #ccc;margin-top:10px}button{display:none!important}.table-wrap{overflow:visible}svg{max-width:100%}.ac-pdf-watermark{position:fixed;top:50%;left:50%;width:95mm;height:95mm;object-fit:contain;transform:translate(-50%,-50%);opacity:.045;pointer-events:none;z-index:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body><img class="ac-pdf-watermark" alt="" src="'+esc(new URL("./assets/koliverastein-watermark.svg",window.location.href).href)+'"><h1>'+esc(title)+'</h1><p>Koliverastein · By: Dr. Saied El Saharty</p>'+body+'</body></html>');doc.close();
  doc.querySelectorAll("details").forEach(d=>d.open=true);
- const w=frame.contentWindow;w.addEventListener("afterprint",()=>frame.remove(),{once:true});setTimeout(()=>{try{w.focus();w.print();}catch(_){frame.remove();alert(pb("PDF print dialog unavailable.","تعذر فتح نافذة الطباعة."));}},250);
+ const w=frame.contentWindow;w.addEventListener("afterprint",()=>frame.remove(),{once:true});let printed=false;const runPrint=()=>{if(printed)return;printed=true;try{w.focus();w.print();}catch(_){frame.remove();alert(pb("PDF print dialog unavailable.","تعذر فتح نافذة الطباعة."));}};const logo=doc.querySelector(".ac-pdf-watermark");if(logo&&!logo.complete){logo.addEventListener("load",runPrint,{once:true});logo.addEventListener("error",runPrint,{once:true});setTimeout(runPrint,1500);}else setTimeout(runPrint,150);
 }
 async function fullPortfolio(){
  if(portfolioMode==="simulation"){const r=await fetch("./qa/ten-job-report.json?v=2.5");if(!r.ok)throw Error("qa_unavailable");return r.json();}

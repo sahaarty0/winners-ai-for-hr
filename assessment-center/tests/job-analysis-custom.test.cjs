@@ -61,10 +61,10 @@ check('Full competency library is not deleted when custom competencies are creat
  assert.equal(state.selComps.has('XC001'),false);
  assert.equal(COMP.CC01.code,'CC01');
 });
-check('Larger and lighter watermark is applied',()=>{
+check('Centered and subtle copyright watermark is applied',()=>{
  assert.ok(html.includes('width:clamp(340px,42vw,540px)'));
  assert.ok(html.includes('width:min(88vw,440px)'));
- assert.ok(html.includes('opacity:.019'));
+ assert.ok(html.includes('opacity:.045'));assert.ok(html.includes('html[dir="rtl"] #stage::after {left:50%;}'));
 });
 check('Backend saves unapproved proposals, not automatic approvals',()=>{
  assert.ok(backend.includes("status:'DRAFT'"));
@@ -96,8 +96,8 @@ check('Applied selection survives refresh and unapplied drafts block progression
  assert.ok(html.includes('state.required[m.code]=m.level'));
  assert.ok(html.includes('state.exerciseDesign=null;state.legacyExerciseDesign=false'));
 });
-check('Original Koliverastein header logo is visible and old badge removed',()=>{
- assert.ok(html.includes('class="koliverastein-logo"'));
+check('Koliverastein stays a watermark; no header logo or old badge',()=>{
+ assert.ok(!html.includes('class="koliverastein-logo"'));assert.ok(html.includes('background: url("./assets/koliverastein-watermark.svg") center/contain no-repeat;'));assert.ok(html.includes('ac-pdf-watermark'));
  assert.ok(!html.includes('WINNERS · ASSESSMENT CENTER'));
  assert.ok(!html.includes('WINNERS · مركز التقييم'));
 });
