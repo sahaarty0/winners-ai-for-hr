@@ -1,0 +1,24 @@
+name: Assessment Center UI Layout
+on:
+  push:
+    paths:
+      - 'assessment-center/index.html'
+      - 'assessment-center/tests/**'
+      - '.github/workflows/assessment-center-ui-layout.yml'
+  pull_request:
+    paths:
+      - 'assessment-center/index.html'
+      - 'assessment-center/tests/**'
+      - '.github/workflows/assessment-center-ui-layout.yml'
+permissions:
+  contents: read
+jobs:
+  ui-source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check LTR/RTL sidebar, raised controls and JavaScript syntax
+        run: node assessment-center/tests/ui-layout.test.cjs
