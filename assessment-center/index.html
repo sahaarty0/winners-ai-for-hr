@@ -2098,9 +2098,19 @@ async function acAssessorPortal() {
     (arr.length ? arr.map((a,i)=>'<div class="comp-card"><b>'+esc(a.project_name)+' / '+esc(a.candidate_id)+' / '+esc(a.exercise_id)+'</b><div class="row">'+
       '<div class="grow"><label>الكفاءة</label><select id="acom'+i+'">'+a.competencies.map(c=>'<option value="'+esc(c)+'">'+esc(COMP[c]?.ar||c)+'</option>').join('')+'</select></div>'+
       '<div class="grow"><label>الدرجة</label><select id="arate'+i+'"><option value="">لم تظهر أدلة كافية</option>'+[1,2,3,4,5].map(v=>'<option>'+v+'</option>').join('')+'</select></div></div>'+
+      '<div class="okbox" id="aIndicators'+i+'"></div>'+ 
       '<label>السلوك الذي لاحظته</label><textarea id="aevidence'+i+'" placeholder="ماذا فعل المرشح؟ وماذا قال؟"></textarea>'+
       '<button class="primary" data-submit-assessor="'+i+'">حفظ التقييم</button><p class="q-ind" id="aresult'+i+'"></p></div>').join(''):'<p>ليس لديك مهام تقييم محددة حاليًا.</p>')+'</div>';
-  arr.forEach((a,i)=>{document.querySelector('[data-submit-assessor="'+i+'"]').onclick=async()=>{
+  arr.forEach((a,i)=>{
+    const renderChecklist=()=>{
+      const list=((a.indicator_sets||{})[$("acom"+i).value]||[]).slice(0,5);
+      $("aIndicators"+i).innerHTML='<b>السلوكيات المطلوب ملاحظتها ('+list.length+')</b>'
+        +(list.length?'<ul>'+list.map(item=>'<li>'+esc(item.ar||item.en)+'</li>').join('')+'</ul>':
+          '<p>قائمة المؤشرات غير متاحة. اطلب تحديث تكليف التقييم من المدير.</p>');
+      document.querySelector('[data-submit-assessor="'+i+'"]').disabled=list.length<3||list.length>5;
+    };
+    $("acom"+i).onchange=renderChecklist;renderChecklist();
+    document.querySelector('[data-submit-assessor="'+i+'"]').onclick=async()=>{
     const target=$("aresult"+i);try {await acCall({action:"submitRating",project_id:a.project_id,candidate_id:a.candidate_id,
       exercise_id:a.exercise_id,competency_code:$("acom"+i).value,rating:$("arate"+i).value||null,evidence:$("aevidence"+i).value});
       target.textContent="تم حفظ ملاحظتك بنجاح."; $("aevidence"+i).value="";
