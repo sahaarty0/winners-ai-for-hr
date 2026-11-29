@@ -297,6 +297,8 @@ body[data-ac-stage="3"]{--stage-accent:#65509b;--stage-pale:#f1eafa;--wash-a:#ed
 body[data-ac-stage="4"]{--stage-accent:#926025;--stage-pale:#fff3df;--wash-a:#fef1da;--wash-b:#e9f0fb;}
 body[data-ac-stage="5"]{--stage-accent:#247061;--stage-pale:#e4f5ec;--wash-a:#e4f4ec;--wash-b:#eaf0fd;}
 body[data-ac-stage="6"]{--stage-accent:#375b98;--stage-pale:#e7effe;--wash-a:#e1e9fb;--wash-b:#e9f4f7;}
+.workspace-layout:has(> .stepper.hidden) {grid-template-columns:minmax(0,1fr);}
+.workspace-layout:has(> .stepper.hidden) > #stage {grid-column:1;}
 html[dir="rtl"] .workspace-layout {direction:rtl;}
 html[dir="ltr"] .workspace-layout {direction:ltr;}
 html[dir="rtl"] .stepper {text-align:right;}
@@ -1587,6 +1589,7 @@ function applyStatic() {
   document.title = t("title");
 }
 function renderStepper() {
+  $("stepper").classList.remove("hidden");
   $("stepper").setAttribute("data-heading", state.lang === "ar" ? "مراحل التقييم" : "ASSESSMENT STAGES");
   $("stepper").setAttribute("aria-label", state.lang === "ar" ? "مراحل التقييم" : "Assessment stages");
   $("stepper").innerHTML = T[state.lang].stages.map((label, i) => {
@@ -2500,7 +2503,7 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
   if (e.target.closest("[data-next]")) { go(state.stage + 1); return; }
   if (e.target.closest("[data-prev]")) { go(state.stage - 1); return; }
-  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); render(); }
+  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if (acRole === "assessor") acAssessorPortal(); else render(); }
 });
 
 try { const s = localStorage.getItem("ac_lang"); if (s === "ar" || s === "en") state.lang = s; } catch (_) {}
