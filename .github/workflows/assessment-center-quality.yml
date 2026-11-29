@@ -1,0 +1,22 @@
+name: Assessment Center Backend Quality
+on:
+  push:
+    paths:
+      - 'assessment-center/backend/**'
+      - '.github/workflows/assessment-center-quality.yml'
+  pull_request:
+    paths:
+      - 'assessment-center/backend/**'
+      - '.github/workflows/assessment-center-quality.yml'
+permissions:
+  contents: read
+jobs:
+  backend-mock-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Google Workspace backend mock tests
+        run: node assessment-center/backend/tests/backend-quality.test.cjs
