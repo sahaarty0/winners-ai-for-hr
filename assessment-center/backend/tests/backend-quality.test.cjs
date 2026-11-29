@@ -26,7 +26,8 @@ const H = {
   Questions:['question_id','competency_code','level','question_type','question_ar','question_en','positive_indicators','negative_indicators','source','status'],
   Training_Resources:['resource_id','competency_code','kind','text_en','text_ar','source','status','added_at'],
   System_Config:['key','value','status','owner','notes'],
-  Indicator_Plans:['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at']
+  Indicator_Plans:['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
+  Job_Profile_Proposals:['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
 Object.entries(H).forEach(([name,h])=>db[name]=[h]);
 db.Access.push(['','admin','Admin','active','','owner@example.test'],
@@ -86,8 +87,26 @@ check('Assessor only receives 4 planned indicators',()=>{
   const ass=call('a1','assigned');assert.equal(ass.assignments[0].indicator_sets.CC01.length,4);
 });
 const tooMany={...snapshot,selComps:['CC01','CC02','CC03','CC04','CC05','FC01','FC02','FC03','FC04']};
-check('More than 8 project competencies rejected',()=>assert.equal(
-  call('admin','set',{id:'bad-many',name:'Bad',data:JSON.stringify(tooMany)}).error,'too_many_items'));
+check('More than 8 competencies allowed if exercises remain manageable',()=>assert.equal(
+  call('admin','set',{id:'extended',name:'Extended scope',data:JSON.stringify(tooMany)}).ok,true));
+const custom={code:'XC001',en:'Stakeholder Engagement',ar:'التعامل مع الأطراف المعنية',level:3,
+  indicators:['Identifies key stakeholders and clarifies their needs clearly',
+              'Documents agreed expectations and follows up on commitments',
+              'Resolves conflicting requests with evidence and a neutral discussion']};
+const customProject={...snapshot,selComps:['XC001'],required:{XC001:3},
+  matrix:{'cbi|XC001':true,'role|XC001':true},
+  customCompetencies:[custom],
+  jobProposal:{applied:true,kind:'JA',sourceName:'role-analysis.txt',
+    mappings:[{code:'XC001',name:'Stakeholder Engagement',level:3,hits:['stakeholders'],reason:'Draft review'}]}};
+check('Custom competency and its three indicators save successfully',()=>assert.equal(
+  call('admin','set',{id:'custom-project',name:'Custom scope',data:JSON.stringify(customProject)}).ok,true));
+check('Custom indicator records appear in backend ledger',()=>assert.equal(
+  db.Indicator_Plans.filter(r=>r[0]==='custom-project'&&r[7]==='active').length,6));
+check('Job analysis suggestions remain DRAFT in audit ledger',()=>assert.equal(
+  db.Job_Profile_Proposals.filter(r=>r[1]==='custom-project'&&r[10]==='DRAFT').length,1));
+check('Empty custom behavior wording rejected',()=>assert.equal(
+  call('admin','set',{id:'bad-custom',name:'Bad',data:JSON.stringify({...customProject,
+    customCompetencies:[{...custom,indicators:['short','short2','short3']}]})}).error,'invalid_custom_indicators'));
 const planTooShort={...snapshot,indicatorPlan:{'cbi|CC01':['3:0','3:1']}};
 check('Under 3 indicators rejected by backend',()=>assert.equal(
   call('admin','set',{id:'bad-short',name:'Bad',data:JSON.stringify(planTooShort)}).error,'indicators_per_competency_out_of_range'));
@@ -102,7 +121,9 @@ check('Assessor cannot rate unassigned exercise',()=>assert.equal(call('a2','sub
 const verdict={project_id:'p1',candidate_id:'c1',decision:'Development',reason:'A documented and independently reviewed decision based on evidence.',finalRatings:{CC01:3}};
 check('Decision blocked without job analysis',()=>assert.equal(call('admin','finalize',verdict).error,'job_mapping_missing'));
 db.Jobs.push(['J1','HR Manager','','hr','','demo','approved','','approved-document-ref','','','1']);
-db.Job_Competencies.push(['J1','CC01',3,1,'demo','approved','SME','','1','approved-document-ref']);
+db.Job_Competencies.push(['J1','CC01',2,1,'demo','approved','SME','','1','approved-document-ref']);
+check('Approved job mapping must match required competency level',()=>assert.equal(call('admin','finalize',verdict).error,'job_competency_level_unapproved'));
+db.Job_Competencies[1][2]=3;
 check('Decision blocked without observed evidence',()=>assert.equal(call('admin','finalize',verdict).error,'evidence_incomplete'));
 const observation='Observed specific actions by the candidate and a clear concrete outcome, written independently.';
 check('Assessor one submits evidence',()=>assert.equal(call('a1','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:observation}).ok,true));
