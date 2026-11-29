@@ -1734,8 +1734,17 @@ function drawProfile() {
     <td class="q-ind">${esc(p.codes[c.code].why)}</td></tr>`).join("");
   $("profBody").querySelectorAll("[data-req]").forEach(s => s.onchange = () => {
     const code = s.dataset.req, v = Number(s.value); state.required[code] = v;
-    if (v === state.predicted.codes[code].level) state.manual.delete(code); else state.manual.add(code);
-    drawProfile();
+    const custom=state.customCompetencies.find(c=>c.code===code);
+    if(custom){
+      custom.level=v;
+      installCustomCompetencies();
+      state.predicted.codes[code]={level:v,why:state.lang==="ar"?"كفاءة مضافة للمشروع – تحتاج مراجعة":"Project draft; needs specialist approval"};
+      state.manual.add(code);
+    } else if (v === state.predicted.codes[code].level) state.manual.delete(code); else state.manual.add(code);
+    if(state.jobProposal?.applied){const item=state.jobProposal.mappings.find(m=>m.code===code);
+      if(item){item.level=v;item.reason=state.lang==="ar"?"تم تعديل المستوى يدويًا":"Required level edited by reviewer";}
+    }
+    state.indicatorPlan={};drawProfile();
   });
   const nx = document.querySelector("[data-next]"); if (nx) nx.disabled = !state.title.trim();
 }
@@ -1748,14 +1757,55 @@ function r2() {
     <div class="chips" id="compChips"></div>
     <h3>${esc(t("pickEx"))}</h3><p class="q-ind">${esc(t("pickExNote"))}</p>
     <div class="chips" id="exChips"></div></div>
+    <div class="card"><h2>${state.lang==="ar"?"أضف كفاءة خارج المكتبة الأساسية":"Add a competency outside the standard library"}</h2>
+      <p class="q-ind">${state.lang==="ar"?"ضيف اسم الكفاءة ومستواها و3–5 سلوكيات يمكن ملاحظتها. كفاءات Winners الأصلية لا تُحذف؛ تقدر تستبعد أي كفاءة من المشروع بإلغاء تحديدها.":"Add a competency with its level and 3–5 observable behaviors. The original Winners library stays unchanged; deselect a competency to exclude it from this project."}</p>
+      <div class="row">
+        <div class="grow"><label for="customAr">${state.lang==="ar"?"اسم الكفاءة بالعربي":"Competency name (Arabic)"}</label><input id="customAr" type="text" maxlength="140"></div>
+        <div class="grow"><label for="customEn">Competency name (English)</label><input id="customEn" type="text" maxlength="140"></div>
+        <div><label for="customLevel">${state.lang==="ar"?"المستوى المطلوب":"Required level"}</label>
+          <select id="customLevel">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n===3?"selected":""}>${n}</option>`).join("")}</select></div>
+      </div>
+      <label for="customIndicators">${state.lang==="ar"?"3–5 سلوكيات قابلة للملاحظة (كل سلوك في سطر)":"3–5 observable behaviors (one per line)"}</label>
+      <textarea id="customIndicators" rows="4" placeholder="${state.lang==="ar"?"مثال: يحدد أولويات الفريق بناءً على بيانات الأداء":"Example: Prioritizes team tasks using performance data"}"></textarea>
+      <div class="row"><button class="primary" id="addCustomCompetency">${state.lang==="ar"?"إضافة الكفاءة للمشروع":"Add competency to this project"}</button>
+        <span id="customMessage" class="q-ind"></span></div>
+      <div id="customCompetencyList"></div>
+    </div>
     <div class="card"><h2>${esc(t("matrix"))}</h2><p class="q-ind">${esc(t("matrixNote"))}</p>
     <div id="valid"></div><div class="table-wrap"><table id="matTable"></table></div>
     <h3>${esc(t("indPlanTitle"))}</h3><p class="q-ind">${esc(t("indPlanNote"))}</p>
     <div id="indicatorPlanner"></div>
     <div class="nav"><span></span><button class="ghost" id="resug">${esc(t("resuggest"))}</button></div></div>
     <div id="navHost"></div>`;
-  drawDesign();
+  drawDesign(); drawCustomCompetencyList();
   $("resug").onclick = () => { autoMatrix(); drawDesign(); };
+  $("addCustomCompetency").onclick=()=>{
+    const indicatorLines=$("customIndicators").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const en=$("customEn").value.trim(),ar=$("customAr").value.trim(),lv=Number($("customLevel").value);
+    try{
+      if(state.selComps.size>=AC_RULES.projectMax)throw Error("maximum");
+      const newItem=addCustomCompetency(en,ar,lv,indicatorLines);
+      $("customMessage").textContent=state.lang==="ar"?"أضفنا الكفاءة "+newItem.code+" للمشروع. راجع مصفوفة التمارين.":"Competency "+newItem.code+" added. Review the exercise matrix.";
+      $("customAr").value="";$("customEn").value="";$("customIndicators").value="";
+      drawCustomCompetencyList();drawDesign();
+    }catch(err){
+      const ar=state.lang==="ar";
+      const messages={locked:ar?"فيه نتائج معتمدة؛ مش مسموح تعديل الكفاءات هنا.":"Approved results exist. Create a new project to edit.",indicators:ar?"اكتب 3–5 سلوكيات واضحة، كل واحد لا يقل عن 12 حرفًا.":"Enter 3–5 observable behaviors, at least 12 characters each.",maximum:ar?"وصلنا للحد التقني؛ قلّل كفاءات المشروع أو وزّع التقييم.":"The technical safety limit has been reached.",too_many_custom:ar?"الحد التقني للكفاءات المخصصة 30.":"Maximum 30 custom entries.",name_or_level:ar?"اكتب اسم الكفاءة وحدد المستوى.":"Enter a competency name and level."};
+      $("customMessage").textContent=messages[err.message]||(ar?"راجع البيانات وحاول تاني.":"Check details and retry.");
+    }
+  };
+}
+function drawCustomCompetencyList(){
+  const host=$("customCompetencyList");if(!host)return;
+  const items=state.customCompetencies||[];
+  host.innerHTML=items.length?`<div class="list" style="margin-top:12px">${items.map(c=>`<div class="item"><span class="tag">${esc(c.code)}</span>
+    <span style="flex:1">${esc(state.lang==="ar"?c.ar:c.en)} (L${c.level}) · ${c.indicators.length} ${state.lang==="ar"?"مؤشرات":"indicators"}</span>
+    <button class="ghost" data-del-custom="${esc(c.code)}">${esc(t("remove"))}</button></div>`).join("")}</div>`:"";
+  host.querySelectorAll("[data-del-custom]").forEach(btn=>btn.onclick=()=>{
+    const c=btn.dataset.delCustom;
+    try{deleteCustomCompetency(c);drawCustomCompetencyList();drawDesign();}
+    catch(_){$("customMessage").textContent=state.lang==="ar"?"لا يمكن حذف كفاءة بعد اعتماد النتائج.":"An approved project cannot be edited.";}
+  });
 }
 function drawDesign() {
   $("compChips").innerHTML = COMPS.map(c => `<label class="chip ${state.selComps.has(c.code) ? "on" : ""}"><input type="checkbox" data-comp="${c.code}" ${state.selComps.has(c.code) ? "checked" : ""}>${esc(nm(c.code))} <span class="q-ind" style="margin:0">L${state.required[c.code]}</span></label>`).join("");
@@ -1768,7 +1818,7 @@ function drawDesign() {
   $("valid").innerHTML += designHints().map(m=>`<p class="q-ind">${esc(m)}</p>`).join("");
   drawIndicatorPlanner();
   $("compChips").querySelectorAll("[data-comp]").forEach(cb=>cb.onchange=()=>{
-    if(cb.checked&&state.selComps.size>=AC_RULES.projectMax){cb.checked=false;flash(t("tooManyComps"));return;}
+    if(cb.checked&&state.selComps.size>=AC_RULES.projectMax){cb.checked=false;flash(state.lang==="ar"?"وصلت للحد التقني للكفاءات.":"Technical project limit reached.");return;}
     cb.checked?state.selComps.add(cb.dataset.comp):state.selComps.delete(cb.dataset.comp);
     autoMatrix();drawDesign();
   });
