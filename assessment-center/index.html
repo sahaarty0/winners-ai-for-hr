@@ -1464,6 +1464,8 @@ function r2() {
     <div class="chips" id="exChips"></div></div>
     <div class="card"><h2>${esc(t("matrix"))}</h2><p class="q-ind">${esc(t("matrixNote"))}</p>
     <div id="valid"></div><div class="table-wrap"><table id="matTable"></table></div>
+    <h3>${esc(t("indPlanTitle"))}</h3><p class="q-ind">${esc(t("indPlanNote"))}</p>
+    <div id="indicatorPlanner"></div>
     <div class="nav"><span></span><button class="ghost" id="resug">${esc(t("resuggest"))}</button></div></div>
     <div id="navHost"></div>`;
   drawDesign();
@@ -1476,12 +1478,50 @@ function drawDesign() {
   $("matTable").innerHTML = `<thead><tr><th>${esc(t("hComp"))}</th>${exs.map(e => `<th class="c">${esc(L(e))}</th>`).join("")}</tr></thead><tbody>
     ${comps.map(c => `<tr><td>${esc(nm(c.code))}</td>${exs.map(e => `<td class="c"><input type="checkbox" data-cell="${e.id}|${c.code}" aria-label="${esc(nm(c.code))} · ${esc(L(e))}" ${state.matrix[e.id + "|" + c.code] ? "checked" : ""}></td>`).join("")}</tr>`).join("")}</tbody>`;
   const v = validateDesign();
-  $("valid").innerHTML = v.length ? v.map(m => `<div class="warnbox">${esc(m)}</div>`).join("") : `<div class="okbox">${esc(t("v_ok"))}</div>`;
-  $("compChips").querySelectorAll("[data-comp]").forEach(cb => cb.onchange = () => { cb.checked ? state.selComps.add(cb.dataset.comp) : state.selComps.delete(cb.dataset.comp); autoMatrix(); drawDesign(); });
+  $("valid").innerHTML = v.length ? v.map(m=>`<div class="warnbox">${esc(m)}</div>`).join("") : `<div class="okbox">${esc(t("v_ok"))}</div>`;
+  $("valid").innerHTML += designHints().map(m=>`<p class="q-ind">${esc(m)}</p>`).join("");
+  drawIndicatorPlanner();
+  $("compChips").querySelectorAll("[data-comp]").forEach(cb=>cb.onchange=()=>{
+    if(cb.checked&&state.selComps.size>=AC_RULES.projectMax){cb.checked=false;alert(t("tooManyComps"));return;}
+    cb.checked?state.selComps.add(cb.dataset.comp):state.selComps.delete(cb.dataset.comp);
+    autoMatrix();drawDesign();
+  });
   $("exChips").querySelectorAll("[data-ex]").forEach(cb => cb.onchange = () => { cb.checked ? state.selEx.add(cb.dataset.ex) : state.selEx.delete(cb.dataset.ex); autoMatrix(); drawDesign(); });
-  $("matTable").querySelectorAll("[data-cell]").forEach(cb => cb.onchange = () => { state.matrix[cb.dataset.cell] = cb.checked; drawDesign(); });
-  const ok = state.selComps.size > 0 && state.selEx.size > 0;
-  $("navHost").innerHTML = navHtml(t("next"), ok);
+  $("matTable").querySelectorAll("[data-cell]").forEach(cb=>cb.onchange=()=>{
+    const ex=cb.dataset.cell.split("|")[0];
+    if(cb.checked&&matrixCodes(ex).length>=AC_RULES.exerciseCompetenciesMax){cb.checked=false;alert(t("tooManyExComps"));return;}
+    state.matrix[cb.dataset.cell]=cb.checked;drawDesign();
+  });
+  $("navHost").innerHTML = navHtml(t("next"),validateDesign().length===0);
+}
+
+function drawIndicatorPlanner(){
+  const host=$("indicatorPlanner");if(!host)return;
+  const exs=EX.filter(e=>state.selEx.has(e.id)&&matrixCodes(e.id).length);
+  host.innerHTML=exs.map(e=>{
+    const codes=matrixCodes(e.id),total=exerciseIndicatorCount(e.id);
+    return `<details class="comp-card"><summary><b>${esc(L(e))}</b> · ${esc(total)} / 30 ${esc(t("indCount",total))}</summary>
+      <p class="q-ind">${esc(t("indicatorCapHint"))}</p>
+      ${codes.map(code=>{
+        const picked=new Set(chosenIndicators(e.id,code).map(i=>i.key)),options=indicatorPool(code);
+        return `<div class="comp-card"><b>${esc(nm(code))}</b> — ${picked.size} / 5
+          <div class="list" style="margin-top:7px">${options.map(i=>`<label class="ckrow"><input type="checkbox" data-indicator="${e.id}|${code}" data-indkey="${i.key}" ${picked.has(i.key)?"checked":""}>
+          <span><small>L${i.lv}</small> ${esc(state.lang==="ar"&&i.ar?i.ar:i.txt)}</span></label>`).join("")}</div></div>`;
+      }).join("")}</details>`;
+  }).join("");
+  host.querySelectorAll("[data-indicator]").forEach(cb=>cb.onchange=()=>{
+    const pair=cb.dataset.indicator,[ex,code]=pair.split("|");
+    const chosen=new Set(chosenIndicators(ex,code).map(i=>i.key));
+    if(cb.checked){
+      if(chosen.size>=AC_RULES.perCompetencyMax){cb.checked=false;alert(t("indMax5"));return;}
+      if(exerciseIndicatorCount(ex)>=AC_RULES.exerciseIndicatorsMax){cb.checked=false;alert(t("exIndicatorsMax"));return;}
+      chosen.add(cb.dataset.indkey);
+    }else{
+      if(chosen.size<=AC_RULES.perCompetencyMin){cb.checked=true;alert(t("indMust3"));return;}
+      chosen.delete(cb.dataset.indkey);
+    }
+    state.indicatorPlan[pair]=[...chosen];drawDesign();
+  });
 }
 
 // ---- Stage 3
@@ -1838,7 +1878,7 @@ async function runAI() {
   try { sample = window.claude && (await claude.use("sample")); } catch (_) {}
   if (!sample) { $("aiMsg").textContent = t("aiNone"); return; }
   const codes = matrixCodes(exId);
-  const spec = codes.map(code => `${code} ${COMP[code].en} (required level ${state.required[code]}):\n` + indicatorsFor(code).map((i, k) => `  ${k + 1}. [L${i.lv}] ${i.txt}`).join("\n")).join("\n\n");
+  const spec = codes.map(code => `${code} ${COMP[code].en} (required level ${state.required[code]}):\n` + chosenIndicators(exId,code).map((i, k) => `  ${k + 1}. [L${i.lv}] ${i.txt}`).join("\n")).join("\n\n");
   const prompt = `You assist a human assessor in an assessment center. Use ONLY the evidence notes below. For each competency, list the numbers of indicators that the notes show the candidate demonstrated, and suggest a rating from 1 to 5 (the highest level at which most indicators were consistently shown; use rating null and an empty list when there is no evidence). Do not invent evidence. Return JSON only, shaped like {"CODE":{"rating":3,"indicators":[1,2],"evidence":"short quote from the notes"}} with one entry per competency code listed.\n\nCompetencies and indicators:\n${spec}\n\nEvidence notes (may be in Arabic or English):\n"""\n${text}\n"""`;
   $("aiBtn").disabled = true; $("aiMsg").textContent = t("aiBusy");
   try { const res = await sample.json(prompt, { modelTier: "default", cache: false }); state.ai[nkey] = res && typeof res === "object" ? res : {}; $("aiMsg").textContent = ""; }
@@ -1850,8 +1890,8 @@ function drawCards() {
   const nkey = nk(cand.id, exId, a), text = state.notes[nkey] || "";
   const isCbi = exId === "cbi", m = METHODS[state.method], ar = state.lang === "ar";
   $("cards").innerHTML = matrixCodes(exId).map(code => {
-    const det = detect(code, text), sug = suggestRating(det), cur = state.ratings[rkey(cand.id, exId, code, a)];
-    const inds = indicatorsFor(code), bank = isCbi ? questionBank(code) : null, qi = (state.qi[code] || 0) % 3;
+    const det = detect(code, text, exId), sug = suggestRating(det), cur = state.ratings[rkey(cand.id, exId, code, a)];
+    const inds = chosenIndicators(exId,code), bank = isCbi ? questionBank(code) : null, qi = (state.qi[code] || 0) % 3;
     const ai = state.ai[nkey] && state.ai[nkey][code], aiR = ai && Number.isFinite(Number(ai.rating)) ? clamp15(Math.round(Number(ai.rating))) : null;
     const aiSet = new Set(ai && Array.isArray(ai.indicators) ? ai.indicators.map(Number) : []);
     return `<div class="comp-card"><p style="margin:0"><span class="tag">${code}</span><b>${esc(nm(code))}</b> · ${esc(t("req"))} ${state.required[code]}</p>
@@ -1952,9 +1992,9 @@ function drawIntegration() {
 const normAr = s => (s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 const STOP_AR = new Set("الذي التي الذين على عند الي الى مع من في عن كل بين حتى اكثر جميع مثل ذات هذه هذا ذلك التي لدى قبل بعد خلال حسب بدل دون او ان لا ما".split(" ").map(normAr));
 function keywordsAr(txt) { return [...new Set((normAr(txt).match(/[ء-ي]{4,}/g) || []).map(w => w.replace(/^(وال|بال|لل|ال|و)/, "")).filter(w => w.length >= 3 && !STOP_AR.has(w)).map(w => w.slice(0, 4)))]; }
-function detect(code, text) {
+function detect(code, text, exId=state.ex) {
   const low = (text || "").toLowerCase(), lowAr = normAr(text);
-  return indicatorsFor(code).map(ind => {
+  return chosenIndicators(exId,code).map(ind => {
     const kw = keywordsOf(ind.txt), need = Math.max(1, Math.ceil(kw.length * 0.3));
     if (kw.length > 0 && kw.filter(k => low.includes(k)).length >= need) return true;
     const ka = ind.ar ? keywordsAr(ind.ar) : [];
@@ -2103,11 +2143,11 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: 1, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: 1, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
   state.predicted = predictProfile(state.title, state.dept);
 }
 async function drawProjects() {
