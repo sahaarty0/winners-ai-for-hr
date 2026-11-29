@@ -33,6 +33,10 @@ db.Access.push(['','admin','Admin','active','','owner@example.test'],
   ['','assessor','Assessor 2','active','','a2@example.test'],
   ['','viewer','Viewer','active','','v@example.test']);
 db.Competencies.push(['COMP-001','CC01','Client Focus','التركيز على العميل','Example definition','demo','1','active']);
+for(let l=1;l<=3;l++)for(let i=0;i<5;i++)db.Indicators.push([
+  'CC01-L'+l+'-'+(i+1),'CC01',l,'Example observable behavior '+l+'-'+i,
+  'مثال سلوك قابل للملاحظة '+l+'-'+i,'','mock','active','','PENDING_SME_REVIEW'
+]);
 function sheet(name) {
   return {
     getDataRange(){return {getValues:()=>db[name].map(r=>[...r])};},
@@ -76,6 +80,21 @@ check('Admin saves a versioned project',()=>assert.equal(call('admin','set',{id:
 check('Unverified browser scores are discarded',()=>assert.equal(Object.keys(JSON.parse(call('admin','get',{id:'p1'}).item.data).ratings).length,0));
 check('Stale project versions are rejected',()=>assert.equal(call('admin','set',{id:'p1',name:'Demo',data:JSON.stringify(snapshot),expectedVersion:0}).error,'conflict_reload_project'));
 check('Assessor only gets their assignment',()=>assert.equal(call('a1','assigned').assignments.length,1));
+check('Assessor only receives 4 planned indicators',()=>{
+  const ass=call('a1','assigned');assert.equal(ass.assignments[0].indicator_sets.CC01.length,4);
+});
+const tooMany={...snapshot,selComps:['CC01','CC02','CC03','CC04','CC05','FC01','FC02','FC03','FC04']};
+check('More than 8 project competencies rejected',()=>assert.equal(
+  call('admin','set',{id:'bad-many',name:'Bad',data:JSON.stringify(tooMany)}).error,'too_many_items'));
+const planTooShort={...snapshot,indicatorPlan:{'cbi|CC01':['3:0','3:1']}};
+check('Under 3 indicators rejected by backend',()=>assert.equal(
+  call('admin','set',{id:'bad-short',name:'Bad',data:JSON.stringify(planTooShort)}).error,'indicators_per_competency_out_of_range'));
+const planTooLong={...snapshot,indicatorPlan:{'cbi|CC01':['3:0','3:1','3:2','3:3','3:4','2:0']}};
+check('More than 5 indicators rejected by backend',()=>assert.equal(
+  call('admin','set',{id:'bad-long',name:'Bad',data:JSON.stringify(planTooLong)}).error,'indicators_per_competency_out_of_range'));
+const planUnknown={...snapshot,indicatorPlan:{'cbi|CC01':['3:0','3:1','3:2','9:0']}};
+check('Unknown indicator ID rejected by backend',()=>assert.equal(
+  call('admin','set',{id:'bad-code',name:'Bad',data:JSON.stringify(planUnknown)}).error,'invalid_indicator_selection'));
 check('Assessor cannot read full project',()=>assert.equal(call('a1','get',{id:'p1'}).error,'access_denied'));
 check('Assessor cannot rate unassigned exercise',()=>assert.equal(call('a2','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:'A detailed and concrete observed behavioral action with context.'}).error,'not_assigned'));
 const verdict={project_id:'p1',candidate_id:'c1',decision:'Development',reason:'A documented and independently reviewed decision based on evidence.',finalRatings:{CC01:3}};
