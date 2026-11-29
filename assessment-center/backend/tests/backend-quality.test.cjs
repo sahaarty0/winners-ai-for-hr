@@ -71,7 +71,7 @@ function check(name,run){total++;try{run();console.log('PASS '+name);}catch(e){c
 check('Old shared code cannot log in',()=>assert.equal(JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({action:'ping',code:'legacy-code'})}}).text).error,'login_required'));
 check('Viewer cannot write',()=>assert.equal(call('viewer','set',{id:'p1',data:'{}'}).error,'read_only'));
 check('Approved catalog can be read',()=>assert.equal(call('admin','catalog').competencies.length,1));
-const snapshot={company:'TEST',dept:'hr',title:'HR Manager',candidates:[{id:'c1',name:'Demo Person'}],
+const snapshot={company:'TEST',dept:'hr',title:'HR Manager',required:{CC01:3},candidates:[{id:'c1',name:'Demo Person'}],
  assessors:[{id:'a1',email:'a1@example.test'},{id:'a2',email:'a2@example.test'}],
  selComps:['CC01'],selEx:['cbi','role','case'],matrix:{'cbi|CC01':true,'role|CC01':true},
  sched:{'c1|cbi':'a1','c1|role':'a2','c1|case':'a2'},
