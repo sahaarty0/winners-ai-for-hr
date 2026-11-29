@@ -1,0 +1,92 @@
+/* Offline QA only. Fake Google identity and in-memory Google Sheets.
+ * Run: node assessment-center/backend/tests/backend-quality.test.cjs
+ * These tests do NOT verify Apps Script deployment or Google authorization.
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const source = fs.readFileSync(path.resolve(__dirname, '../Code.gs'), 'utf8');
+const db = {};
+const H = {
+  Projects:['project_id','name','company','saved_at','data_1','data_2','data_3','data_4','data_5','revision','status','updated_by','updated_at'],
+  Access:['code_sha256','role','name','status','created_at','email','scope','last_seen_at','idp'],
+  Audit_Log:['timestamp','action','entity','entity_id','actor','notes','request_id','before_hash','after_hash','context'],
+  Project_Access:['project_id','user_email','project_role','status','granted_by','granted_at','expires_at'],
+  Assessor_Assignments:['project_id','candidate_id','exercise_id','assessor_id','assessor_email','status','assigned_by','assigned_at'],
+  Observations:['observation_id','project_id','candidate_id','exercise_id','competency_code','assessor_id','assessor_email','evidence','status','recorded_at'],
+  Ratings:['rating_id','project_id','candidate_id','exercise_id','competency_code','assessor_id','assessor_email','rating','observation_id','recorded_at'],
+  Decisions:['decision_id','project_id','candidate_id','decision','ratings_json','reason','approved_by','approved_at','evidence_count','mapping_version','status'],
+  Project_Versions:['version_id','project_id','revision','changed_at','changed_by','sha256','data_1','data_2','data_3','data_4','data_5'],
+  Exercise_Competencies:['project_id','exercise_id','competency_code','approved','approved_by','updated_at'],
+  Jobs:['job_id','job_title_en','job_title_ar','department','job_family','source','status','added_at','job_analysis_ref','validated_by','validated_at','version'],
+  Job_Competencies:['job_id','competency_code','required_level','weight','source','status','approved_by','approved_at','version','job_analysis_ref'],
+  Competencies:['competency_id','code','name_en','name_ar','definition_en','source','version','status','added_at','added_by'],
+  Indicators:['indicator_id','competency_code','level','indicator_en','indicator_ar','indicator_ar_alt_draft','source','status','added_at','arabic_review_status'],
+  Questions:['question_id','competency_code','level','question_type','question_ar','question_en','positive_indicators','negative_indicators','source','status'],
+  Training_Resources:['resource_id','competency_code','kind','text_en','text_ar','source','status','added_at'],
+  System_Config:['key','value','status','owner','notes']
+};
+Object.entries(H).forEach(([name,h])=>db[name]=[h]);
+db.Access.push(['','admin','Admin','active','','owner@example.test'],
+  ['','assessor','Assessor 1','active','','a1@example.test'],
+  ['','assessor','Assessor 2','active','','a2@example.test'],
+  ['','viewer','Viewer','active','','v@example.test']);
+db.Competencies.push(['COMP-001','CC01','Client Focus','التركيز على العميل','Example definition','demo','1','active']);
+function sheet(name) {
+  return {
+    getDataRange(){return {getValues:()=>db[name].map(r=>[...r])};},
+    appendRow(values){db[name].push([...values]);},
+    getMaxColumns(){return 26;},insertColumnsAfter(){},setFrozenRows(){},
+    getRange(row,col){
+      return {
+        setValue(value){db[name][row-1][col-1]=value;},
+        setValues(matrix){matrix.forEach((values,i)=>values.forEach((value,j)=>{db[name][row+i-1][col+j-1]=value;}));}
+      };
+    }
+  };
+}
+const ids={admin:'admin-'.repeat(18),a1:'a1-'.repeat(40),a2:'a2-'.repeat(40),viewer:'viewer-'.repeat(16)};
+const emails={ [ids.admin]:'owner@example.test',[ids.a1]:'a1@example.test',[ids.a2]:'a2@example.test',[ids.viewer]:'v@example.test'};
+let uuid=0;
+const ctx={
+  SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:n=>db[n]?sheet(n):null,insertSheet:n=>{db[n]=[H[n]||[]];return sheet(n);}})},
+  Utilities:{DigestAlgorithm:{SHA_256:'SHA_256'},Charset:{UTF_8:'UTF_8'},computeDigest:()=>Array(32).fill(1),getUuid:()=>('mock-'+(++uuid))},
+  PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'test-client.apps.googleusercontent.com'})},
+  UrlFetchApp:{fetch:url=>{const email=emails[decodeURIComponent(url.split('id_token=')[1]||'')];return {
+    getResponseCode:()=>email?200:400,getContentText:()=>JSON.stringify({email,aud:'test-client.apps.googleusercontent.com',iss:'https://accounts.google.com',email_verified:true,exp:Math.floor(Date.now()/1000)+3600})
+  };}},
+  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+  ContentService:{MimeType:{JSON:'application/json'},createTextOutput:text=>({text,setMimeType(){return this;}})}
+};
+vm.createContext(ctx); vm.runInContext(source,ctx);
+const call=(user,action,rest={})=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({action,id_token:ids[user],...rest})}}).text);
+let total=0;
+function check(name,run){total++;try{run();console.log('PASS '+name);}catch(e){console.error('FAIL '+name+': '+e.message);process.exitCode=1;}}
+check('Old shared code cannot log in',()=>assert.equal(JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({action:'ping',code:'legacy-code'})}}).text).error,'login_required'));
+check('Viewer cannot write',()=>assert.equal(call('viewer','set',{id:'p1',data:'{}'}).error,'read_only'));
+check('Approved catalog can be read',()=>assert.equal(call('admin','catalog').competencies.length,1));
+const snapshot={company:'TEST',dept:'hr',title:'HR Manager',candidates:[{id:'c1',name:'Demo Person'}],
+ assessors:[{id:'a1',email:'a1@example.test'},{id:'a2',email:'a2@example.test'}],
+ selComps:['CC01'],selEx:['cbi','role','case'],matrix:{'cbi|CC01':true,'role|CC01':true},
+ sched:{'c1|cbi':'a1','c1|role':'a2','c1|case':'a2'},
+ checks:{purpose:true,job:true,train:true,indep:true,consent:true,access:true,fair:true,data:true},
+ ratings:{'c1|cbi|CC01|a1':5},notes:{fake:'not valid'},final:{'c1|CC01':5}};
+check('Admin saves a versioned project',()=>assert.equal(call('admin','set',{id:'p1',name:'Demo',data:JSON.stringify(snapshot),expectedVersion:0}).revision,1));
+check('Unverified browser scores are discarded',()=>assert.equal(Object.keys(JSON.parse(call('admin','get',{id:'p1'}).item.data).ratings).length,0));
+check('Stale project versions are rejected',()=>assert.equal(call('admin','set',{id:'p1',name:'Demo',data:JSON.stringify(snapshot),expectedVersion:0}).error,'conflict_reload_project'));
+check('Assessor only gets their assignment',()=>assert.equal(call('a1','assigned').assignments.length,1));
+check('Assessor cannot read full project',()=>assert.equal(call('a1','get',{id:'p1'}).error,'access_denied'));
+check('Assessor cannot rate unassigned exercise',()=>assert.equal(call('a2','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:'A detailed and concrete observed behavioral action with context.'}).error,'not_assigned'));
+const verdict={project_id:'p1',candidate_id:'c1',decision:'Development',reason:'A documented and independently reviewed decision based on evidence.',finalRatings:{CC01:3}};
+check('Decision blocked without job analysis',()=>assert.equal(call('admin','finalize',verdict).error,'job_mapping_missing'));
+db.Jobs.push(['J1','HR Manager','','hr','','demo','approved','','approved-document-ref','','','1']);
+db.Job_Competencies.push(['J1','CC01',3,1,'demo','approved','SME','','1','approved-document-ref']);
+check('Decision blocked without observed evidence',()=>assert.equal(call('admin','finalize',verdict).error,'evidence_incomplete'));
+const observation='Observed specific actions by the candidate and a clear concrete outcome, written independently.';
+check('Assessor one submits evidence',()=>assert.equal(call('a1','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:observation}).ok,true));
+check('Assessor two submits evidence',()=>assert.equal(call('a2','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'role',competency_code:'CC01',rating:4,evidence:observation}).ok,true));
+check('Human-approved decision is saved',()=>assert.equal(call('admin','finalize',verdict).ok,true));
+check('Approved decision is returned with source-controlled scores',()=>{const r=call('admin','get',{id:'p1'});assert.equal(r.item.decisions.c1.decision,'Development');assert.equal(Object.keys(JSON.parse(r.item.data).ratings).length,2);});
+check('Deleting a project archives rather than erases',()=>{assert.equal(call('admin','delete',{id:'p1'}).ok,true);assert.equal(db.Projects[1][10],'archived');});
+console.log('Assessment Center backend mock checks completed: '+total+' tests.');
