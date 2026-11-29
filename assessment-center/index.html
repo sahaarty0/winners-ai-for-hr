@@ -338,10 +338,10 @@ html[dir="ltr"] .stepper .step {text-align:left;}
   top:50%;
   left:calc(50% + 140px);
   transform:translate(-50%,-50%);
-  width:clamp(170px,21vw,270px);
+  width:clamp(340px,42vw,540px);
   aspect-ratio:754/751;
   background: url("./assets/koliverastein-watermark.svg") center/contain no-repeat;
-  opacity:.032;
+  opacity:.019;
   pointer-events:none;
   user-select:none;
 }
@@ -349,8 +349,8 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 @media(max-width:880px) {
   #stage::after, html[dir="rtl"] #stage::after {
     left:50%;
-    width:min(44vw,220px);
-    opacity:.027;
+    width:min(88vw,440px);
+    opacity:.016;
   }
 }
 @media print {
@@ -1448,15 +1448,65 @@ const state = {
   lang: "en", stage: 1, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
   candidates: [], assessors: [], sched: {}, cand: null, ex: null,
-  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, projectId: null, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
+  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", projectId: null, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
 };
 const t = (k, ...a) => { const v = T[state.lang][k]; return typeof v === "function" ? v(...a) : v; };
 const L = (o) => (o && (state.lang === "ar" ? o.ar : o.en)) || "";
-const nm = (code) => (state.lang === "ar" ? COMP[code].ar : COMP[code].en);
+const nm = (code) => (state.lang === "ar" ? (COMP[code]?.ar||COMP[code]?.en||code) : (COMP[code]?.en||COMP[code]?.ar||code));
 const deptName = (id) => { const d = DEPTS.find(x => x.id === id); return d ? L(d) : id; };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = (p) => p + (state.nextId++);
+
+// Project-only competencies: the official 21-item library is never deleted.
+function installCustomCompetencies(){
+  for(let i=COMPS.length-1;i>=0;i--)if(COMPS[i].custom){
+    const code=COMPS[i].code;COMPS.splice(i,1);delete COMP[code];delete WIND[code];delete WIND_AR[code];
+  }
+  for(const c of state.customCompetencies||[]){
+    if(!c||!/^XC[0-9]{3,5}$/.test(c.code)||COMP[c.code])continue;
+    const en=String(c.en||c.ar||c.code).slice(0,140),ar=String(c.ar||c.en||c.code).slice(0,140);
+    const lv=Math.max(1,Math.min(5,Number(c.level)||3));
+    const inds=(c.indicators||[]).slice(0,5).map(x=>String(x).trim()).filter(Boolean);
+    const obj={code:c.code,en,ar,custom:true};
+    COMPS.push(obj);COMP[c.code]=obj;
+    WIND[c.code]={name:en,definition:String(c.definition||""),levels:{[lv]:inds}};
+    WIND_AR[c.code]={[lv]:inds};
+    state.required[c.code]=lv;
+  }
+}
+function addCustomCompetency(en,ar,level,indicators,definition=""){
+  if(state.approvedDecisions&&Object.keys(state.approvedDecisions).length)throw Error("locked");
+  const label=(ar||en||"").trim();
+  const n=Number(level);
+  if(!label||label.length>140||!Number.isInteger(n)||n<1||n>5)throw Error("name_or_level");
+  if(indicators.length<3||indicators.length>5||indicators.some(x=>x.trim().length<12||x.length>320))throw Error("indicators");
+  if(state.customCompetencies.length>=30)throw Error("too_many_custom");
+  const nums=state.customCompetencies.map(c=>Number(c.code.slice(2))||0);
+  let next=1;while(nums.includes(next)||COMP["XC"+String(next).padStart(3,"0")])next++;
+  const code="XC"+String(next).padStart(3,"0");
+  const item={code,en:en.trim()||label,ar:ar.trim()||label,definition:definition.trim().slice(0,500),level:n,indicators:indicators.map(x=>x.trim()),reviewStatus:"DRAFT"};
+  state.customCompetencies.push(item);
+  installCustomCompetencies();
+  if(!state.predicted)state.predicted={band:3,label:"",codes:{}};
+  state.predicted.codes[code]={level:n,why:state.lang==="ar"?"كفاءة مضافة للمشروع – تحتاج مراجعة":"Project-specific draft; requires review"};
+  state.required[code]=n;
+  state.manual.add(code);
+  state.selComps.add(code);
+  state.designInit=true;
+  autoMatrix();
+  return item;
+}
+function deleteCustomCompetency(code){
+  if(state.approvedDecisions&&Object.keys(state.approvedDecisions).length)throw Error("locked");
+  if(!state.customCompetencies.some(c=>c.code===code))return;
+  state.customCompetencies=state.customCompetencies.filter(c=>c.code!==code);
+  state.selComps.delete(code);delete state.required[code];state.manual.delete(code);
+  Object.keys(state.matrix).filter(k=>k.endsWith("|"+code)).forEach(k=>delete state.matrix[k]);
+  Object.keys(state.indicatorPlan).filter(k=>k.endsWith("|"+code)).forEach(k=>delete state.indicatorPlan[k]);
+  installCustomCompetencies();if(state.predicted?.codes)delete state.predicted.codes[code];
+  autoMatrix();
+}
 
 // ============ PREDICTION OF REQUIRED LEVELS (rules) ============
 function predictProfile(title, deptId) {
@@ -1470,6 +1520,8 @@ function predictProfile(title, deptId) {
     if (c.code.startsWith("LC")) { if (sen.band >= 4) { level = sen.band; why = t("why_lead", bl); } else { level = 1; why = t("why_leadNo"); } }
     else if (dept.key.includes(c.code)) { level = Math.min(5, sen.band + 1); why = t("why_key", L(dept), sen.band); }
     else { level = sen.band; why = t("why_band", bl); }
+    const custom=state.customCompetencies.find(x=>x.code===c.code);
+    if(custom){level=Number(custom.level)||3;why=state.lang==="ar"?"كفاءة مخصصة بالمشروع – قيد مراجعة المتخصص":"Project-specific draft – awaiting specialist review";}
     codes[c.code] = { level, why };
   }
   // The rules above are only a draft until there is an approved job analysis in Google Sheets.
@@ -1490,7 +1542,7 @@ function predictProfile(title, deptId) {
 function applyPrediction() {
   state.predicted = predictProfile(state.title, state.dept);
   state.required = Object.fromEntries(Object.entries(state.predicted.codes).map(([k, v]) => [k, v.level]));
-  state.manual = new Set(); state.designInit = false;
+  state.manual = new Set(state.customCompetencies.map(c=>c.code)); state.designInit = false;
 }
 
 // ============ DESIGN HELPERS ============
@@ -1501,7 +1553,7 @@ function defaultComps() {
     const match = (acCatalog.jobs || []).find(j=>String(j.department).toLowerCase()===String(state.dept).toLowerCase()
       && (String(j.en).toLowerCase()===String(state.title).trim().toLowerCase() || String(j.ar).toLowerCase()===String(state.title).trim().toLowerCase()));
     const mapped = match ? (acCatalog.jobMappings || []).filter(m=>m.job_id===match.id&&m.status==='approved').map(m=>m.code) : [];
-    if(mapped.length)return new Set(mapped.slice(0,8));
+    if(mapped.length)return new Set(mapped);
   }
   if ((state.predicted?.band || 3) >= 4) sel.add("LC04");
   const rest = COMPS.map(c => c.code).filter(c => !sel.has(c) && !c.startsWith("LC"))
@@ -1579,7 +1631,7 @@ function indicatorsFor(code) {
   return out;
 }
 
-const AC_RULES=Object.freeze({projectMax:8,exerciseCompetenciesMax:5,perCompetencyMin:3,perCompetencyMax:5,exerciseIndicatorsMax:30});
+const AC_RULES=Object.freeze({projectMax:40,preferredProjectMax:8,exerciseCompetenciesMax:5,perCompetencyMin:3,perCompetencyMax:5,exerciseIndicatorsMax:30});
 function indicatorPool(code){
   const w=WIND[code];if(!w)return [];
   const r=Math.max(1,Math.min(5,Number(state.required[code])||1));
@@ -1598,6 +1650,7 @@ function exerciseIndicatorCount(ex){return matrixCodes(ex).reduce((n,c)=>n+chose
 function designHints(){
   const hints=[];
   if(state.selComps.size<6)hints.push(t("fewCompsAdvice"));
+  if(state.selComps.size>AC_RULES.preferredProjectMax)hints.push(state.lang==="ar"?"أكتر من 8 كفاءات مسموح، لكن تأكد إن التمارين والمقيمين يقدروا يغطوها.":"More than eight competencies is allowed; confirm that exercises and assessors can cover them.");
   EX.filter(e=>state.selEx.has(e.id)).forEach(e=>{
     const n=exerciseIndicatorCount(e.id);
     if(n>0&&n<20)hints.push(t("fewIndicatorsAdvice",L(e),n));
