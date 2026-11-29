@@ -375,6 +375,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
   </div>
 </div>
 
+<script src="./job-document.js"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -1703,6 +1704,22 @@ function r1() {
         <datalist id="jobList">${["قائد فريق المبيعات","Sales Team Leader","Cost Accountant","HR Specialist","Senior IT Engineer","General Manager"].map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>
     </div>
     <p class="q-ind" id="meta"></p></div>
+    <div class="card" id="jobDocumentCard">
+      <h2>${state.lang==="ar"?"الوصف الوظيفي أو تحليل الوظيفة":"Job Description or Job Analysis"}</h2>
+      <p class="q-ind">${state.lang==="ar"?"ارفع ملف Word أو PDF، أو الصق نص الوظيفة. هنقترح كفاءات ومستويات مرتبطة بالمسؤوليات المكتوبة، وبعدها تراجعها وتعتمد الاختيار بنفسك.":"Upload a Word/PDF file or paste job duties. The tool suggests competencies and levels; you review and apply them yourself."}</p>
+      <div class="row">
+        <div class="grow"><label for="jobDocKind">${state.lang==="ar"?"نوع المستند":"Document type"}</label>
+          <select id="jobDocKind"><option value="JD">Job Description</option><option value="JA">Job Analysis</option></select></div>
+        <div class="grow"><label for="jobUpload">${state.lang==="ar"?"ارفع الملف (PDF / DOCX / TXT)":"Upload PDF / DOCX / TXT"}</label>
+          <input id="jobUpload" type="file" accept=".pdf,.docx,.txt,.md" style="width:100%"></div>
+      </div>
+      <label for="jobPaste" style="margin-top:12px">${state.lang==="ar"?"أو الصق الواجبات والمسؤوليات هنا":"Or paste job duties here"}</label>
+      <textarea id="jobPaste" rows="5" placeholder="${state.lang==="ar"?"المهام الأساسية، الصلاحيات، المسؤوليات، متطلبات الأداء...":"Responsibilities, scope, outcomes, performance expectations..."}"></textarea>
+      <div class="row"><button class="primary" id="analyzeJob">${state.lang==="ar"?"اقترح الكفاءات والمستويات":"Suggest competencies and levels"}</button>
+        <span class="q-ind" id="jobDocMessage"></span></div>
+      <p class="q-ind">${state.lang==="ar"?"التحليل الأولي بيتم في متصفحك؛ مش بنرسل الملف لأي خدمة ذكاء اصطناعي. الـPDF المصوّر يحتاج نص قابل للنسخ. الاقتراحات ليست اعتمادًا مهنيًا.":"Text is processed in your browser, not uploaded to an AI service. Scanned PDFs need selectable text. Suggestions are not validated assessments."}</p>
+      <div id="jobDocPreview"></div>
+    </div>
     <div class="card"><p class="q-ind" id="predSummary"></p><p class="q-ind">${esc(t("predIntro"))}</p>
       <div class="table-wrap"><table><thead><tr><th>${esc(t("hCode"))}</th><th>${esc(t("hComp"))}</th><th>${esc(t("hReq"))}</th><th>${esc(t("hSrc"))}</th><th>${esc(t("hWhy"))}</th></tr></thead><tbody id="profBody"></tbody></table></div>
       <div class="nav"><span></span><button class="ghost" id="resetPred">${esc(t("resetAll"))}</button></div></div>
@@ -1713,6 +1730,26 @@ function r1() {
       <div id="projList"></div></div>
     ${navHtml()}`;
   drawProfile();
+  $("jobDocKind").value=state.jobSourceKind||"JD";
+  $("jobDocKind").onchange=()=>{state.jobSourceKind=$("jobDocKind").value;};
+  $("jobUpload").onchange=async()=>{
+    const file=$("jobUpload").files?.[0];if(!file)return;
+    $("jobDocMessage").textContent=state.lang==="ar"?"جاري قراءة الملف...":"Reading document...";
+    try{
+      state.jobSourceText=await window.AssessmentJobTools.readFile(file);
+      state.jobFileName=file.name;
+      $("jobPaste").value="";
+      $("jobDocMessage").textContent=(state.lang==="ar"?"تمت قراءة الملف: ":"Loaded file: ")+file.name;
+    }catch(err){
+      state.jobSourceText="";state.jobFileName="";
+      const ar=state.lang==="ar";
+      const notes={no_readable_text:ar?"الملف مفيهوش نص قابل للقراءة. الصق النص هنا.":"No selectable text found. Please paste the job text.",invalid_file_size:ar?"الملف أكبر من 10 ميجابايت.":"File exceeds 10 MB.",unsupported_file:ar?"الصيغ المسموحة: PDF وDOCX وTXT.":"Use PDF, DOCX or TXT.",dependency_unavailable:ar?"تعذّر تحميل قارئ الملف. جرّب لصق النص.":"Could not load the file reader. Please paste the text."};
+      $("jobDocMessage").textContent=notes[err.message]||(ar?"تعذّرت القراءة، جرّب لصق النص.":"Could not read file. Paste text instead.");
+    }
+  };
+  $("jobPaste").oninput=()=>{if($("jobPaste").value.trim()){state.jobSourceText="";state.jobFileName="";}};
+  $("analyzeJob").onclick=reviewJobDocument;
+  renderJobDocumentPreview();
   $("company").oninput = () => { state.company = $("company").value; };
   $("saveProj").onclick = saveProject; drawProjects();
   { const c = acCfg();
@@ -1720,18 +1757,18 @@ function r1() {
     $("beCode").value = c.clientId || "";
     $("beConn").onclick = acBeginLogin;
   }
-  $("dept").onchange = () => { state.dept = $("dept").value; applyPrediction(); drawProfile(); };
-  $("jobTitle").oninput = () => { state.title = $("jobTitle").value; applyPrediction(); drawProfile(); };
+  $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
+  $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("resetPred").onclick = () => { state.required = Object.fromEntries(Object.entries(state.predicted.codes).map(([k, v]) => [k, v.level])); state.manual = new Set(); drawProfile(); };
 }
 function drawProfile() {
   const p = state.predicted;
   $("meta").innerHTML = state.title.trim() ? `<span class="tag">${esc(t("bandTag", p.band, p.label))}</span><span class="tag warn">${esc(t("ruleTag"))}</span>` : `<span class="tag warn">${esc(t("needTitle"))}</span>`;
   $("predSummary").textContent = t("predFor", state.title.trim(), deptName(state.dept), state.manual.size);
-  $("profBody").innerHTML = COMPS.map(c => `<tr><td>${c.code}</td><td>${esc(nm(c.code))}</td>
+  $("profBody").innerHTML = COMPS.map(c => `<tr><td>${c.code}</td><td>${esc(nm(c.code))}${state.jobProposal?.applied&&state.jobProposal.mappings.some(m=>m.code===c.code)?` <span class="tag">JD/JA</span>`:""}${c.custom?` <span class="tag manual">${state.lang==="ar"?"مضافة":"Custom"}</span>`:""}</td>
     <td><select data-req="${c.code}" aria-label="${esc(nm(c.code))}">${[1,2,3,4,5].map(v => `<option ${state.required[c.code] === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
     <td>${state.manual.has(c.code) ? `<span class="tag manual">${esc(t("manual"))}</span>` : `<span class="tag">${esc(t("predicted"))}</span>`}</td>
-    <td class="q-ind">${esc(p.codes[c.code].why)}</td></tr>`).join("");
+    <td class="q-ind">${esc(state.jobProposal?.applied?state.jobProposal.mappings.find(m=>m.code===c.code)?.reason||(p.codes[c.code]?.why||""):(p.codes[c.code]?.why||""))}</td></tr>`).join("");
   $("profBody").querySelectorAll("[data-req]").forEach(s => s.onchange = () => {
     const code = s.dataset.req, v = Number(s.value); state.required[code] = v;
     const custom=state.customCompetencies.find(c=>c.code===code);
