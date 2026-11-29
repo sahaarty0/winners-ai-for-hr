@@ -1482,14 +1482,14 @@ function drawDesign() {
   $("valid").innerHTML += designHints().map(m=>`<p class="q-ind">${esc(m)}</p>`).join("");
   drawIndicatorPlanner();
   $("compChips").querySelectorAll("[data-comp]").forEach(cb=>cb.onchange=()=>{
-    if(cb.checked&&state.selComps.size>=AC_RULES.projectMax){cb.checked=false;alert(t("tooManyComps"));return;}
+    if(cb.checked&&state.selComps.size>=AC_RULES.projectMax){cb.checked=false;flash(t("tooManyComps"));return;}
     cb.checked?state.selComps.add(cb.dataset.comp):state.selComps.delete(cb.dataset.comp);
     autoMatrix();drawDesign();
   });
   $("exChips").querySelectorAll("[data-ex]").forEach(cb => cb.onchange = () => { cb.checked ? state.selEx.add(cb.dataset.ex) : state.selEx.delete(cb.dataset.ex); autoMatrix(); drawDesign(); });
   $("matTable").querySelectorAll("[data-cell]").forEach(cb=>cb.onchange=()=>{
     const ex=cb.dataset.cell.split("|")[0];
-    if(cb.checked&&matrixCodes(ex).length>=AC_RULES.exerciseCompetenciesMax){cb.checked=false;alert(t("tooManyExComps"));return;}
+    if(cb.checked&&matrixCodes(ex).length>=AC_RULES.exerciseCompetenciesMax){cb.checked=false;flash(t("tooManyExComps"));return;}
     state.matrix[cb.dataset.cell]=cb.checked;drawDesign();
   });
   $("navHost").innerHTML = navHtml(t("next"),validateDesign().length===0);
@@ -1500,7 +1500,7 @@ function drawIndicatorPlanner(){
   const exs=EX.filter(e=>state.selEx.has(e.id)&&matrixCodes(e.id).length);
   host.innerHTML=exs.map(e=>{
     const codes=matrixCodes(e.id),total=exerciseIndicatorCount(e.id);
-    return `<details class="comp-card"><summary><b>${esc(L(e))}</b> · ${esc(total)} / 30 ${esc(t("indCount",total))}</summary>
+    return `<details class="comp-card" data-exercise="${esc(e.id)}"><summary><b>${esc(L(e))}</b> · ${esc(total)} / 30 ${esc(t("indCount",total))}</summary>
       <p class="q-ind">${esc(t("indicatorCapHint"))}</p>
       ${codes.map(code=>{
         const picked=new Set(chosenIndicators(e.id,code).map(i=>i.key)),options=indicatorPool(code);
@@ -1513,14 +1513,15 @@ function drawIndicatorPlanner(){
     const pair=cb.dataset.indicator,[ex,code]=pair.split("|");
     const chosen=new Set(chosenIndicators(ex,code).map(i=>i.key));
     if(cb.checked){
-      if(chosen.size>=AC_RULES.perCompetencyMax){cb.checked=false;alert(t("indMax5"));return;}
-      if(exerciseIndicatorCount(ex)>=AC_RULES.exerciseIndicatorsMax){cb.checked=false;alert(t("exIndicatorsMax"));return;}
+      if(chosen.size>=AC_RULES.perCompetencyMax){cb.checked=false;flash(t("indMax5"));return;}
+      if(exerciseIndicatorCount(ex)>=AC_RULES.exerciseIndicatorsMax){cb.checked=false;flash(t("exIndicatorsMax"));return;}
       chosen.add(cb.dataset.indkey);
     }else{
-      if(chosen.size<=AC_RULES.perCompetencyMin){cb.checked=true;alert(t("indMust3"));return;}
+      if(chosen.size<=AC_RULES.perCompetencyMin){cb.checked=true;flash(t("indMust3"));return;}
       chosen.delete(cb.dataset.indkey);
     }
     state.indicatorPlan[pair]=[...chosen];drawDesign();
+    const reopened=$("indicatorPlanner")?.querySelector('details[data-exercise="'+ex+'"]');if(reopened)reopened.open=true;
   });
 }
 
