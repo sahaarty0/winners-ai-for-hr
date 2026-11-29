@@ -313,7 +313,7 @@ function set_(u,b) {
   if(p&&!projectGranted_(u,id,true))return fail_('access_denied');
   if(p&&p.status==='archived')return fail_('archived_project');
   if(p&&rows_('Decisions').some(function(d){return d.project_id===id&&d.status==='approved';}))return fail_('finalized_project_locked');
-  if(p&&rows_('Ratings').some(function(r){return r.project_id===id;})){var prior=JSON.parse(snapshot_(p));if(JSON.stringify(prior.exerciseDesign||null)!==JSON.stringify(obj.exerciseDesign||null))return fail_('exercise_design_locked');}
+  if(p&&rows_('Ratings').some(function(r){return r.project_id===id;})){var prior=JSON.parse(snapshot_(p));if(JSON.stringify(prior.exerciseDesign||null)!==JSON.stringify(obj.exerciseDesign||null))return fail_('exercise_design_locked');if(prior.exerciseDesign&&['title','dept','selComps','selEx','required','matrix','indicatorPlan'].some(function(k){return JSON.stringify(prior[k]||null)!==JSON.stringify(obj[k]||null);}))return fail_('exercise_design_locked');}
   var expected=Number(b.expectedVersion||0),oldRev=p?Number(p.revision)||0:0;
   if(p&&oldRev!==expected)return fail_('conflict_reload_project');
   // Discard client-provided ratings and approvals. Only authenticated submissions count.

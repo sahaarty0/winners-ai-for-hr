@@ -4,12 +4,14 @@ on:
     paths:
       - 'assessment-center/index.html'
       - 'assessment-center/job-document.js'
+      - 'assessment-center/exercise-generator.js'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
   pull_request:
     paths:
       - 'assessment-center/index.html'
       - 'assessment-center/job-document.js'
+      - 'assessment-center/exercise-generator.js'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
 permissions:
@@ -26,3 +28,5 @@ jobs:
         run: |
           node assessment-center/tests/ui-layout.test.cjs
           node assessment-center/tests/job-analysis-custom.test.cjs
+
+          node assessment-center/tests/exercise-generator.test.cjs

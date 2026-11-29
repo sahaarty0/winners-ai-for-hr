@@ -1910,7 +1910,7 @@ function r2() {
     <div id="indicatorPlanner"></div><div class="card" id="exerciseDesignHost"></div>
     <div class="nav"><span></span><button class="ghost" id="resug">${esc(t("resuggest"))}</button></div></div>
     <div id="navHost"></div>`;
-  drawDesign(); drawCustomCompetencyList();
+  drawCustomCompetencyList(); drawDesign();
   $("resug").onclick = () => { autoMatrix(); drawDesign(); };
   $("addCustomCompetency").onclick=()=>{
     const indicatorLines=$("customIndicators").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -1962,6 +1962,11 @@ function drawDesign() {
     if(cb.checked&&matrixCodes(ex).length>=AC_RULES.exerciseCompetenciesMax){cb.checked=false;flash(t("tooManyExComps"));return;}
     state.matrix[cb.dataset.cell]=cb.checked;drawDesign();
   });
+  if(exerciseLocked()){
+    for(const id of ["compChips","exChips","matTable","indicatorPlanner"]){$(id)?.querySelectorAll("input,select,button").forEach(el=>el.disabled=true);}
+    for(const id of ["resug","addCustomCompetency"]){if($(id))$(id).disabled=true;}
+    $("customCompetencyList")?.querySelectorAll("button").forEach(el=>el.disabled=true);
+  }
   $("navHost").innerHTML = navHtml(t("next"),validateDesign().length===0);
 }
 
@@ -2058,7 +2063,7 @@ function basePackFor(exId) {
   ];
   if (exId === "role") return { time: b("30 min: 10 preparation + 15 meeting + 5 closing", "30 دقيقة: 10 تحضير + 15 اجتماع + 5 إغلاق"), sections: [
     S(b("For the candidate", "للمرشح"), [
-      b(`You are the ${job} at ${co}, and you manage the ${x("team")}.`, `أنت ${job} في ${co}، وتدير ${x("team")}.`),
+      b(`You are the ${job} at ${co}, and work with the ${x("team")}.`, `أنت ${job} في ${co}، وتعمل مع ${x("team")}.`),
       b(`You are about to meet ${x("rpRole")}. The meeting was requested because of ${x("rpIssue")}.`, `ستقابل ${x("rpRole")}. تم طلب الاجتماع بسبب ${x("rpIssue")}.`),
       b("Your goals: understand the real issue, protect the relationship, and agree a concrete next step with an owner and a date.", "أهدافك: فهم المشكلة الحقيقية، والحفاظ على العلاقة، والاتفاق على خطوة تالية محددة بمسؤول وتاريخ."),
       b("You cannot promise compensation or budget beyond your authority. Say what you will check and when you will reply.", "لا يمكنك وعد بتعويض أو ميزانية خارج صلاحيتك. قل ما ستتحقق منه ومتى سترد.")]),
@@ -2115,7 +2120,7 @@ function basePackFor(exId) {
   ]};
   if (exId === "group") return { time: b("45 min: 5 reading + 40 discussion, no appointed leader", "45 دقيقة: 5 قراءة + 40 نقاش، بدون قائد معيّن"), sections: [
     S(b("For all participants", "لكل المشاركين"), [
-      b(`The leadership team of ${co} has 100 budget units for next year. Topic: ${x("topic")}.`, `فريق قيادة ${co} لديه 100 وحدة ميزانية للعام القادم. الموضوع: ${x("topic")}.`),
+      b(`A working group at ${co} is asked to recommend how to allocate 100 budget units for next year. Topic: ${x("topic")}.`, `طُلب من مجموعة عمل في ${co} تقديم توصية لتوزيع 100 وحدة ميزانية للعام القادم. الموضوع: ${x("topic")}.`),
       b("Proposals: A Customer service upgrade (40). B Staff training programme (30). C Process automation (50). D Supplier renegotiation and cost control (20). Total 140, so choices are needed.", "المقترحات: أ رفع مستوى خدمة العملاء (40). ب برنامج تدريب للموظفين (30). ج أتمتة الإجراءات (50). د إعادة التفاوض مع الموردين وضبط التكاليف (20). المجموع 140، لذلك لا بد من الاختيار."),
       b("Task: agree on one allocation as a group within 40 minutes and write it down.", "المطلوب: الاتفاق كمجموعة على توزيع واحد خلال 40 دقيقة وتدوينه.")]),
     S(b("Private role cards (4 to 6 participants; reuse cards if more)", "بطاقات الأدوار السرية (من 4 إلى 6 مشاركين، وتتكرر البطاقات إن زادوا)"), [
@@ -2253,7 +2258,7 @@ function questionBank(code) {
   const base = questionBankBase(code), q = QB[code];
   if (q) { base[0] = { en: q[0][0], ar: q[0][1] }; base[1] = { en: q[1][0], ar: q[1][1] }; }
   const d=currentExerciseDesign();
-  if(d && d.packs?.cbi){const c=exerciseInput("cbi").competencies.find(x=>x.code===code);if(c){const en=window.WinnersExerciseGenerator.questionSet(c,state.title,"en",d.context),ar=window.WinnersExerciseGenerator.questionSet(c,state.title,"ar",d.context);return en.map((q,i)=>({en:q,ar:ar[i]}));}}
+  if(d && d.packs?.cbi){const idx=(d.mapping.cbi||[]).findIndex(x=>x.code===code);if(idx>=0){const en=d.packs.cbi.en.sections[2].items.slice(idx*4+1,idx*4+4),ar=d.packs.cbi.ar.sections[2].items.slice(idx*4+1,idx*4+4);if(en.length===3&&ar.length===3)return en.map((q,i)=>({en:q,ar:ar[i]}));}}
   return base;
 }
 
