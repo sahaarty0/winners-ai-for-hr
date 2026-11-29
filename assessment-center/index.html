@@ -266,6 +266,19 @@ ar: {
 };
 
 T.en.pending = "Awaiting evidence and approval"; T.ar.pending = "بانتظار استكمال الأدلة والاعتماد";
+T.en.indPlanTitle="Indicators for each exercise"; T.ar.indPlanTitle="مؤشرات الملاحظة لكل تمرين";
+T.en.indPlanNote="Select 3–5 indicators for each competency in the exercise. Aim for 20–30 total per exercise. These are internal design guidelines, not an international numerical standard.";
+T.ar.indPlanNote="اختَر 3–5 مؤشرات لكل كفاءة في التمرين. نستهدف 20–30 مؤشرًا في التمرين كله. دي قواعد تصميم داخلية، مش أرقام مفروضة من مرجع دولي.";
+T.en.tooManyComps="Maximum 8 competencies per project."; T.ar.tooManyComps="المشروع بحد أقصى 8 كفاءات. شيل كفاءة قبل ما تضيف غيرها.";
+T.en.tooManyExComps="Maximum 5 competencies per exercise."; T.ar.tooManyExComps="التمرين الواحد بحد أقصى 5 كفاءات.";
+T.en.indMust3="Keep at least 3 indicators per competency in each exercise."; T.ar.indMust3="لازم تختار 3 مؤشرات على الأقل لكل كفاءة في التمرين.";
+T.en.indMax5="No more than 5 indicators per competency in each exercise."; T.ar.indMax5="بحد أقصى 5 مؤشرات للكفاءة في التمرين.";
+T.en.exIndicatorsMax="Maximum 30 indicators per exercise."; T.ar.exIndicatorsMax="التمرين الواحد مايزيدش عن 30 مؤشرًا.";
+T.en.fewCompsAdvice="6–8 competencies is a practical design target, not a fixed requirement."; T.ar.fewCompsAdvice="من 6 إلى 8 كفاءات اختيار عملي مقترح؛ العدد الأقل ممكن حسب الوظيفة.";
+T.en.fewIndicatorsAdvice=(x,n)=>x+" has "+n+" indicators; below 20 may be fine for a focused exercise.";
+T.ar.fewIndicatorsAdvice=(x,n)=>x+" فيه "+n+" مؤشرًا؛ أقل من 20 مقبول لو التمرين مركز على عدد أقل.";
+T.en.indicatorCapHint="The checklist guides observation; the assessor is not expected to see every behavior.";
+T.ar.indicatorCapHint="دي قائمة تساعد المقيّم يركز، مش شرط المرشح يظهر كل السلوكيات المكتوبة.";
 T.en.beCode = "Google Client ID"; T.ar.beCode = "معرّف تسجيل الدخول من Google";
 T.en.beConn = "Continue with Google"; T.ar.beConn = "الدخول بحساب Google";
 T.en.calNote = "Descriptive score differences are not proof of assessor reliability; conduct a separate calibration study.";
@@ -1206,7 +1219,7 @@ const state = {
   lang: "en", stage: 1, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
   candidates: [], assessors: [], sched: {}, cand: null, ex: null,
-  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, projectId: null, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
+  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, projectId: null, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
 };
 const t = (k, ...a) => { const v = T[state.lang][k]; return typeof v === "function" ? v(...a) : v; };
 const L = (o) => (o && (state.lang === "ar" ? o.ar : o.en)) || "";
@@ -1272,24 +1285,33 @@ function autoMatrix() {
   const counts = Object.fromEntries(exs.map(e => [e.id, 0]));
   const m = {};
   for (const c of COMPS.filter(c => state.selComps.has(c.code))) {
-    const suited = exs.filter(e => e.id !== "cbi" && SUIT[e.id].includes(c.code)).sort((a, b) => counts[a.id] - counts[b.id]);
-    const pick = suited.slice(0, 2);
-    const cbi = exs.find(e => e.id === "cbi");
-    if (cbi && counts.cbi < 5) pick.push(cbi);
-    if (pick.length < 2) { for (const e of exs.filter(e => !pick.includes(e) && (e.id !== "cbi" || counts.cbi < 5)).sort((a, b) => counts[a.id] - counts[b.id])) { pick.push(e); if (pick.length >= 2) break; } }
+    const suited=exs.filter(e=>e.id!=="cbi" && counts[e.id]<AC_RULES.exerciseCompetenciesMax && (SUIT[e.id]||[]).includes(c.code)).sort((a,b)=>counts[a.id]-counts[b.id]);
+    const pick=suited.slice(0,2);
+    const cbi=exs.find(e=>e.id==="cbi"&&counts[e.id]<AC_RULES.exerciseCompetenciesMax);
+    if(cbi&&pick.length<3)pick.push(cbi);
+    if(pick.length<2)for(const e of exs.filter(e=>!pick.includes(e)&&counts[e.id]<AC_RULES.exerciseCompetenciesMax).sort((a,b)=>counts[a.id]-counts[b.id])){pick.push(e);if(pick.length>=2)break;}
     for (const e of pick) { m[e.id + "|" + c.code] = true; counts[e.id]++; }
   }
   state.matrix = m;
 }
 function matrixCodes(exId) { return COMPS.map(c => c.code).filter(code => state.matrix[exId + "|" + code] && state.selComps.has(code)); }
 function validateDesign() {
-  const msgs = [];
-  const exs = EX.filter(e => state.selEx.has(e.id)), comps = COMPS.filter(c => state.selComps.has(c.code));
-  if (!exs.length || !comps.length) return [t("v_none")];
-  if (comps.length > 8) msgs.push(t("v_many", comps.length));
-  if (exs.length < 3) msgs.push(t("v_fewEx"));
-  for (const c of comps) { const n = exs.filter(e => state.matrix[e.id + "|" + c.code]).length; if (n < 2) msgs.push(t("v_comp2", nm(c.code))); }
-  for (const e of exs) { const n = matrixCodes(e.id).length; if (n > 5) msgs.push(t("v_ex5", L(e))); if (n === 0) msgs.push(t("v_ex0", L(e))); }
+  const msgs=[],exs=EX.filter(e=>state.selEx.has(e.id)),comps=COMPS.filter(c=>state.selComps.has(c.code));
+  if(!exs.length||!comps.length)return [t("v_none")];
+  if(comps.length>AC_RULES.projectMax)msgs.push(t("tooManyComps"));
+  if(exs.length<3)msgs.push(t("v_fewEx"));
+  for(const c of comps)if(exs.filter(e=>state.matrix[e.id+"|"+c.code]).length<2)msgs.push(t("v_comp2",nm(c.code)));
+  for(const e of exs){
+    const codes=matrixCodes(e.id);
+    if(codes.length>AC_RULES.exerciseCompetenciesMax)msgs.push(t("tooManyExComps"));
+    if(!codes.length)msgs.push(t("v_ex0",L(e)));
+    if(exerciseIndicatorCount(e.id)>AC_RULES.exerciseIndicatorsMax)msgs.push(t("exIndicatorsMax"));
+    for(const code of codes){
+      const n=chosenIndicators(e.id,code).length;
+      if(n<AC_RULES.perCompetencyMin)msgs.push(L(e)+" / "+nm(code)+": "+t("indMust3"));
+      if(n>AC_RULES.perCompetencyMax)msgs.push(L(e)+" / "+nm(code)+": "+t("indMax5"));
+    }
+  }
   return msgs;
 }
 function ensureDesign() {
@@ -1326,6 +1348,32 @@ function indicatorsFor(code) {
   const R = state.required[code] || 1, out = [];
   for (let n = 1; n <= R; n++) (w.levels[n] || []).forEach((txt, i) => out.push({ lv: n, txt, ar: (WIND_AR[code] && WIND_AR[code][n] && WIND_AR[code][n][i]) || "" }));
   return out;
+}
+
+const AC_RULES=Object.freeze({projectMax:8,exerciseCompetenciesMax:5,perCompetencyMin:3,perCompetencyMax:5,exerciseIndicatorsMax:30});
+function indicatorPool(code){
+  const w=WIND[code];if(!w)return [];
+  const r=Math.max(1,Math.min(5,Number(state.required[code])||1));
+  return (r===1?[1]:[r-1,r]).flatMap(lv=>(w.levels[lv]||[]).map((txt,index)=>({
+    lv,index,key:lv+":"+index,txt,ar:((WIND_AR[code]||{})[lv]||[])[index]||""
+  })));
+}
+function chosenIndicators(exId,code) {
+  const pool=indicatorPool(code), planned=state.indicatorPlan[exId+"|"+code];
+  if(Array.isArray(planned))return pool.filter(i=>planned.includes(i.key));
+  const r=Math.max(1,Math.min(5,Number(state.required[code])||1));
+  const current=pool.filter(i=>i.lv===r);
+  return (current.length>=3?current:pool).slice(0,4);
+}
+function exerciseIndicatorCount(ex){return matrixCodes(ex).reduce((n,c)=>n+chosenIndicators(ex,c).length,0);}
+function designHints(){
+  const hints=[];
+  if(state.selComps.size<6)hints.push(t("fewCompsAdvice"));
+  EX.filter(e=>state.selEx.has(e.id)).forEach(e=>{
+    const n=exerciseIndicatorCount(e.id);
+    if(n>0&&n<20)hints.push(t("fewIndicatorsAdvice",L(e),n));
+  });
+  return hints;
 }
 function keywordsOf(txt) { return [...new Set(txt.toLowerCase().match(/[a-z]{5,}/g) || [])].filter(w => !STOP.has(w)); }
 function suggestRating(hitsArr) {
