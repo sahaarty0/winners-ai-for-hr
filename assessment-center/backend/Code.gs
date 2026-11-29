@@ -20,7 +20,8 @@ var AC_HEADERS = {
   'Exercise_Competencies':['project_id','exercise_id','competency_code','approved','approved_by','updated_at'],
   'Validation_Results':['test_id','stage','test_name','expected_result','observed_result','status','tested_by','tested_at'],
   'System_Config':['key','value','status','owner','notes'],
-  'Assessor_Calibration':['session_id','assessor_email','training_date','exercise','agreement_metric','result','reviewed_by','status']
+  'Assessor_Calibration':['session_id','assessor_email','training_date','exercise','agreement_metric','result','reviewed_by','status'],
+  'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at']
 };
 function sheet_(name) {
   var ss=SpreadsheetApp.getActiveSpreadsheet(), sh=ss.getSheetByName(name);
@@ -116,7 +117,7 @@ function indicatorOptions_(o,code){
   return rows_('Indicators').filter(function(x){return String(x.competency_code)===code&&levels.indexOf(Number(x.level))>=0;})
     .map(function(x){
       var lv=Number(x.level),index=counters[lv]||0;counters[lv]=index+1;
-      return {key:lv+':'+index,lv:lv,en:String(x.indicator_en||''),ar:String(x.indicator_ar||'')};
+      return {key:lv+':'+index,id:String(x.indicator_id||''),lv:lv,en:String(x.indicator_en||''),ar:String(x.indicator_ar||'')};
     });
 }
 function indicatorSelection_(o,ex,code) {
@@ -189,16 +190,22 @@ function get_(u,id) {
 }
 function assignmentRows_(id){return rows_('Assessor_Assignments').filter(function(r){return String(r.project_id)===id&&String(r.status)==='active';});}
 function storeAssignments_(u,id,o) {
-  var assignments=sheet_('Assessor_Assignments'),sc=sheet_('Exercise_Competencies');
+  var assignments=sheet_('Assessor_Assignments'),sc=sheet_('Exercise_Competencies'),ip=sheet_('Indicator_Plans');
   // Old assignments are deactivated, preserving history in audit records.
   assignmentRows_(id).forEach(function(r){assignments.getRange(r._row,6).setValue('replaced');});
   rows_('Exercise_Competencies').filter(function(r){return String(r.project_id)===id&&String(r.approved)==='yes';})
     .forEach(function(r){sc.getRange(r._row,4).setValue('replaced');});
+  rows_('Indicator_Plans').filter(function(r){return String(r.project_id)===id&&String(r.status)==='active';})
+    .forEach(function(r){ip.getRange(r._row,8).setValue('replaced');});
   var assessors=(o.assessors||[]).filter(function(a){return a&&a.id&&validMail_(a.email);});
   var selected=(o.selComps||[]),exs=(o.selEx||[]);
   Object.keys(o.matrix||{}).forEach(function(pair){
     if (!o.matrix[pair]) return;var pts=pair.split('|');if(pts.length!==2||exs.indexOf(pts[0])<0||selected.indexOf(pts[1])<0)return;
     append_('Exercise_Competencies',{project_id:id,exercise_id:pts[0],competency_code:pts[1],approved:'yes',approved_by:u.email,updated_at:now_()});
+    indicatorSelection_(o,pts[0],pts[1]).forEach(function(ind){
+      append_('Indicator_Plans',{project_id:id,exercise_id:pts[0],competency_code:pts[1],indicator_key:ind.key,
+        indicator_id:ind.id,indicator_en:ind.en,indicator_ar:ind.ar,status:'active',selected_by:u.email,selected_at:now_()});
+    });
   });
   Object.keys(o.sched||{}).forEach(function(pair){
     var pts=pair.split('|'),ass=assessors.filter(function(a){return a.id===o.sched[pair];})[0];
