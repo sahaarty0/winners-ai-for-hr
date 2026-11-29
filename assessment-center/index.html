@@ -358,6 +358,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
   #stage::after {display:none;}
 }
 
+.ac-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ac-chart-card{min-width:0}.ac-chart{width:100%;height:auto;display:block;background:#fff;border-radius:8px}.ac-chart-card h3{margin-top:0}.ac-idp{margin:8px 0 14px;padding:10px;border:1px solid var(--line);border-radius:8px}.ac-idp dl{display:grid;grid-template-columns:minmax(100px,1fr) 3fr;gap:6px;margin:0}.ac-idp dt{font-weight:700}.ac-idp dd{margin:0;overflow-wrap:anywhere}@media(max-width:760px){.ac-dashboard-grid{grid-template-columns:1fr}.ac-idp dl{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -378,6 +379,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 
 <script src="./job-document.js?v=2.4.1"></script>
 <script src="./exercise-generator.js"></script>
+<script src="./report-enhancements.js?v=2.6"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -432,7 +434,7 @@ en: {
   pack: "Exercise pack", packNote: "Draft content for a fictional company. Have a subject-matter expert review it and replace it with your own material before real use.", copyPack: "Copy pack",
   // 5
   s5: "5 · Integration (wash-up)", intro5: "The assessors agree one rating per competency. The system averages the exercise ratings; you can override. Differences of 2 or more are flagged.",
-  avg: "Average", spread: "Spread", final: "Final", gap: "Gap", notRated: "Not rated", flagLbl: "Differs by 2+",
+  avg: "Average", spread: "Spread", final: "Final", gap: "Development gap", notRated: "Not rated", flagLbl: "Differs by 2+",
   oar: "Overall", meets: (a, b) => `${a} of ${b} competencies at or above the required level.`,
   // 6
   s6: "6 · Reports", reco: "Suggested outcome", ready: "Meets the profile", dev: "Meets the profile with development areas", notReady: "Does not yet meet the profile",
@@ -487,7 +489,7 @@ ar: {
   dpTitle: "خطة التطوير (مسودة)", dpNote: "إجراءات مقترحة فقط. اتفق على الخطة النهائية مع المرشح ومديره المباشر.", fbTitle: "جلسة التغذية الراجعة",
   pack: "حزمة التمرين", packNote: "محتوى مسودة لشركة وهمية. يراجعه خبير في المجال ويُستبدل بموادك قبل الاستخدام الفعلي.", copyPack: "نسخ الحزمة",
   s5: "٥ · الدمج (جلسة الاتفاق)", intro5: "يتفق المقيّمون على تقييم واحد لكل كفاءة. يحسب النظام متوسط تقييمات التمارين ويمكنك التعديل. تُعلّم الفروق من 2 فأكثر.",
-  avg: "المتوسط", spread: "الفرق", final: "النهائي", gap: "الفجوة", notRated: "غير مُقيَّمة", flagLbl: "فرق 2 أو أكثر",
+  avg: "المتوسط", spread: "الفرق", final: "النهائي", gap: "فجوة التطوير", notRated: "غير مُقيَّمة", flagLbl: "فرق 2 أو أكثر",
   oar: "الإجمالي", meets: (a, b) => `${a} من ${b} كفاءة عند المستوى المطلوب أو أعلى.`,
   s6: "٦ · التقارير", reco: "النتيجة المقترحة", ready: "يحقق الملف المطلوب", dev: "يحقق الملف مع مجالات تطوير", notReady: "لا يحقق الملف المطلوب بعد",
   recoNote: "هذا يدعم القرار وليس قرار توظيف.", strengths: "نقاط القوة", devAreas: "مجالات التطوير", none: "لا يوجد",
@@ -2507,7 +2509,7 @@ function r5() {
 function drawIntegration() {
   const cid = state.cand, exs = EX.filter(e => state.selEx.has(e.id)), comps = COMPS.filter(c => state.selComps.has(c.code));
   let meet = 0, rated = 0;
-  $("intTable").innerHTML = `<thead><tr><th>${esc(t("hComp"))}</th><th class="c">${esc(t("req"))}</th>${exs.map(e => `<th class="c">${esc(L(e))}</th>`).join("")}<th class="c">${esc(t("avg"))}</th><th class="c">${esc(t("final"))}</th><th class="c">${esc(t("gap"))}</th></tr></thead><tbody>
+  $("intTable").innerHTML = `<thead><tr><th>${esc(t("hComp"))}</th><th class="c">${esc(t("req"))}</th>${exs.map(e => `<th class="c">${esc(L(e))}</th>`).join("")}<th class="c">${esc(t("avg"))}</th><th class="c">${esc(t("final"))}</th><th class="c">${esc(t("gap"))}</th><th class="c">${state.lang==="ar"?"التفوق":"Surplus"}</th></tr></thead><tbody>
   ${comps.map(c => {
     const rs = candRatings(cid, c.code), avg = avgOf(rs), fin = finalOf(cid, c.code), req = state.required[c.code];
     const spread = rs.length > 1 ? Math.max(...rs.map(x => x.v)) - Math.min(...rs.map(x => x.v)) : 0;
@@ -2518,7 +2520,7 @@ function drawIntegration() {
       ${exs.map(e => { const cr = cellRatings(cid, e.id, c.code); return `<td class="c">${state.matrix[e.id + "|" + c.code] ? (cr.length ? cr.map(x => x.v).join(" · ") : "·") : ""}</td>`; }).join("")}
       <td class="c">${avg === undefined ? "—" : avg.toFixed(1)}</td>
       <td class="c"><select data-final="${c.code}" aria-label="${esc(nm(c.code))}" ${state.approvedDecisions[cid] ? "disabled" : ""}><option value="">—</option>${[1,2,3,4,5].map(v => `<option value="${v}" ${fin === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
-      <td class="c ${gap === undefined ? "" : gap < 0 ? "neg" : "pos"}">${gap === undefined ? "—" : (gap > 0 ? "+" + gap : gap)}</td></tr>`;
+      <td class="c ${gap === undefined ? "" : gap < 0 ? "neg" : "pos"}">${gap === undefined ? "—" : Math.max(0,-gap)}</td><td class="c">${gap===undefined?"—":Math.max(0,gap)}</td></tr>`;
   }).join("")}</tbody>`;
   $("intSum").textContent = rated ? t("meets", meet, comps.length) : t("notRated");
   const ag = agreement([cid]), agAll = agreement(state.candidates.map(c => c.id));
@@ -2551,8 +2553,8 @@ function drawCohort() {
   $("cohort").innerHTML = `${kpiHtml()}<h2>${esc(t("cohortTitle"))}</h2>${washHtml()}${calibHtml()}<div class="table-wrap"><table><thead><tr><th>${esc(t("candidate"))}</th>${comps.map(c => `<th class="c" title="${esc(nm(c.code))}">${c.code}</th>`).join("")}<th>${esc(t("reco"))}</th></tr></thead><tbody>
     <tr><td><i>${esc(t("req"))}</i></td>${comps.map(c => `<td class="c"><i>${state.required[c.code]}</i></td>`).join("")}<td></td></tr>
     ${state.candidates.map(cd => { const rc = candReco(cd.id); return `<tr><td>${esc(cd.name)}</td>${comps.map(c => { const f = finalOf(cd.id, c.code), g = f === undefined ? undefined : f - state.required[c.code]; return `<td class="c ${g === undefined ? "" : g < 0 ? "neg" : "pos"}">${f === undefined ? "—" : f}</td>`; }).join("")}<td>${rc ? esc(t(rc)) : "—"}</td></tr>`; }).join("")}</tbody></table></div>
-    <p><button class="ghost" id="csvBtn">${esc(t("csvBtn"))}</button> <button class="ghost" id="docBtn">${esc(t("docBtn"))}</button> <span class="q-ind" id="csvMsg"></span></p>`;
-  $("csvBtn").onclick = downloadCsv; $("docBtn").onclick = downloadDoc;
+    <p><button class="primary" id="pdfBtn">${state.lang==="ar"?"تصدير PDF":"Export PDF"}</button> <button class="ghost" id="docBtn">${esc(t("docBtn"))}</button> <span class="q-ind" id="csvMsg"></span></p>`;
+  $("pdfBtn").onclick = exportCurrentProjectPDF; $("docBtn").onclick = downloadDoc;
 }
 const csvCell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 function csvText() {
@@ -2751,14 +2753,53 @@ async function saveProject() {
 
 // ---- Stage 6
 
-let portfolioOpen=false,portfolioMode="simulation",portfolioOffset=0,portfolioSeq=0;
+let portfolioOpen=false,portfolioMode="simulation",portfolioView="report",portfolioOffset=0,portfolioSeq=0,portfolioCurrent=null;
 function pb(en,ar){return state.lang==="ar"?ar:en;}
-function portfolioCsv(data){
- const rows=[["dataset","job","department","candidate","decision","competency","required","actual","gap","exercise_scores"]];
- for(const p of data.projects||[])for(const c of p.candidates||[])for(const x of c.rows||[])rows.push([data.simulation?"SIMULATION":"LIVE",p.job,p.dept,c.name,c.decision,x.code,x.required,x.actual??"",x.gap??"",Object.entries(x.methods||{}).map(([k,v])=>k+":"+v).join(";")]);
- const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
- const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=data.simulation?"assessment-qa-10-jobs.csv":"assessment-portfolio-page-"+(portfolioOffset+1)+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+
+/* Browser print-to-PDF preserves Arabic shaping and vector charts, no third-party transfer. */
+function printReportPdf(title,body){
+ const ar=state.lang==="ar",frame=document.createElement("iframe");frame.style.cssText="position:fixed;width:1px;height:1px;left:-10000px;top:0;border:0";document.body.appendChild(frame);
+ const doc=frame.contentDocument;
+ doc.open();doc.write('<!doctype html><html lang="'+state.lang+'" dir="'+(ar?"rtl":"ltr")+'"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 portrait;margin:14mm}body{font:11pt Arial,sans-serif;color:#173653;line-height:1.5}h1,h2,h3,h4{break-after:avoid}table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:9pt}td,th{border:1px solid #c6d0dc;padding:5px;text-align:start;overflow-wrap:anywhere}th{background:#eef3f8}thead{display:table-header-group}tr{break-inside:avoid}.card{margin:12px 0;padding:8px;border:1px solid #d8e0ea;border-radius:6px}details{display:block;margin:8px 0}summary{font-weight:bold}.ac-chart{display:block;width:100%;max-width:180mm;height:auto}.ac-chart-card,.ac-idp{break-inside:avoid}.ac-dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kpis{display:flex;gap:8px;flex-wrap:wrap}.kpi{border:1px solid #c6d0dc;padding:8px;flex:1}.kpi b,.kpi span{display:block}.q-ind{color:#46586d;font-size:9pt}.ac-idp dt{font-weight:bold}.ac-idp dd{margin-inline-start:12px;margin-bottom:4px}.ac-idp{border-top:1px solid #ccc;margin-top:10px}button{display:none!important}.table-wrap{overflow:visible}svg{max-width:100%}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body><h1>'+esc(title)+'</h1><p>Koliverastein · By: Dr. Saied El Saharty</p>'+body+'</body></html>');doc.close();
+ doc.querySelectorAll("details").forEach(d=>d.open=true);
+ const w=frame.contentWindow;w.addEventListener("afterprint",()=>frame.remove(),{once:true});setTimeout(()=>{try{w.focus();w.print();}catch(_){frame.remove();alert(pb("PDF print dialog unavailable.","تعذر فتح نافذة الطباعة."));}},250);
 }
+async function fullPortfolio(){
+ if(portfolioMode==="simulation"){const r=await fetch("./qa/ten-job-report.json?v=2.5");if(!r.ok)throw Error("qa_unavailable");return r.json();}
+ if(!acRole||acRole==="assessor")throw Error("login_required");
+ const first=await acCall({action:"portfolio",offset:0,limit:10}),projects=[...first.projects],seen=new Set(projects.map(p=>p.id));let offset=first.nextOffset;
+ while(offset!==null&&offset!==undefined){const d=await acCall({action:"portfolio",offset,limit:10});if(d.totalJobs!==first.totalJobs||d.projects.some(p=>seen.has(p.id))||d.nextOffset!==null&&d.nextOffset<=offset)throw Error("portfolio_changed");for(const p of d.projects){seen.add(p.id);projects.push(p);}offset=d.nextOffset;}
+ if(projects.length!==first.totalJobs)throw Error("portfolio_changed");
+ return {...first,projects,nextOffset:null};
+}
+function exportPortfolioPDF(data,includeDetails=true){
+ const title=pb("Consolidated Assessment Report","التقرير التجميعي للتقييم"),sim=data.simulation;
+ const intro='<p>'+esc(sim?pb("ISOLATED QA — fictional candidate inputs; not hiring decisions.","اختبار جودة معزول — بيانات افتراضية وليست قرارات تعيين."):pb("Confidential — authorized live assessment data; pending scores are provisional.","سري — بيانات تقييم مصرح بها؛ الدرجات غير المعتمدة أولية."))+'</p>'+
+ '<p>'+esc(pb("Development gap = max(0, required − actual); surplus = max(0, actual − required).","فجوة التطوير = الأكبر بين صفر والمطلوب ناقص الفعلي؛ التفوق = الأكبر بين صفر والفعلي ناقص المطلوب."))+'</p>';
+ const dashboard=window.ACReportTools.dashboard(data,state.lang==="ar",deptName,exName);
+ const detail=includeDetails?data.projects.map(p=>'<section><h2>'+esc((state.lang==="ar"?p.jobAr||p.job:p.job)+" · "+deptName(p.dept))+'</h2>'+p.candidates.map(c=>portfolioDetails(p,c,sim)).join("")+'</section>').join(""):"";
+ printReportPdf(title,intro+dashboard+detail);
+}
+async function exportAllPortfolio(){
+ const btn=$("portfolioPdf");if(btn)btn.disabled=true;
+ try{const d=await fullPortfolio();exportPortfolioPDF(d,portfolioView!=="dashboard");}
+ catch(_){alert(pb("Could not load the full authorized report. Reload and retry.","تعذر تحميل التقرير المصرح به بالكامل. أعد المحاولة."));}
+ finally{if(btn)btn.disabled=false;}
+}
+function exportCurrentProjectPDF(){
+ const candidates=state.candidates.map(c=>{const r=reportFor(c.id),rows=(r?.rows||[]).map(x=>({code:x.code,en:COMP[x.code]?.en||x.code,ar:COMP[x.code]?.ar||x.code,required:x.req,actual:x.fin,gap:x.gap,methods:Object.fromEntries(candRatings(c.id,x.code).map(z=>[z.ex,z.v]))}));const all=COMPS.filter(x=>state.selComps.has(x.code));for(const x of all)if(!rows.some(r=>r.code===x.code))rows.push({code:x.code,en:x.en,ar:x.ar,required:state.required[x.code],actual:null,gap:null,methods:{}});const methods=EX.filter(e=>state.selEx.has(e.id)).map(e=>{const vals=rows.map(x=>x.methods[e.id]).filter(v=>v!==undefined);return {id:e.id,average:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null,rated:vals.length,expected:matrixCodes(e.id).length};});return {id:c.id,name:c.name,status:state.approvedDecisions[c.id]?"Approved":"Pending",decision:state.approvedDecisions[c.id]?.decision||"Pending",rated:rows.filter(x=>x.actual!==null).length,total:rows.length,met:rows.filter(x=>x.gap!==null&&x.gap>=0).length,complete:methods.reduce((a,m)=>a+m.rated,0),expected:methods.reduce((a,m)=>a+m.expected,0),rows,methods};});
+ exportPortfolioPDF({simulation:!!state.demoMode,totalJobs:1,projects:[{job:state.title,dept:state.dept,candidates}]});
+}
+
+function actionableIDP(rows,job){
+ const ar=state.lang==="ar";
+ return (rows||[]).map(x=>{
+  const required=x.required??x.req,actual=x.actual??x.fin,p=window.ACReportTools.plan(x.code,required,actual,ar,job);if(!p)return "";
+  const entries=[[pb("Training program (suggested)","برنامج تدريبي مقترح"),p.program],[pb("System / work practice","النظام / التطبيق العملي"),p.system],[pb("Success indicator / proposed target","مؤشر النجاح / المستهدف المقترح"),p.kpi],[pb("Behavioral baseline → target","خط الأساس السلوكي ← المستهدف"),"L"+p.baseline+" → L"+p.target],[pb("Owner","المسؤول"),p.owner],[pb("Review window","مدة المراجعة"),p.time+" "+pb("days","يومًا")],[pb("Verification","التحقق"),p.review]];
+  return '<div class="ac-idp"><h4>'+esc(x.code+" · "+(ar?(x.ar||nm(x.code)):(x.en||nm(x.code))))+'</h4><dl>'+entries.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl></div>';
+ }).join("")||'<p>'+pb("No observed development deficit.","لا توجد فجوة تطوير ملاحظة.")+'</p>';
+}
+
 function portfolioDetails(p,c,simulation){
  const ar=state.lang==="ar",name=x=>ar?(x.ar||x.en):x.en,fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(1);
  const gaps=c.rows.filter(x=>x.gap!==null&&x.gap<0),strengths=c.rows.filter(x=>x.gap!==null&&x.gap>=0);
@@ -2767,11 +2808,12 @@ function portfolioDetails(p,c,simulation){
  '<p>'+pb("Evidence coverage","تغطية الأدلة")+': '+c.complete+'/'+c.expected+'</p>'+
  '<div class="table-wrap"><table><thead><tr><th>'+pb("Method","التمرين")+'</th><th>'+pb("Average / 5","المتوسط / 5")+'</th><th>'+pb("Scored","مقيّمة")+'</th></tr></thead><tbody>'+
  c.methods.map(m=>'<tr><td>'+esc(exName(m.id))+'</td><td>'+fmt(m.average)+'</td><td>'+m.rated+'/'+m.expected+'</td></tr>').join("")+'</tbody></table></div>'+
- '<div class="table-wrap"><table><thead><tr><th>'+pb("Competency","الكفاءة")+'</th><th>'+pb("Required","المطلوب")+'</th><th>'+pb("Actual","الفعلي")+'</th><th>'+pb("Gap","الفجوة")+'</th></tr></thead><tbody>'+
- c.rows.map(x=>'<tr><td>'+esc(x.code+' '+name(x))+'</td><td>'+esc(x.required??"—")+'</td><td>'+esc(x.actual??"—")+'</td><td>'+esc(x.gap??"—")+'</td></tr>').join("")+'</tbody></table></div>'+
+ '<div class="table-wrap"><table><thead><tr><th>'+pb("Competency","الكفاءة")+'</th><th>'+pb("Required","المطلوب")+'</th><th>'+pb("Actual","الفعلي")+'</th><th>'+pb("Development gap","فجوة التطوير")+'</th><th>'+pb("Surplus","التفوق")+'</th></tr></thead><tbody>'+
+ c.rows.map(x=>'<tr><td>'+esc(x.code+' '+name(x))+'</td><td>'+esc(x.required??"—")+'</td><td>'+esc(x.actual??"—")+'</td><td>'+esc(window.ACReportTools.gap(x.required,x.actual).gap??"—")+'</td><td>'+esc(window.ACReportTools.gap(x.required,x.actual).surplus??"—")+'</td></tr>').join("")+'</tbody></table></div>'+
  '<h3>'+pb("Strengths","نقاط القوة")+'</h3><p>'+esc(strengths.map(name).join(" · ")||"—")+'</p>'+
  '<h3>'+pb("Development areas & IDP","فرص التطوير وخطة التنمية")+'</h3>'+
- (gaps.length?'<ul>'+gaps.map(x=>'<li><b>'+esc(name(x))+'</b> ('+x.actual+' → '+x.required+') — '+esc((TRAIN[x.code]||[]).map(v=>v[ar?1:0]).join("؛ ")||pb("Agree a measurable development task and a 90-day review.","اتفق على مهمة تطوير قابلة للقياس ومراجعة بعد 90 يومًا."))+'</li>').join("")+'</ul>':'<p>—</p>')+
+ actionableIDP(gaps,p.job)+
+ '<p class="q-ind">'+pb("Targets are proposed; confirm baseline and feasibility with the manager before use.","المستهدفات مقترحة؛ راجع خط الأساس وقابلية التنفيذ مع المدير قبل التطبيق.")+'</p>'+ 
  (simulation?'<h3>'+pb("Scripted responses & assessor observations","الإجابات والأدلة السلوكية الافتراضية")+'</h3>'+
  (c.evidence||[]).map(e=>'<details><summary>'+esc(exName(e.id))+' · '+esc(e.scenario)+'</summary><p>'+esc(e.response)+'</p><ul>'+e.ratings.map(v=>'<li>'+esc(v.code)+' · '+v.rating+'/5 — '+esc(v.evidence)+'</li>').join("")+'</ul></details>').join(""):'')+'</details>';
 }
@@ -2783,26 +2825,36 @@ function drawPortfolioData(data){
  '<div class="table-wrap"><table><thead><tr><th>'+pb("Job / department","الوظيفة / الإدارة")+'</th><th>'+pb("Candidates","المرشحون")+'</th><th>'+pb("With scores","لديهم درجات")+'</th><th>'+pb("Approved","معتمدون")+'</th><th>'+pb("Met / assessed competencies","الكفاءات المحققة / المقيمة")+'</th><th>'+pb("Outcome","النتيجة")+'</th></tr></thead><tbody>'+
  jobs.map(p=>'<tr><td>'+esc(state.lang==="ar"?(p.jobAr||p.job):p.job)+' · '+esc(deptName(p.dept))+'</td><td>'+p.candidates.length+'</td><td>'+p.candidates.filter(c=>c.rated>0).length+'</td><td>'+p.candidates.filter(c=>c.status==="Approved").length+'</td><td>'+p.candidates.reduce((n,c)=>n+c.met,0)+' / '+p.candidates.reduce((n,c)=>n+c.rated,0)+'</td><td>'+esc(data.simulation?p.candidates.map(c=>c.decision.replace("Pending — illustrative ","QA: ")).join(" · "):p.candidates.length===1?p.candidates[0].decision:"—")+'</td></tr>').join("")+'</tbody></table></div>'+
  jobs.map(p=>'<details class="card"><summary><b>'+esc(state.lang==="ar"?(p.jobAr||p.job):p.job)+'</b> · '+esc(deptName(p.dept))+' · '+p.candidates.length+'/20</summary>'+(p.error?'<p>'+esc(p.error)+'</p>':p.candidates.map(c=>portfolioDetails(p,c,data.simulation)).join(""))+'</details>').join("")+
- '<div class="row"><button class="ghost" id="portfolioPrev" '+(portfolioOffset<=0||data.simulation?"disabled":"")+'>'+pb("Previous jobs","الوظائف السابقة")+'</button><button class="ghost" id="portfolioNext" '+(data.nextOffset===null||data.nextOffset===undefined||data.simulation?"disabled":"")+'>'+pb("Next jobs","الوظائف التالية")+'</button><button class="primary" id="portfolioCsv">'+pb("Export page CSV","تصدير الصفحة CSV")+'</button></div>';
+ '<div class="row"><button class="ghost" id="portfolioPrev" '+(portfolioOffset<=0||data.simulation?"disabled":"")+'>'+pb("Previous jobs","الوظائف السابقة")+'</button><button class="ghost" id="portfolioNext" '+(data.nextOffset===null||data.nextOffset===undefined||data.simulation?"disabled":"")+'>'+pb("Next jobs","الوظائف التالية")+'</button><button class="primary" id="portfolioPdf">'+pb("Export PDF · all authorized jobs","تصدير PDF · كل الوظائف المصرح بها")+'</button></div>';
  $("portfolioPrev").onclick=()=>{portfolioOffset=Math.max(0,portfolioOffset-10);loadPortfolio();};
  $("portfolioNext").onclick=()=>{portfolioOffset=data.nextOffset;loadPortfolio();};
- $("portfolioCsv").onclick=()=>portfolioCsv(data);
+ $("portfolioPdf").onclick=exportAllPortfolio;
 }
 async function loadPortfolio(){
+ if(portfolioView==="dashboard")return loadDashboard();
  const seq=++portfolioSeq,host=$("portfolioResults");if(!host)return;host.textContent=pb("Loading report…","جاري تحميل التقرير…");
  try{
    let d;if(portfolioMode==="simulation"){const resp=await fetch("./qa/ten-job-report.json?v=2.5");if(!resp.ok)throw Error("qa_unavailable");d=await resp.json();}
    else {if(!acRole||acRole==="assessor")throw Error("login_required");d=await acCall({action:"portfolio",offset:portfolioOffset,limit:10});}
-   if(!portfolioOpen||seq!==portfolioSeq)return;drawPortfolioData(d);
+   if(!portfolioOpen||seq!==portfolioSeq)return;portfolioCurrent=d;drawPortfolioData(d);
  }catch(e){if(portfolioOpen&&seq===portfolioSeq)host.textContent=pb("Report unavailable. For live reports, sign in and deploy backend v2.5.","التقرير غير متاح. للتقرير الحي، سجل الدخول وانشر Backend v2.5.");}
+}
+
+async function loadDashboard(){
+ const host=$("portfolioResults"),seq=++portfolioSeq;if(!host)return;host.textContent=pb("Loading dashboard…","جاري تحميل لوحة المؤشرات…");
+ try{const d=await fullPortfolio();if(!portfolioOpen||seq!==portfolioSeq)return;
+  portfolioCurrent=d;host.innerHTML='<h2>'+pb("Assessment Dashboard","لوحة مؤشرات التقييم")+'</h2>'+window.ACReportTools.dashboard(d,state.lang==="ar",deptName,exName)+'<button class="primary" id="portfolioPdf">'+pb("Export Dashboard PDF","تصدير لوحة المؤشرات PDF")+'</button>';
+  $("portfolioPdf").onclick=exportAllPortfolio;
+ }catch(_){if(portfolioOpen&&seq===portfolioSeq)host.textContent=pb("Dashboard unavailable. Verify connection and reload.","لوحة المؤشرات غير متاحة. تحقق من الاتصال وأعد التحميل.");}
 }
 function openPortfolio(){
  if(acRole==="assessor")return;
  portfolioOpen=true;$("stepper").classList.add("hidden");
- $("stage").innerHTML='<div class="card"><h2>'+pb("Consolidated Assessment Report","التقرير التجميعي للتقييم")+'</h2><div class="row"><button class="ghost" id="backToAssessment">'+pb("Back to assessment","العودة للتقييم")+'</button><button class="ghost" id="portfolioQA">'+pb("QA · 10 simulated jobs","اختبار الجودة · 10 وظائف افتراضية")+'</button><button class="primary" id="portfolioLive">'+pb("Live projects","المشروعات الفعلية")+'</button></div><p class="q-ind">'+pb("Capacity: 100 active job projects × 20 candidates per project.","السعة: 100 مشروع وظيفي نشط × 20 مرشحًا لكل مشروع.")+'</p><div id="portfolioResults"></div></div>';
+ $("stage").innerHTML='<div class="card"><h2>'+pb("Consolidated Assessment Report","التقرير التجميعي للتقييم")+'</h2><div class="row"><button class="ghost" id="backToAssessment">'+pb("Back to assessment","العودة للتقييم")+'</button><button class="ghost" id="portfolioQA">'+pb("QA · 10 simulated jobs","اختبار الجودة · 10 وظائف افتراضية")+'</button><button class="primary" id="portfolioLive">'+pb("Live projects","المشروعات الفعلية")+'</button><button class="ghost" id="portfolioDashboard">'+pb("Dashboard","لوحة المؤشرات")+'</button></div><p class="q-ind">'+pb("Capacity: 100 active job projects × 20 candidates per project.","السعة: 100 مشروع وظيفي نشط × 20 مرشحًا لكل مشروع.")+'</p><div id="portfolioResults"></div></div>';
  $("backToAssessment").onclick=()=>{portfolioOpen=false;portfolioSeq++;render();};
- $("portfolioQA").onclick=()=>{portfolioMode="simulation";portfolioOffset=0;loadPortfolio();};
- $("portfolioLive").onclick=()=>{portfolioMode="live";portfolioOffset=0;loadPortfolio();};
+ $("portfolioQA").onclick=()=>{portfolioMode="simulation";portfolioView="report";portfolioOffset=0;loadPortfolio();};
+ $("portfolioLive").onclick=()=>{portfolioMode="live";portfolioView="report";portfolioOffset=0;loadPortfolio();};
+ $("portfolioDashboard").onclick=()=>{portfolioView="dashboard";loadDashboard();};
  loadPortfolio();
 }
 
@@ -2819,7 +2871,7 @@ function summaryText(cid) {
   const c = state.candidates.find(x => x.id === cid), r = reportFor(cid);
   if (!r) return "";
   const lines = [`${t("summaryTitle")}`, `${t("candidate")}: ${c.name}`, `${t("company")}: ${state.company}`, `${t("job")}: ${state.title}`, `${t("dept")}: ${deptName(state.dept)}`, `${t("reco")}: ${t(r.reco)}`, ""];
-  r.rows.forEach(x => lines.push(`${nm(x.code)}: ${x.fin}/${x.req} (${x.gap > 0 ? "+" : ""}${x.gap})`));
+  r.rows.forEach(x => lines.push(`${nm(x.code)}: ${x.fin}/${x.req} (${state.lang==="ar"?"فجوة":"Gap"} ${Math.max(0,-x.gap)}; ${state.lang==="ar"?"تفوق":"Surplus"} ${Math.max(0,x.gap)})`));
   return lines.join("\n");
 }
 function r6() {
@@ -2834,16 +2886,17 @@ function r6() {
 function drawReport() {
   const cid = state.cand, c = state.candidates.find(x => x.id === cid), r = reportFor(cid);
   if (!r) { $("rep").innerHTML = `<p class="q-ind">${esc(t("noRatings"))}</p>`; return; }
-  const bar = x => `<tr><td>${esc(nm(x.code))}</td><td class="c">${x.req}</td><td class="c">${x.fin}</td><td class="c ${x.gap < 0 ? "neg" : "pos"}">${x.gap > 0 ? "+" + x.gap : x.gap}</td><td>${segMeter(x.fin, x.req)}</td></tr>`;
+  const bar = x => `<tr><td>${esc(nm(x.code))}</td><td class="c">${x.req}</td><td class="c">${x.fin}</td><td class="c ${x.gap < 0 ? "neg" : "pos"}">${Math.max(0,-x.gap)}</td><td class="c">${Math.max(0,x.gap)}</td><td>${segMeter(x.fin, x.req)}</td></tr>`;
   const next = x => { const n = Math.min(5, x.fin + 1); const inds = levelInds(x.code, n).slice(0, 3); return `<li><b>${esc(nm(x.code))}</b> · ${esc(t("nextLevel", n))}<ul>${inds.map(i => `<li>${esc(i)}</li>`).join("")}</ul></li>`; };
   $("rep").innerHTML = `<h3>${esc(c.name)} · ${esc(state.title)} · ${esc(state.company)}</h3>
     <p><span class="tag ${r.reco === "ready" ? "" : "warn"}">${esc(t("reco"))}: ${esc(t(r.reco))}</span></p><p class="q-ind">${esc(t("recoNote"))}</p>
     <div class="radwrap">${radarSvg(r.rows)}<div class="legend"><span><i class="lg a"></i>${esc(t("final"))}</span><span><i class="lg b"></i>${esc(t("req"))}</span></div></div>
-    <div class="table-wrap"><table><thead><tr><th>${esc(t("hComp"))}</th><th class="c">${esc(t("req"))}</th><th class="c">${esc(t("final"))}</th><th class="c">${esc(t("gap"))}</th><th></th></tr></thead><tbody>${r.rows.map(bar).join("")}</tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>${esc(t("hComp"))}</th><th class="c">${esc(t("req"))}</th><th class="c">${esc(t("final"))}</th><th class="c">${esc(t("gap"))}</th><th class="c">${state.lang==="ar"?"التفوق":"Surplus"}</th><th></th></tr></thead><tbody>${r.rows.map(bar).join("")}</tbody></table></div>
     <h3>${esc(t("strengths"))}</h3><p>${r.strengths.length ? r.strengths.map(x => esc(nm(x.code))).join("، ").replace(/، /g, state.lang === "ar" ? "، " : ", ") : esc(t("none"))}</p>
     <h3>${esc(t("devAreas"))}</h3>${r.below.length ? `<ul>${r.below.map(next).join("")}</ul>` : `<p>${esc(t("none"))}</p>`}
     <h3>${esc(t("fbT"))}</h3><ul>${feedbackLines(r).map(l => `<li>${esc(l)}</li>`).join("")}</ul>
     ${trainHtml(r)}
+    ${actionableIDP(r.below,state.title)}
     ${planHtml(r)}
     <p><button class="ghost" id="copyBtn">${esc(t("copy"))}</button> <span class="q-ind" id="copyMsg"></span></p>`;
   $("copyBtn").onclick = async () => {
@@ -2882,7 +2935,7 @@ function kpiHtml() {
 function heatCell(f, req) {
   if (f === undefined) return `<td class="c">—</td>`;
   const g = f - req, col = g >= 0 ? "var(--ok)" : "var(--bad)", pct = Math.min(70, 18 + Math.abs(g) * 18);
-  return `<td class="c heat" style="background:color-mix(in srgb, ${col} ${g === 0 ? 14 : pct}%, var(--surface))"><b>${f}</b><small>${g > 0 ? "+" + g : g}</small></td>`;
+  return `<td class="c heat" style="background:color-mix(in srgb, ${col} ${g === 0 ? 14 : pct}%, var(--surface))"><b>${f}</b><small>${g<0?(state.lang==="ar"?"عجز ":"Gap ")+(-g):g>0?(state.lang==="ar"?"تفوق +":"Surplus +")+g:"0"}</small></td>`;
 }
 function washHtml() {
   const comps = COMPS.filter(c => state.selComps.has(c.code));

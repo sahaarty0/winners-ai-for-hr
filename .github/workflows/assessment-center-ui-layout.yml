@@ -5,6 +5,7 @@ on:
       - 'assessment-center/index.html'
       - 'assessment-center/job-document.js'
       - 'assessment-center/exercise-generator.js'
+      - 'assessment-center/report-enhancements.js'
       - 'assessment-center/qa/**'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
@@ -13,6 +14,7 @@ on:
       - 'assessment-center/index.html'
       - 'assessment-center/job-document.js'
       - 'assessment-center/exercise-generator.js'
+      - 'assessment-center/report-enhancements.js'
       - 'assessment-center/qa/**'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
@@ -34,3 +36,5 @@ jobs:
           node assessment-center/tests/exercise-generator.test.cjs
 
           node assessment-center/qa/build-ten-job-report.cjs
+
+          node assessment-center/tests/report-enhancements.test.cjs
