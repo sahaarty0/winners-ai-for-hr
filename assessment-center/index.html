@@ -381,11 +381,11 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 const T = {
 en: {
   title: "Next-Gen: Assessment Center Tool", sub: "Job profile → Design → People → Assessment → Integration → Reports",
-  note: "Prototype. Sample candidates, exercises, matrix rules and ratings are placeholders. Indicators come from the Winners Competency matrix (English only so far). Nothing is saved yet.",
+  note: "Design role-based assessments, select behavioral competencies, organize exercises and prepare evidence-based reports. Formal decisions require approved job mappings and authorized review.",
   stages: ["Job & profile","Design","People","Assessment","Integration","Reports"],
   stage: "Stage", back: "Back", next: "Next",
   // 1
-  s1: "1 · Job and predicted profile", lDept: "Department", lJob: "Job title (type any title, or pick a sample)",
+  s1: "1 · Job and predicted profile", lDept: "Department", lJob: "Job title",
   predFor: (t, d, n) => `Predicted for "${t}" in ${d}. ${n} level(s) changed manually.`,
   predIntro: "The system sets each required level from the job title and department. You can change any level.",
   hCode: "Code", hComp: "Competency", hReq: "Required", hSrc: "Source", hWhy: "Why",
@@ -421,12 +421,12 @@ en: {
   agrLine: (a, n, b, m) => `Assessor agreement: ${a}% of ${n} paired ratings for this candidate are within 1 point (all candidates: ${b}% of ${m}).`, agrNone: "No paired ratings yet. Agreement needs two assessors rating the same exercise.",
   cohortTitle: "All candidates", csvBtn: "Download CSV", beT: "Backend (Google Sheet)", beUrl: "Web app URL", beCode: "Access code", beConn: "Connect", beOk: (r)=>`Connected as ${r}`, beFail: "Could not connect. Check the URL and code.", beOff: "Not connected: using this page's own storage.", beViewer: "Read-only access: saving is disabled.", trT: "Suggested training resources", trK: ["Workshop","On-the-job assignment","Self-study"], trNote: "Suggested topics only. Match them to the Winners training catalog; no external courses or links are cited.", trAll: "No development gaps: no training resources needed.", radarT: "Profile vs required", kpiCands: "Candidates", kpiRatings: "Ratings", kpiReady: "Ready", kpiAgree: "Assessor agreement", washT: "Wash-up heatmap (final rating, gap vs required)", rank: "Overall", calT: "Assessor calibration", assessor: "Assessor", nRat: "Ratings", mean: "Mean", vsAll: "vs group", lenient: "Lenient", harsh: "Harsh", okCal: "In range", calNote: "Leniency = assessor mean minus group mean. Beyond ±0.5 discuss in the wash-up. Needs overlapping ratings to be meaningful.", fbT: "Feedback comments (draft)", fbStr: (n)=>`Strong evidence on ${n}: meets or exceeds the required level.`, fbDev: (n,a,b)=>`${n}: observed at level ${a}, role needs ${b}. Focus on the next-level behaviours below.`, fbNone: "No ratings yet.", docBtn: "Download Word report", docTitle: "Assessment Center Report", docNote: "Draft. Ratings are assessor judgments; decisions need HR review. Not a standalone hiring decision.", csvCopied: "Copied as CSV text",
   company: "Company / client", projTitle: "Saved assessments", projNote: "Saved in this page's shared storage for people who have access. Use sample names until data protection is reviewed.", projName: "Project name", save: "Save", load: "Load", saved: "Saved", loaded: "Loaded", noProj: "Nothing saved yet.", saveErr: "Could not complete this action here.", noDb: "Saving is not available in this view.",
-  badge: "Prototype · sample data", aboutSum: "About this prototype",
-  agTitle: "Assessment day agenda (draft, for one candidate)", agNote: "Times are typical values. With several candidates, exercises run in rotation, so adjust the order and times. Adjust breaks to your local schedule.", agStart: "Start time (HH:MM)", agTime: "Time", agActivity: "Activity",
+  badge: "WINNERS · ASSESSMENT CENTER", aboutSum: "About the platform",
+  agTitle: "Assessment day agenda", agNote: "Times are typical values. With several candidates, exercises run in rotation, so adjust the order and times. Adjust breaks to your local schedule.", agStart: "Start time (HH:MM)", agTime: "Time", agActivity: "Activity",
   agWelcome: "Welcome, briefing and consent", agBreak: "Break (prayer and refreshments)", agLunch: "Lunch break", agWash: "Assessor wash-up", perCand: "per candidate",
   ckTitle: "Good-practice checklist", ckNote: "Based on the international guidelines for assessment center operations. Tick each item when it is done.", ckDone: (a, b) => `${a} of ${b} done`,
   guideSum: "Assessor guide: ORCE, rating scale, errors, wash-up and ethics",
-  dpTitle: "Development plan (draft)", dpNote: "Suggested actions only. Agree the final plan with the candidate and the line manager.", fbTitle: "Feedback session",
+  dpTitle: "Development plan", dpNote: "Suggested actions only. Agree the final plan with the candidate and the line manager.", fbTitle: "Feedback session",
   pack: "Exercise pack", packNote: "Draft content for a fictional company. Have a subject-matter expert review it and replace it with your own material before real use.", copyPack: "Copy pack",
   // 5
   s5: "5 · Integration (wash-up)", intro5: "The assessors agree one rating per competency. The system averages the exercise ratings; you can override. Differences of 2 or more are flagged.",
@@ -441,10 +441,10 @@ en: {
 },
 ar: {
   title: "Next-Gen: Assessment Center Tool", sub: "ملف الوظيفة ← التصميم ← الأشخاص ← التقييم ← الدمج ← التقارير",
-  note: "نسخة تجريبية. المرشحون والتمارين وقواعد المصفوفة والتقييمات نماذج. المؤشرات من مصفوفة كفاءات وينرز (بالإنجليزية حتى الآن). لا يتم الحفظ بعد.",
+  note: "صمّم مركز التقييم، وحدّد الكفاءات والمؤشرات السلوكية، ونظّم التمارين، وراجع الأدلة والتقارير. اعتماد القرارات يتطلب خريطة وظيفية معتمدة ومراجعة المسؤول المختص.",
   stages: ["الوظيفة والملف","التصميم","الأشخاص","التقييم","الدمج","التقارير"],
   stage: "المرحلة", back: "رجوع", next: "التالي",
-  s1: "١ · الوظيفة والملف المتوقع", lDept: "القسم", lJob: "المسمى الوظيفي (اكتب أي مسمى أو اختر مثالاً)",
+  s1: "١ · الوظيفة والملف المتوقع", lDept: "القسم", lJob: "المسمى الوظيفي",
   predFor: (t, d, n) => `متوقع لـ "${t}" في ${d}. تم تغيير ${n} مستوى يدوياً.`,
   predIntro: "يحدد النظام المستوى المطلوب لكل كفاءة من المسمى الوظيفي والقسم. يمكنك تغيير أي مستوى.",
   hCode: "الرمز", hComp: "الكفاءة", hReq: "المطلوب", hSrc: "المصدر", hWhy: "السبب",
@@ -461,7 +461,7 @@ ar: {
   v_comp2: (n) => `${n} تُلاحظ في أقل من تمرينين.`, v_ex5: (n) => `${n} يلاحظ أكثر من 5 كفاءات.`,
   v_ex0: (n) => `${n} لا يلاحظ أي كفاءة؛ فكر في حذفه.`, v_many: (n) => `تم اختيار ${n} كفاءة؛ يُنصح بـ 6 إلى 8.`, v_fewEx: "تم اختيار أقل من 3 تمارين.",
   s3: "٣ · المرشحون والمقيّمون والجدول", candidates: "المرشحون", assessors: "المقيّمون", addC: "إضافة مرشح", addA: "إضافة مقيّم", remove: "حذف",
-  sampleNote: "الأسماء نماذج. استبدلها بأسمائك.", sched: "الجدول: أي مقيّم يلاحظ كل مرشح في كل تمرين",
+  sampleNote: "راجع أسماء المرشحين والمقيّمين وجدول تكليفاتهم قبل بدء التقييم.", sched: "الجدول: أي مقيّم يلاحظ كل مرشح في كل تمرين",
   schedNote: "يوزّع النظام المقيّمين بالتناوب ليراه أكثر من مقيّم. يمكنك تغيير أي خلية.", needPeople: "أضف مرشحاً ومقيّماً واحداً على الأقل.",
   cName: (n) => `المرشح ${n}`, aName: (n) => `المقيّم ${n}`, nameLbl: "الاسم",
   s4: "٤ · التقييم (لاحظ، سجّل، صنّف، قيّم)", lCand: "المرشح", lEx: "التمرين", assessor: "المقيّم",
@@ -477,8 +477,8 @@ ar: {
   agrLine: (a, n, b, m) => `اتفاق المقيّمين: ${a}% من ${n} تقييمًا مزدوجًا لهذا المرشح ضمن فارق نقطة واحدة (كل المرشحين: ${b}% من ${m}).`, agrNone: "لا توجد تقييمات مزدوجة بعد. قياس الاتفاق يحتاج مقيّمين اثنين على التمرين نفسه.",
   cohortTitle: "كل المرشحين", csvBtn: "تنزيل CSV", beT: "الخلفية (Google Sheet)", beUrl: "رابط تطبيق الويب", beCode: "كود الدخول", beConn: "اتصال", beOk: (r)=>`متصل بدور: ${r}`, beFail: "تعذّر الاتصال. راجع الرابط والكود.", beOff: "غير متصل: يُستخدم تخزين الصفحة نفسها.", beViewer: "صلاحية قراءة فقط: الحفظ معطّل.", trT: "الموارد التدريبية المقترحة", trK: ["ورشة عمل","مهمة عملية","دراسة ذاتية"], trNote: "مواضيع مقترحة فقط. تُطابَق مع كتالوج تدريب Winners، ولا نستشهد بدورات أو روابط خارجية.", trAll: "لا فجوات تطويرية: لا حاجة لموارد تدريبية.", radarT: "الملف مقابل المطلوب", kpiCands: "المرشحون", kpiRatings: "التقييمات", kpiReady: "جاهز", kpiAgree: "اتفاق المقيّمين", washT: "خريطة حرارية للـ Wash-up (التقييم النهائي والفجوة عن المطلوب)", rank: "الإجمالي", calT: "معايرة المقيّمين", assessor: "المقيّم", nRat: "التقييمات", mean: "المتوسط", vsAll: "مقابل المجموعة", lenient: "متساهل", harsh: "متشدد", okCal: "ضمن النطاق", calNote: "التساهل = متوسط المقيّم ناقص متوسط المجموعة. ما زاد عن ±0.5 يُناقَش في الـ Wash-up. ولا يكون له معنى إلا مع تقييمات متداخلة.", fbT: "تعليقات التغذية الراجعة (مسودة)", fbStr: (n)=>`دليل قوي في ${n}: يحقق المستوى المطلوب أو يتجاوزه.`, fbDev: (n,a,b)=>`${n}: لوحظ عند المستوى ${a} والوظيفة تحتاج ${b}. ركّز على سلوكيات المستوى التالي أدناه.`, fbNone: "لا توجد تقييمات بعد.", docBtn: "تنزيل تقرير Word", docTitle: "تقرير مركز التقييم", docNote: "مسودة. التقييمات حكم المقيّمين، والقرار يحتاج مراجعة الموارد البشرية، ولا يُعتمد وحده للتعيين.", csvCopied: "تم النسخ كنص CSV",
   company: "الشركة / العميل", projTitle: "التقييمات المحفوظة", projNote: "تُحفظ في التخزين المشترك لهذه الصفحة لمن لديهم صلاحية. استخدم أسماء نموذجية حتى تتم مراجعة حماية البيانات.", projName: "اسم المشروع", save: "حفظ", load: "تحميل", saved: "تم الحفظ", loaded: "تم التحميل", noProj: "لا يوجد شيء محفوظ بعد.", saveErr: "تعذر تنفيذ هذا الإجراء هنا.", noDb: "الحفظ غير متاح في هذا العرض.",
-  badge: "نسخة تجريبية · بيانات نموذجية", aboutSum: "عن هذه النسخة التجريبية",
-  agTitle: "جدول يوم التقييم (مسودة، لمرشح واحد)", agNote: "الأوقات قيم نموذجية. مع عدة مرشحين تعمل التمارين بالتناوب، فعدّل الترتيب والأوقات. عدّل فترات الراحة حسب جدولك المحلي.", agStart: "وقت البدء (ساعة:دقيقة)", agTime: "الوقت", agActivity: "النشاط",
+  badge: "WINNERS · مركز التقييم", aboutSum: "عن المنصة",
+  agTitle: "جدول يوم التقييم", agNote: "الأوقات قيم نموذجية. مع عدة مرشحين تعمل التمارين بالتناوب، فعدّل الترتيب والأوقات. عدّل فترات الراحة حسب جدولك المحلي.", agStart: "وقت البدء (ساعة:دقيقة)", agTime: "الوقت", agActivity: "النشاط",
   agWelcome: "الترحيب والشرح والموافقة", agBreak: "استراحة (صلاة ومرطبات)", agLunch: "استراحة الغداء", agWash: "جلسة دمج المقيّمين", perCand: "لكل مرشح",
   ckTitle: "قائمة الممارسات الجيدة", ckNote: "مبنية على الإرشادات الدولية لتشغيل مراكز التقييم. ضع علامة عند إنجاز كل بند.", ckDone: (a, b) => `تم ${a} من ${b}`,
   guideSum: "دليل المقيّم: ORCE ومقياس التقييم والأخطاء وجلسة الدمج والأخلاقيات",
@@ -2306,8 +2306,8 @@ function r4() {
       <div class="grow"><label for="selCand">${esc(t("lCand"))}</label><select id="selCand">${state.candidates.map(c => `<option value="${c.id}" ${c.id === state.cand ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
       <div class="grow"><label for="selEx">${esc(t("lEx"))}</label><select id="selEx">${exs.map(e => `<option value="${e.id}" ${e.id === state.ex ? "selected" : ""}>${esc(L(e))}</option>`).join("")}</select></div>
       <div class="grow"><label for="selAs">${esc(t("recAs"))}</label><select id="selAs"><option value="">${esc(t("recAsAssigned"))}</option>${state.assessors.map(a => `<option value="${a.id}" ${a.id === state.asr ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
-      <div><button class="ghost" id="demo">${esc(t("demo"))}</button></div>
-    </div><p class="q-ind" id="assLine"></p><p class="q-ind">${esc(t("recAsNote"))} ${esc(t("demoNote"))}</p></div>
+      
+    </div><p class="q-ind" id="assLine"></p><p class="q-ind">${esc(t("recAsNote"))}</p></div>
     ${guideHtml()}
     <div class="card" id="exCard"></div>
     <div id="navHost"></div>`;
@@ -2315,7 +2315,6 @@ function r4() {
   $("selCand").onchange = () => { state.cand = $("selCand").value; drawExercise(); };
   $("selEx").onchange = () => { state.ex = $("selEx").value; drawExercise(); };
   $("selAs").onchange = () => { state.asr = $("selAs").value; drawExercise(); };
-  $("demo").onclick = fillDemo;
   drawExercise();
 }
 function drawExercise() {
