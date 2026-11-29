@@ -137,8 +137,8 @@ function indicatorLoadError_(o){
       var code=active[c],keys=plans[ex+'|'+code];
       if(keys!==undefined&&(!Array.isArray(keys)||new Set(keys).size!==keys.length))return 'invalid_indicator_selection';
       var chosen=indicatorSelection_(o,ex,code);
-      if(chosen.length<3||chosen.length>5)return 'indicators_per_competency_out_of_range';
       if(keys&&chosen.length!==keys.length)return 'invalid_indicator_selection';
+      if(chosen.length<3||chosen.length>5)return 'indicators_per_competency_out_of_range';
       total+=chosen.length;
     }
     if(total>30)return 'exercise_indicators_over_30';
