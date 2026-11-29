@@ -130,6 +130,202 @@ h1, h2 { font-family: "Space Grotesk", "Cairo", system-ui, sans-serif; }
 .ckrow input { margin-top: 4px; }
 .plain { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
 .hit.ai { }
+
+/* Winners UI refinement: adaptive side navigation + raised controls.
+   The layout follows language direction; nothing changes in the assessment logic. */
+:root {
+  --stage-accent:#244d78; --stage-pale:#eaf2fb;
+  --wash-a:#e6edf8; --wash-b:#e7f5f7;
+}
+body {
+  background:
+    radial-gradient(ellipse 560px 340px at 4% 4%,var(--wash-a),transparent 78%),
+    radial-gradient(ellipse 540px 350px at 95% 40%,var(--wash-b),transparent 80%),
+    #f5f7fb;
+  background-attachment:fixed;
+}
+.wrap { max-width:1260px; padding-block:22px 52px; }
+.workspace-layout {
+  display:grid;
+  grid-template-columns:minmax(225px,256px) minmax(0,1fr);
+  gap:24px;
+  align-items:start;
+}
+.workspace-layout > .stepper { grid-column:1; grid-row:1; }
+.workspace-layout > #stage { grid-column:2; grid-row:1; min-width:0; }
+.stepper {
+  position:sticky;
+  top:18px;
+  margin:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:12px;
+  padding:17px;
+  border:1px solid #d8e1ee;
+  border-radius:23px;
+  background:linear-gradient(148deg,rgba(255,255,255,.97),rgba(237,243,251,.94));
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.98),inset -2px -3px 0 rgba(163,184,212,.14),
+    0 6px 0 rgba(45,71,104,.10),0 17px 35px rgba(15,38,74,.11);
+}
+.stepper::before {
+  content:attr(data-heading);
+  color:#435773;
+  font-weight:800;
+  font-size:.86rem;
+  padding:2px 5px 5px;
+  letter-spacing:.035em;
+}
+.step {
+  --step-color:#274f7c;--step-light:#e8f1fd;--step-edge:#b0c3df;
+  position:relative;
+  display:flex;
+  flex:none;
+  width:100%;
+  min-height:60px;
+  align-items:center;
+  text-align:start;
+  gap:12px;
+  padding:12px 13px;
+  font:inherit;
+  border:1px solid color-mix(in srgb,var(--step-color) 36%,#d5e0ef);
+  border-radius:15px;
+  color:#183047;
+  background:linear-gradient(145deg,#fff 4%,var(--step-light) 90%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.97),
+    inset -1px -1px 0 rgba(48,73,108,.09),
+    0 4px 0 var(--step-edge),
+    0 10px 17px rgba(19,43,74,.10);
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.step:nth-child(1){--step-color:#1a4775;--step-light:#e5f0fb;--step-edge:#afc6de}
+.step:nth-child(2){--step-color:#196677;--step-light:#e1f5f6;--step-edge:#a8d3d5}
+.step:nth-child(3){--step-color:#655198;--step-light:#f0eafa;--step-edge:#ccc0e6}
+.step:nth-child(4){--step-color:#875821;--step-light:#fff1d7;--step-edge:#e7c899}
+.step:nth-child(5){--step-color:#226b5e;--step-light:#e2f4eb;--step-edge:#afdbcc}
+.step:nth-child(6){--step-color:#3a5592;--step-light:#e7efff;--step-edge:#b5c7e8}
+.step .lbl {font-size:.91rem;line-height:1.4;font-weight:700;color:inherit;}
+.step .num {
+  width:34px;height:34px;border-radius:12px;
+  font-size:.91rem;
+  background:linear-gradient(145deg,#fff,var(--step-light));
+  color:var(--step-color);
+  border:1px solid color-mix(in srgb,var(--step-color) 20%,#fff);
+  box-shadow:inset 1px 1px rgba(255,255,255,.9),0 2px 4px rgba(10,30,50,.08);
+}
+.step.done .num {background:var(--step-color);color:white;}
+.step[aria-current="step"] {
+  background:linear-gradient(135deg,color-mix(in srgb,var(--step-color) 88%,#fff),var(--step-color) 70%,color-mix(in srgb,var(--step-color) 77%,#091a36));
+  color:#fff;
+  border-color:var(--step-color);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -2px -3px 0 rgba(0,0,0,.12),
+    0 5px 0 color-mix(in srgb,var(--step-color) 72%,#091c37),
+    0 13px 22px color-mix(in srgb,var(--step-color) 20%,transparent);
+}
+.step[aria-current="step"] .lbl{color:#fff;}
+.step[aria-current="step"] .num {
+  background:linear-gradient(150deg,#fff0bd,#e4b447);
+  color:#1d2f46;
+  border-color:#efd18b;
+  box-shadow:inset 1px 1px 0 #fff8df,0 2px 0 #a67d25;
+}
+.step.locked {opacity:.65;cursor:not-allowed;}
+.step.locked .num{font-size:0;}
+.step.locked .num::after{font-size:.76rem;}
+.step:not(:disabled):hover {
+  transform:translateY(-2px);
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.95),0 6px 0 var(--step-edge),0 15px 23px rgba(12,36,67,.13);
+}
+.step[aria-current="step"]:hover {
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),0 6px 0 color-mix(in srgb,var(--step-color) 72%,#091c37),0 16px 24px rgba(12,36,67,.16);
+}
+.step:not(:disabled):active,button.primary:not(:disabled):active,button.ghost:not(:disabled):active,.rate button:not(:disabled):active {
+  transform:translateY(3px);
+  box-shadow:inset 1px 2px 5px rgba(10,35,65,.14),0 1px 0 rgba(12,37,70,.18);
+}
+/* Tinted hero retains the Winners navy/gold branding; stage highlights move with the user. */
+.hero {
+  background:linear-gradient(125deg,#0a1e39 2%,#15385f 70%,#244a70);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.16),0 8px 24px rgba(10,35,70,.11);
+}
+.card {
+  background:linear-gradient(145deg,#fff 70%,color-mix(in srgb,var(--stage-pale) 48%,#fff));
+  border:1px solid #dde5f0;
+  border-inline-start:4px solid var(--stage-accent);
+  border-radius:17px;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.9),0 5px 0 rgba(22,46,79,.07),0 12px 22px rgba(26,47,76,.06);
+}
+.card > h2::after {background:linear-gradient(90deg,var(--stage-accent),#d6a743);}
+button.primary,button.ghost,button.lang {
+  border-radius:12px;
+  font-weight:750;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+button.primary {
+  background:linear-gradient(155deg,#ffe5a6,#e2b84d 65%,#c69a31);
+  border:1px solid #b78d30;
+  color:#182d47;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.76),inset -1px -1px 0 rgba(115,78,12,.12),
+    0 4px 0 #997120,0 9px 16px rgba(66,48,12,.12);
+}
+button.ghost {
+  background:linear-gradient(150deg,#fff,var(--stage-pale));
+  border:1px solid color-mix(in srgb,var(--stage-accent) 26%,#d9e3ef);
+  color:#19324e;
+  box-shadow:inset 1px 1px 0 #fff,0 3px 0 color-mix(in srgb,var(--stage-accent) 25%,#c4d2df),
+    0 8px 12px rgba(24,46,73,.08);
+}
+button.primary:not(:disabled):hover,button.ghost:not(:disabled):hover,.rate button:not(:disabled):hover {transform:translateY(-2px);filter:saturate(1.08);}
+button:disabled {opacity:.6;cursor:not-allowed;box-shadow:none;}
+.rate button {
+  background:linear-gradient(155deg,#fff,var(--stage-pale));
+  border:1px solid #c8d5e6;
+  box-shadow:inset 1px 1px 0 #fff,0 3px 0 #b8c9dd,0 6px 10px rgba(24,49,78,.1);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.rate button[aria-pressed="true"] {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--stage-accent) 80%,#fff),var(--stage-accent));
+  color:#fff;border-color:var(--stage-accent);
+  box-shadow:inset 1px 2px 4px rgba(0,0,0,.15),0 1px 0 rgba(32,56,84,.24);
+}
+.chip {background:linear-gradient(140deg,#fff,var(--stage-pale));box-shadow:inset 1px 1px 0 #fff,0 2px 0 #d2ddeb;}
+.chip.on {background:linear-gradient(140deg,#fff,color-mix(in srgb,var(--stage-pale) 75%,var(--stage-accent)));}
+body[data-ac-stage="1"]{--stage-accent:#254e7b;--stage-pale:#eaf2fd;--wash-a:#e1ebfb;--wash-b:#eaf3fa;}
+body[data-ac-stage="2"]{--stage-accent:#1c6b78;--stage-pale:#e5f4f5;--wash-a:#e0f4f4;--wash-b:#ecf1fc;}
+body[data-ac-stage="3"]{--stage-accent:#65509b;--stage-pale:#f1eafa;--wash-a:#ede8fc;--wash-b:#eff5ff;}
+body[data-ac-stage="4"]{--stage-accent:#926025;--stage-pale:#fff3df;--wash-a:#fef1da;--wash-b:#e9f0fb;}
+body[data-ac-stage="5"]{--stage-accent:#247061;--stage-pale:#e4f5ec;--wash-a:#e4f4ec;--wash-b:#eaf0fd;}
+body[data-ac-stage="6"]{--stage-accent:#375b98;--stage-pale:#e7effe;--wash-a:#e1e9fb;--wash-b:#e9f4f7;}
+html[dir="rtl"] .workspace-layout {direction:rtl;}
+html[dir="ltr"] .workspace-layout {direction:ltr;}
+html[dir="rtl"] .stepper {text-align:right;}
+html[dir="ltr"] .stepper {text-align:left;}
+html[dir="rtl"] .stepper .step {text-align:right;}
+html[dir="ltr"] .stepper .step {text-align:left;}
+@media(max-width:880px){
+  .workspace-layout {display:block;}
+  .stepper {
+    position:static;margin-bottom:18px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:10px;padding:12px;
+  }
+  .stepper::before {grid-column:1/-1;padding-inline:4px;}
+  .step {min-height:64px;padding:10px;gap:8px;}
+  .step .lbl{font-size:.83rem;}
+}
+@media(max-width:540px){
+  .wrap {padding-block:14px 32px;}
+  .stepper {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .step .num {width:29px;height:29px;min-width:29px;border-radius:9px;}
+  .step .lbl {font-size:.79rem;}
+  .card {padding:14px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .step,button.primary,button.ghost,button.lang,.rate button{transition:none;}
+  .step:hover,button.primary:hover,button.ghost:hover,.rate button:hover{transform:none;}
+}
+
 </style>
 </head>
 <body>
@@ -142,8 +338,10 @@ h1, h2 { font-family: "Space Grotesk", "Cairo", system-ui, sans-serif; }
     </div>
   </header>
   <details class="about"><summary id="tAbout"></summary><p id="tNote"></p></details>
-  <nav class="stepper" id="stepper" aria-label="Stages"></nav>
-  <main id="stage"></main>
+  <div class="workspace-layout" id="workspaceLayout">
+    <nav class="stepper" id="stepper" aria-label="Stages"></nav>
+    <main id="stage"></main>
+  </div>
 </div>
 
 <script>
@@ -1389,6 +1587,8 @@ function applyStatic() {
   document.title = t("title");
 }
 function renderStepper() {
+  $("stepper").setAttribute("data-heading", state.lang === "ar" ? "مراحل التقييم" : "ASSESSMENT STAGES");
+  $("stepper").setAttribute("aria-label", state.lang === "ar" ? "مراحل التقييم" : "Assessment stages");
   $("stepper").innerHTML = T[state.lang].stages.map((label, i) => {
     const n = i + 1, num = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦"][i] : n;
     const locked = n > (state.maxStage || 1);
@@ -1400,6 +1600,7 @@ function navHtml(nextLabel, canNext = true) {
     ${state.stage < 6 ? `<button class="primary" data-next ${canNext ? "" : "disabled"}>${esc(nextLabel || t("next"))}</button>` : "<span></span>"}</div>`;
 }
 function render() {
+  document.body.dataset.acStage = String(state.stage || 1);
   renderStepper();
   const fn = [null, r1, r2, r3, r4, r5, r6][state.stage];
   fn();
