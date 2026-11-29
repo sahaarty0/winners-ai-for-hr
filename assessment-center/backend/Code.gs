@@ -5,7 +5,8 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '2.2.0';
+var AC_VERSION = '2.5.0';
+var AC_MAX_JOBS=100, AC_MAX_CANDIDATES=20;
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
   'Projects':['project_id','name','company','saved_at','data_1','data_2','data_3','data_4','data_5','revision','status','updated_by','updated_at'],
@@ -300,7 +301,9 @@ function set_(u,b) {
   var obj;try{obj=JSON.parse(data);}catch(_){return fail_('invalid_json');}
   if (!obj||typeof obj!=='object'||!Array.isArray(obj.candidates)||!Array.isArray(obj.assessors)
     ||!Array.isArray(obj.selComps)||!Array.isArray(obj.selEx)||!obj.matrix)return fail_('invalid_project_schema');
-  if (obj.candidates.length>120||obj.assessors.length>60||obj.selComps.length>40) return fail_('too_many_items');
+  if(obj.candidates.length>AC_MAX_CANDIDATES)return fail_('candidate_limit_20');
+  if(obj.assessors.length>60||obj.selComps.length>40)return fail_('too_many_items');
+  if(obj.candidates.some(function(c){return !c||!cleanId_(c.id)||!String(c.name||'').trim()||String(c.name).length>160;})||new Set(obj.candidates.map(function(c){return c.id;})).size!==obj.candidates.length)return fail_('invalid_candidates');
   var customProblem=customCompetencyError_(obj);if(customProblem)return fail_(customProblem);
   if(obj.jobProposal){
     if(typeof obj.jobProposal!=='object'||(obj.jobProposal.mappings||[]).length>40||
@@ -310,6 +313,7 @@ function set_(u,b) {
   if(designProblem)return fail_(designProblem);
   var exerciseProblem=exerciseDesignError_(obj);if(exerciseProblem)return fail_(exerciseProblem);
   var p=proj_(id);
+  if(!p&&rows_('Projects').filter(function(x){return x.status!=='archived';}).length>=AC_MAX_JOBS)return fail_('job_limit_100');
   if(p&&!projectGranted_(u,id,true))return fail_('access_denied');
   if(p&&p.status==='archived')return fail_('archived_project');
   if(p&&rows_('Decisions').some(function(d){return d.project_id===id&&d.status==='approved';}))return fail_('finalized_project_locked');
@@ -440,14 +444,58 @@ function finalize_(u,b) {
   audit_('final_decision_approved',id,u,'candidate '+cand+'; decision '+decision,'',hash_(JSON.stringify(finals)));
   return {ok:true,candidate_id:cand,decision:decision,approved_by:u.email};
 }
+
+/* Authorized portfolio, paginated by job. Never trusts client-supplied scores. */
+function portfolio_(u,b){
+ if(['admin','manager','viewer'].indexOf(u.role)<0)return fail_('access_denied');
+ var grants={};
+ if(u.role!=='admin')rows_('Project_Access').forEach(function(a){if(String(a.user_email).toLowerCase()===u.email&&a.status==='active'&&(!a.expires_at||new Date(a.expires_at).getTime()>Date.now())&&['manager','viewer'].indexOf(String(a.project_role))>=0)grants[String(a.project_id)]=true;});
+ var all=rows_('Projects').filter(function(p){return p.status!=='archived'&&(u.role==='admin'||grants[String(p.project_id)]||(u.role==='manager'&&String(p.updated_by||'').toLowerCase()===u.email));});
+ all.sort(function(a,b){return Number(b.saved_at)-Number(a.saved_at)||String(a.project_id).localeCompare(String(b.project_id));});
+ var offset=Math.max(0,Math.min(all.length,Math.floor(Number(b.offset)||0))),limit=Math.min(10,Math.max(1,Math.floor(Number(b.limit)||10))),page=all.slice(offset,offset+limit),wanted={};
+ page.forEach(function(p){wanted[String(p.project_id)]=true;});
+ var active={},latest={},decisions={},catalog={};
+ rows_('Assessor_Assignments').forEach(function(a){if(wanted[a.project_id]&&a.status==='active')active[[a.project_id,a.candidate_id,a.exercise_id,a.assessor_id,String(a.assessor_email).toLowerCase()].join('|')]=true;});
+ rows_('Ratings').forEach(function(r){if(wanted[r.project_id]&&active[[r.project_id,r.candidate_id,r.exercise_id,r.assessor_id,String(r.assessor_email).toLowerCase()].join('|')])latest[[r.project_id,r.candidate_id,r.exercise_id,r.competency_code,r.assessor_id].join('|')]=r;});
+ rows_('Decisions').forEach(function(d){if(wanted[d.project_id]&&d.status==='approved')decisions[d.project_id+'|'+d.candidate_id]=d;});
+ rows_('Competencies').forEach(function(c){catalog[c.code]={en:c.name_en,ar:c.name_ar};});
+ var projects=page.map(function(p){
+  var id=String(p.project_id),o;
+  try{o=JSON.parse(snapshot_(p));}catch(_){return {id:id,job:String(p.name),dept:'',error:'corrupt_project',candidates:[]};}
+  var codes=o.selComps||[],exs=o.selEx||[],matrix=o.matrix||{},names=Object.assign({},catalog);
+  (o.customCompetencies||[]).forEach(function(c){names[c.code]={en:c.en,ar:c.ar};});
+  var candidates=(o.candidates||[]).map(function(c){
+   var d=decisions[id+'|'+c.id],signed={};if(d)try{signed=JSON.parse(d.ratings_json);}catch(_){}
+   var methodScores={},complete=0,expected=0,rows=codes.map(function(code){
+    var required=Number((o.required||{})[code])||null,methodValues={};
+    exs.forEach(function(ex){
+     if(!matrix[ex+'|'+code])return;expected++;
+     var votes=(o.assessors||[]).map(function(a){return latest[[id,c.id,ex,code,a.id].join('|')];}).filter(function(r){return r&&r.rating!==''&&Number(r.rating)>=1&&Number(r.rating)<=5;});
+     if(!votes.length)return;
+     complete++;var avg=votes.reduce(function(s,r){return s+Number(r.rating);},0)/votes.length;
+     methodValues[ex]=avg;(methodScores[ex]||(methodScores[ex]=[])).push(avg);
+    });
+    var vals=Object.keys(methodValues).map(function(e){return methodValues[e];});
+    var actual=d&&Number(signed[code])>=1&&Number(signed[code])<=5?Number(signed[code]):vals.length?Math.round(vals.reduce(function(s,v){return s+v;},0)/vals.length):null;
+    return {code:code,en:(names[code]||{}).en||code,ar:(names[code]||{}).ar||code,required:required,actual:actual,gap:actual===null||required===null?null:actual-required,methods:methodValues};
+   });
+   var rated=rows.filter(function(r){return r.actual!==null;}),met=rated.filter(function(r){return r.gap!==null&&r.gap>=0;}).length;
+   return {id:String(c.id),name:String(c.name),decision:d?String(d.decision):'Pending',status:d?'Approved':complete?'In progress':'Not assessed',rated:rated.length,total:codes.length,met:met,complete:complete,expected:expected,rows:rows,methods:exs.map(function(ex){var v=methodScores[ex]||[];return {id:ex,average:v.length?v.reduce(function(s,x){return s+x;},0)/v.length:null,rated:v.length,expected:codes.filter(function(code){return matrix[ex+'|'+code];}).length};})};
+  });
+  return {id:id,company:String(p.company||o.company||''),job:String(o.title||p.name||''),dept:String(o.dept||''),revision:Number(p.revision)||0,candidates:candidates};
+ });
+ return {ok:true,totalJobs:all.length,offset:offset,nextOffset:offset+page.length<all.length?offset+page.length:null,projects:projects,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES};
+}
+
 function doPost(e){
   try {
     if(!e||!e.postData||!e.postData.contents)return out_(fail_('empty_request'));
     var b=JSON.parse(e.postData.contents);
     var u=auth_(b.id_token),act=String(b.action||'');
-    if(act==='ping')return out_({ok:true,role:u.role,name:u.name,email:u.email,backend:AC_VERSION});
+    if(act==='ping')return out_({ok:true,role:u.role,name:u.name,email:u.email,backend:AC_VERSION,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES});
     if(act==='catalog')return out_(catalog_());
     if(act==='list')return out_(list_(u));
+    if(act==='portfolio')return out_(portfolio_(u,b));
     if(act==='get')return out_(get_(u,cleanId_(b.id)));
     if(act==='assigned')return out_(assigned_(u));
     if(act==='set')return out_(mutate_(function(){return set_(u,b);}));

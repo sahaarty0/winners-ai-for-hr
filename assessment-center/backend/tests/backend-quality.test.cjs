@@ -148,4 +148,29 @@ check('Dynamic design mismatch rejected',()=>{const bad=JSON.parse(JSON.stringif
 check('Reviewed exercise accepts evidence',()=>assert.equal(call('a1','submitRating',{project_id:'dynamic',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:observation}).ok,true));
 check('Exercise design locked after assessment',()=>{dynamic.context='Changed';assert.equal(call('admin','set',{id:'dynamic',name:'Dynamic',data:JSON.stringify(ds),expectedVersion:2}).error,'exercise_design_locked');});
 
+
+check('Portfolio excludes assessors and respects viewer project access',()=>{
+ assert.equal(call('a1','portfolio').error,'access_denied');assert.equal(call('viewer','portfolio').totalJobs,0);
+ db.Project_Access.push(['dynamic','v@example.test','viewer','active','owner@example.test','']);
+ assert.equal(call('viewer','portfolio').totalJobs,1);assert.equal(call('viewer','portfolio').projects[0].id,'dynamic');
+});
+check('Portfolio uses authenticated rating rows and never browser scores',()=>{
+ const p=call('admin','portfolio').projects.find(x=>x.id==='dynamic');assert.ok(p);assert.equal(p.candidates[0].rows[0].actual,3);assert.equal(p.candidates[0].decision,'Pending');
+});
+check('Reject 21 candidates without modifying stored projects',()=>{
+ const c=Array.from({length:21},(_,i)=>({id:'c'+i,name:'QA '+i}));
+ assert.equal(call('admin','set',{id:'too-many',data:JSON.stringify({...snapshot,candidates:c})}).error,'candidate_limit_20');
+});
+check('Capacity 100 active projects with 20 candidates, paged report and job 101 rejected',()=>{
+ db.Projects.slice(1).forEach(r=>r[10]='archived');
+ const c=Array.from({length:20},(_,i)=>({id:'c'+i,name:'QA '+i}));
+ const sched=Object.fromEntries(c.flatMap(x=>[[x.id+'|cbi','a1'],[x.id+'|role','a2'],[x.id+'|case','a1']]));
+ const snap={...snapshot,candidates:c,sched};
+ for(let i=0;i<100;i++)assert.equal(call('admin','set',{id:'capacity-'+i,name:'Capacity '+i,data:JSON.stringify(snap)}).ok,true);
+ assert.equal(call('admin','list').items.length,100);
+ assert.equal(call('admin','set',{id:'capacity-over',data:JSON.stringify(snap)}).error,'job_limit_100');
+ let offset=0,n=0,people=0;
+ do{const page=call('admin','portfolio',{offset,limit:10});assert.equal(page.totalJobs,100);n+=page.projects.length;people+=page.projects.reduce((s,p)=>s+p.candidates.length,0);offset=page.nextOffset;}while(offset!==null);
+ assert.equal(n,100);assert.equal(people,2000);
+});
 console.log('Assessment Center backend mock checks completed: '+total+' tests.');

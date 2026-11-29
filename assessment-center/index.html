@@ -363,7 +363,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="hero-top"><img class="koliverastein-logo" src="./assets/koliverastein-watermark.svg" alt="Koliverastein"><button class="lang" id="langBtn"></button></div>
+    <div class="hero-top"><img class="koliverastein-logo" src="./assets/koliverastein-watermark.svg" alt="Koliverastein"><div class="row"><button class="lang" id="portfolioBtn">Consolidated Reports</button><button class="lang" id="langBtn"></button></div></div>
     <div class="hero-in">
       <div class="hero-text"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
       <div class="hero-art" id="heroArt"></div>
@@ -1400,6 +1400,9 @@ const DEPTS = [
   { id: "ops", en: "Operations & Production", ar: "العمليات والإنتاج", key: ["CC03","FC06","LC02","FC05"] },
   { id: "it", en: "IT", ar: "تقنية المعلومات", key: ["FC12","FC06","FC09","FC05"] },
   { id: "mkt", en: "Marketing", ar: "التسويق", key: ["CC05","FC02","FC01","CC01"] },
+  { id: "proc", en: "Procurement", ar: "المشتريات", key: ["FC07","FC01","FC10","LC04"] },
+  { id: "cs", en: "Customer Service", ar: "خدمة العملاء", key: ["CC01","FC02","FC06","LC01"] },
+  { id: "log", en: "Logistics", ar: "اللوجستيات", key: ["LC02","FC10","FC04","FC06"] },
   { id: "top", en: "Top Management", ar: "الإدارة العليا", key: ["LC03","LC04","FC01","LC02"] },
   { id: "other", en: "Other", ar: "أخرى", key: [] }
 ];
@@ -1681,7 +1684,7 @@ function suggestRating(hitsArr) {
 // ============ RENDER ============
 function applyStatic() {
   const h = document.documentElement; h.lang = state.lang; h.dir = state.lang === "ar" ? "rtl" : "ltr";
-  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang");
+  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang"); $("portfolioBtn").textContent=state.lang==="ar"?"التقارير التجميعية":"Consolidated Reports";
   document.title = t("title");
 }
 function renderStepper() {
@@ -2037,12 +2040,13 @@ function r3() {
   drawAgenda(); drawChecklist();
   $("startT").oninput = () => { state.startTime = $("startT").value; drawAgenda(); };
   drawPeople(exs);
-  $("addC").onclick = () => { state.candidates.push({ id: uid("c"), name: t("cName", state.candidates.length + 1) }); ensurePeople(); drawPeople(exs); };
+  $("addC").onclick = () => { if(state.candidates.length>=20){flash(state.lang==="ar"?"الحد الأقصى 20 مرشحًا لكل وظيفة.":"Maximum 20 candidates per job.");return;} state.candidates.push({ id: uid("c"), name: t("cName", state.candidates.length + 1) }); ensurePeople(); drawPeople(exs); };
   $("addA").onclick = () => { state.assessors.push({ id: uid("a"), name: t("aName", state.assessors.length + 1) }); ensurePeople(); drawPeople(exs); };
 }
 function drawPeople(exs) {
   const row = (kind, o) => `<div class="item"><input type="text" data-${kind}="${o.id}" value="${esc(o.name)}" aria-label="${esc(t("nameLbl"))}"><button class="ghost" data-del${kind}="${o.id}">${esc(t("remove"))}</button></div>`;
   $("candList").innerHTML = state.candidates.map(c => row("cname", c)).join("");
+  if($("addC")){$("addC").disabled=state.candidates.length>=20;$("addC").textContent=t("addC")+" ("+state.candidates.length+"/20)";}
   $("assList").innerHTML = state.assessors.map(a => row("aname", a) +
     '<input type="email" data-aemail="' + esc(a.id) + '" value="' + esc(a.email || '') +
     '" placeholder="بريد المقيم في Google" aria-label="Assessor Google Email" style="margin:4px 0 10px">').join("");
@@ -2065,6 +2069,9 @@ const DCTX = {
   ops: { team:["operations team","فريق العمليات"], metric:["on-time delivery rate","نسبة التسليم في الموعد"], rpRole:["a line supervisor under pressure","مشرف خط إنتاج تحت ضغط"], rpIssue:["repeated machine stoppages and late shifts","توقف متكرر للماكينات وتأخر الورديات"], topic:["how to raise productivity without overtime","كيف نرفع الإنتاجية دون ساعات إضافية"] },
   it: { team:["IT team","فريق تقنية المعلومات"], metric:["system uptime","نسبة جاهزية الأنظمة"], rpRole:["an internal user from another department","مستخدم داخلي من قسم آخر"], rpIssue:["a system outage that stopped their work twice this week","انقطاع في النظام أوقف عمله مرتين هذا الأسبوع"], topic:["how to improve internal support quality","كيف نحسّن جودة الدعم الداخلي"] },
   mkt: { team:["marketing team","فريق التسويق"], metric:["qualified leads per month","عدد العملاء المحتملين المؤهلين شهريًا"], rpRole:["the sales manager","مدير المبيعات"], rpIssue:["leads they consider poor quality","عملاء محتملون يراهم ضعيفي الجودة"], topic:["how to improve lead quality on a fixed budget","كيف نحسّن جودة العملاء المحتملين بميزانية ثابتة"] },
+  proc: {team:["procurement team","فريق المشتريات"],metric:["supplier on-time and quality performance","أداء الموردين في الالتزام والجودة"],rpRole:["a supplier account manager","مسؤول حساب مورد"],rpIssue:["a disputed delivery and price increase","خلاف حول توريد وزيادة سعر"],topic:["how to source critical items within budget","كيف نوفر الأصناف الحرجة ضمن الميزانية"]},
+  cs: {team:["customer service team","فريق خدمة العملاء"],metric:["resolution SLA","مستوى الالتزام بزمن الحل"],rpRole:["an escalated customer","عميل لديه شكوى مصعدة"],rpIssue:["a repeated unresolved complaint","شكوى متكررة لم تحل"],topic:["how to reduce repeat complaints","كيف نخفض الشكاوى المتكررة"]},
+  log: {team:["logistics team","فريق اللوجستيات"],metric:["on-time dispatch rate","نسبة الشحن في الموعد"],rpRole:["a warehouse supervisor","مشرف مخزن"],rpIssue:["a late dispatch and missing documentation","تأخر شحنة ونقص مستندات"],topic:["how to improve delivery reliability","كيف نحسن انتظام التسليم"]},
   top: { team:["management team","فريق الإدارة"], metric:["annual strategic plan targets","مستهدفات الخطة الاستراتيجية السنوية"], rpRole:["a board member","عضو مجلس إدارة"], rpIssue:["a strategic initiative running behind schedule","مبادرة استراتيجية متأخرة عن الجدول"], topic:["how to prioritize initiatives with limited resources","كيف نرتّب أولويات المبادرات بموارد محدودة"] },
   other: { team:["team","الفريق"], metric:["key performance targets","مستهدفات الأداء الرئيسية"], rpRole:["a colleague from another department","زميل من قسم آخر"], rpIssue:["a handover problem between the two teams","مشكلة في التسليم بين الفريقين"], topic:["how to improve cooperation between departments","كيف نحسّن التعاون بين الأقسام"] }
 };
@@ -2716,7 +2723,7 @@ async function drawProjects() {
   if (!db) { host.innerHTML = `<p class="q-ind">${esc(t("noDb"))}</p>`; $("saveProj").disabled = true; return; }
   try {
     const snap = await db.collection("projects").get();
-    const items = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) })).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 20);
+    const items = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) })).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 100);
     host.innerHTML = items.length ? `<ul class="plain">${items.map(p => `<li class="item"><span style="flex:1;min-width:0">${esc(p.name || p.id)} <span class="q-ind">${p.savedAt ? new Date(p.savedAt).toLocaleString(state.lang === "ar" ? "ar-EG" : "en-GB") : ""}</span></span><button class="ghost" data-loadp="${esc(p.id)}">${esc(t("load"))}</button><button class="ghost" data-delp="${esc(p.id)}">${esc(t("remove"))}</button></li>`).join("")}</ul>` : `<p class="q-ind">${esc(t("noProj"))}</p>`;
     host.querySelectorAll("[data-loadp]").forEach(b => b.onclick = async () => { const d = await db.collection("projects").doc(b.dataset.loadp).get(); const data = d.data(); try { restoreState(data.data); state.projectId = b.dataset.loadp; state.projectVersion=Number(data.revision||0); state.approvedDecisions = data.decisions || {}; state.demoMode = false; $("projMsg").textContent = t("loaded"); render(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
     host.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => { try { await db.collection("projects").doc(b.dataset.delp).delete(); drawProjects(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
@@ -2725,6 +2732,7 @@ async function drawProjects() {
 async function saveProject() {
   if(state.jobCandidateProposal||state.jobReading){$("projMsg").textContent=state.lang==="ar"?"طبّق الاقتراحات أو ألغها قبل الحفظ.":"Apply or discard suggestions before saving.";return;}
   const db = await getDb(); if (!db) return;
+  if(state.candidates.length>20){$("projMsg").textContent=state.lang==="ar"?"الحد الأقصى 20 مرشحًا لكل وظيفة.":"Maximum 20 candidates per job.";return;}
   const name = ($("projName").value || "").trim() || `${state.company} · ${state.title}`;
   if(Object.keys(state.approvedDecisions||{}).length){
     $("projMsg").textContent=state.lang==="ar"?"المشروع فيه نتائج معتمدة؛ مينفعش تعدّل النسخة دي.":"Approved projects are locked. Create a new project copy.";return;
@@ -2735,13 +2743,69 @@ async function saveProject() {
     state.projectId=id;state.projectVersion=Number(result?.revision||state.projectVersion||0);
     $("projMsg").textContent=t("saved");drawProjects();
   }catch(err){
-    $("projMsg").textContent=err?.message==="conflict_reload_project"?
+    $("projMsg").textContent=err?.message==="job_limit_100"?(state.lang==="ar"?"تم بلوغ 100 مشروع نشط؛ أرشف مشروعًا قبل إضافة وظيفة جديدة.":"100 active job projects reached; archive one before adding another."):err?.message==="candidate_limit_20"?(state.lang==="ar"?"الحد 20 مرشحًا لكل وظيفة.":"20 candidates per job limit."):err?.message==="conflict_reload_project"?
       (state.lang==="ar"?"فيه تعديل أحدث على المشروع؛ افتحه تاني قبل الحفظ.":"A newer version exists. Reload before saving."):
       (state.lang==="ar"?"تعذر الحفظ؛ راجع الصلاحيات والربط.":"Could not save. Check access and connection.");
   }
 }
 
 // ---- Stage 6
+
+let portfolioOpen=false,portfolioMode="simulation",portfolioOffset=0,portfolioSeq=0;
+function pb(en,ar){return state.lang==="ar"?ar:en;}
+function portfolioCsv(data){
+ const rows=[["dataset","job","department","candidate","decision","competency","required","actual","gap","exercise_scores"]];
+ for(const p of data.projects||[])for(const c of p.candidates||[])for(const x of c.rows||[])rows.push([data.simulation?"SIMULATION":"LIVE",p.job,p.dept,c.name,c.decision,x.code,x.required,x.actual??"",x.gap??"",Object.entries(x.methods||{}).map(([k,v])=>k+":"+v).join(";")]);
+ const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=data.simulation?"assessment-qa-10-jobs.csv":"assessment-portfolio-page-"+(portfolioOffset+1)+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function portfolioDetails(p,c,simulation){
+ const ar=state.lang==="ar",name=x=>ar?(x.ar||x.en):x.en,fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(1);
+ const gaps=c.rows.filter(x=>x.gap!==null&&x.gap<0),strengths=c.rows.filter(x=>x.gap!==null&&x.gap>=0);
+ return '<details class="comp-card"><summary><b>'+esc(c.name)+'</b> · '+esc(c.status)+' · '+esc(c.decision)+' · '+c.met+'/'+c.total+' '+pb("met","محققة")+'</summary>'+
+ (simulation&&p.jd?'<p class="q-ind">'+esc(p.jd)+'</p>':'')+
+ '<p>'+pb("Evidence coverage","تغطية الأدلة")+': '+c.complete+'/'+c.expected+'</p>'+
+ '<div class="table-wrap"><table><thead><tr><th>'+pb("Method","التمرين")+'</th><th>'+pb("Average / 5","المتوسط / 5")+'</th><th>'+pb("Scored","مقيّمة")+'</th></tr></thead><tbody>'+
+ c.methods.map(m=>'<tr><td>'+esc(exName(m.id))+'</td><td>'+fmt(m.average)+'</td><td>'+m.rated+'/'+m.expected+'</td></tr>').join("")+'</tbody></table></div>'+
+ '<div class="table-wrap"><table><thead><tr><th>'+pb("Competency","الكفاءة")+'</th><th>'+pb("Required","المطلوب")+'</th><th>'+pb("Actual","الفعلي")+'</th><th>'+pb("Gap","الفجوة")+'</th></tr></thead><tbody>'+
+ c.rows.map(x=>'<tr><td>'+esc(x.code+' '+name(x))+'</td><td>'+esc(x.required??"—")+'</td><td>'+esc(x.actual??"—")+'</td><td>'+esc(x.gap??"—")+'</td></tr>').join("")+'</tbody></table></div>'+
+ '<h3>'+pb("Strengths","نقاط القوة")+'</h3><p>'+esc(strengths.map(name).join(" · ")||"—")+'</p>'+
+ '<h3>'+pb("Development areas & IDP","فرص التطوير وخطة التنمية")+'</h3>'+
+ (gaps.length?'<ul>'+gaps.map(x=>'<li><b>'+esc(name(x))+'</b> ('+x.actual+' → '+x.required+') — '+esc((TRAIN[x.code]||[]).map(v=>v[ar?1:0]).join("؛ ")||pb("Agree a measurable development task and a 90-day review.","اتفق على مهمة تطوير قابلة للقياس ومراجعة بعد 90 يومًا."))+'</li>').join("")+'</ul>':'<p>—</p>')+
+ (simulation?'<h3>'+pb("Scripted responses & assessor observations","الإجابات والأدلة السلوكية الافتراضية")+'</h3>'+
+ (c.evidence||[]).map(e=>'<details><summary>'+esc(exName(e.id))+' · '+esc(e.scenario)+'</summary><p>'+esc(e.response)+'</p><ul>'+e.ratings.map(v=>'<li>'+esc(v.code)+' · '+v.rating+'/5 — '+esc(v.evidence)+'</li>').join("")+'</ul></details>').join(""):'')+'</details>';
+}
+function drawPortfolioData(data){
+ const host=$("portfolioResults");if(!host)return;
+ const jobs=data.projects||[],people=jobs.flatMap(p=>p.candidates||[]),rated=people.filter(c=>c.rated>0).length,complete=people.filter(c=>c.expected>0&&c.complete===c.expected).length;
+ host.innerHTML='<div class="kpis">'+[[data.totalJobs,pb("Jobs available","الوظائف المتاحة")],[people.length,pb("Candidates on this page","المرشحون في الصفحة")],[rated,pb("With scores","لديهم درجات")],[complete,pb("Evidence complete","أدلة مكتملة")]].map(([v,l])=>'<div class="kpi"><b>'+v+'</b><span>'+esc(l)+'</span></div>').join("")+'</div>'+
+ '<p class="q-ind">'+(data.simulation?pb("Isolated QA: invented roles, responses and ratings; no hiring decision or live records.","اختبار جودة معزول: وظائف وإجابات ودرجات افتراضية؛ ليست قرارات تعيين ولا سجلات حية."):pb("Pending scores are provisional. Approved decisions come only from the backend. Do not rank across different jobs.","الدرجات غير المعتمدة أولية. القرارات المعتمدة من الخادم فقط. لا ترتب مرشحي وظائف مختلفة."))+'</p>'+
+ '<div class="table-wrap"><table><thead><tr><th>'+pb("Job / department","الوظيفة / الإدارة")+'</th><th>'+pb("Candidates","المرشحون")+'</th><th>'+pb("With scores","لديهم درجات")+'</th><th>'+pb("Approved","معتمدون")+'</th></tr></thead><tbody>'+
+ jobs.map(p=>'<tr><td>'+esc(state.lang==="ar"?(p.jobAr||p.job):p.job)+' · '+esc(deptName(p.dept))+'</td><td>'+p.candidates.length+'</td><td>'+p.candidates.filter(c=>c.rated>0).length+'</td><td>'+p.candidates.filter(c=>c.status==="Approved").length+'</td></tr>').join("")+'</tbody></table></div>'+
+ jobs.map(p=>'<details class="card"><summary><b>'+esc(state.lang==="ar"?(p.jobAr||p.job):p.job)+'</b> · '+esc(deptName(p.dept))+' · '+p.candidates.length+'/20</summary>'+(p.error?'<p>'+esc(p.error)+'</p>':p.candidates.map(c=>portfolioDetails(p,c,data.simulation)).join(""))+'</details>').join("")+
+ '<div class="row"><button class="ghost" id="portfolioPrev" '+(portfolioOffset<=0||data.simulation?"disabled":"")+'>'+pb("Previous jobs","الوظائف السابقة")+'</button><button class="ghost" id="portfolioNext" '+(data.nextOffset===null||data.nextOffset===undefined||data.simulation?"disabled":"")+'>'+pb("Next jobs","الوظائف التالية")+'</button><button class="primary" id="portfolioCsv">'+pb("Export page CSV","تصدير الصفحة CSV")+'</button></div>';
+ $("portfolioPrev").onclick=()=>{portfolioOffset=Math.max(0,portfolioOffset-10);loadPortfolio();};
+ $("portfolioNext").onclick=()=>{portfolioOffset=data.nextOffset;loadPortfolio();};
+ $("portfolioCsv").onclick=()=>portfolioCsv(data);
+}
+async function loadPortfolio(){
+ const seq=++portfolioSeq,host=$("portfolioResults");if(!host)return;host.textContent=pb("Loading report…","جاري تحميل التقرير…");
+ try{
+   let d;if(portfolioMode==="simulation"){const resp=await fetch("./qa/ten-job-report.json?v=2.5");if(!resp.ok)throw Error("qa_unavailable");d=await resp.json();}
+   else {if(!acRole||acRole==="assessor")throw Error("login_required");d=await acCall({action:"portfolio",offset:portfolioOffset,limit:10});}
+   if(!portfolioOpen||seq!==portfolioSeq)return;drawPortfolioData(d);
+ }catch(e){if(portfolioOpen&&seq===portfolioSeq)host.textContent=pb("Report unavailable. For live reports, sign in and deploy backend v2.5.","التقرير غير متاح. للتقرير الحي، سجل الدخول وانشر Backend v2.5.");}
+}
+function openPortfolio(){
+ if(acRole==="assessor")return;
+ portfolioOpen=true;$("stepper").classList.add("hidden");
+ $("stage").innerHTML='<div class="card"><h2>'+pb("Consolidated Assessment Report","التقرير التجميعي للتقييم")+'</h2><div class="row"><button class="ghost" id="backToAssessment">'+pb("Back to assessment","العودة للتقييم")+'</button><button class="ghost" id="portfolioQA">'+pb("QA · 10 simulated jobs","اختبار الجودة · 10 وظائف افتراضية")+'</button><button class="primary" id="portfolioLive">'+pb("Live projects","المشروعات الفعلية")+'</button></div><p class="q-ind">'+pb("Capacity: 100 active job projects × 20 candidates per project.","السعة: 100 مشروع وظيفي نشط × 20 مرشحًا لكل مشروع.")+'</p><div id="portfolioResults"></div></div>';
+ $("backToAssessment").onclick=()=>{portfolioOpen=false;portfolioSeq++;render();};
+ $("portfolioQA").onclick=()=>{portfolioMode="simulation";portfolioOffset=0;loadPortfolio();};
+ $("portfolioLive").onclick=()=>{portfolioMode="live";portfolioOffset=0;loadPortfolio();};
+ loadPortfolio();
+}
+
 function reportFor(cid) {
   const comps = COMPS.filter(c => state.selComps.has(c.code));
   const rows = comps.map(c => ({ code: c.code, req: state.required[c.code], fin: finalOf(cid, c.code) })).filter(r => r.fin !== undefined).map(r => ({ ...r, gap: r.fin - r.req }));
@@ -2762,9 +2826,10 @@ function r6() {
   ensurePeople();
   $("stage").innerHTML = `<div class="card"><h2>${esc(t("s6"))}</h2>
     <div class="row"><div class="grow"><label for="selCand">${esc(t("lCand"))}</label><select id="selCand">${state.candidates.map(c => `<option value="${c.id}" ${c.id === state.cand ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
-    <div id="rep"></div></div><div class="card" id="cohort"></div><div id="navHost">${navHtml()}</div>`;
+    <div id="rep"></div></div><div class="card" id="cohort"></div><div class="card"><button class="primary" id="portfolioFromReport">${state.lang==="ar"?"التقرير التجميعي للوظائف":"Consolidated assessment report"}</button></div><div id="navHost">${navHtml()}</div>`;
   $("selCand").onchange = () => { state.cand = $("selCand").value; drawReport(); };
   drawReport(); drawCohort();
+  $("portfolioFromReport").onclick=()=>openPortfolio();
 }
 function drawReport() {
   const cid = state.cand, c = state.candidates.find(x => x.id === cid), r = reportFor(cid);
@@ -2858,15 +2923,17 @@ function go(n) {
   state.stage = n; render(); window.scrollTo && window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.addEventListener("click", e => {
+  if(e.target.closest("#portfolioBtn")){openPortfolio();return;}
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
   if (e.target.closest("[data-next]")) { go(state.stage + 1); return; }
   if (e.target.closest("[data-prev]")) { go(state.stage - 1); return; }
-  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if (acRole === "assessor") acAssessorPortal(); else render(); }
+  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if (acRole === "assessor") acAssessorPortal(); else if(portfolioOpen)openPortfolio(); else render(); }
 });
 
 try { const s = localStorage.getItem("ac_lang"); if (s === "ar" || s === "en") state.lang = s; } catch (_) {}
 state.title = T[state.lang].sampleTitle;
 applyPrediction(); applyStatic(); render();
+if(new URLSearchParams(window.location.search).get("report")==="portfolio")openPortfolio();
 </script>
 </body>
 </html>
