@@ -1888,7 +1888,7 @@ function drawIntegration() {
     return `<tr><td>${esc(nm(c.code))} ${spread >= 2 || cellSpread >= 2 ? `<span class="flag" title="${esc(t("flagLbl"))}">⚠</span>` : ""}</td><td class="c">${req}</td>
       ${exs.map(e => { const cr = cellRatings(cid, e.id, c.code); return `<td class="c">${state.matrix[e.id + "|" + c.code] ? (cr.length ? cr.map(x => x.v).join(" · ") : "·") : ""}</td>`; }).join("")}
       <td class="c">${avg === undefined ? "—" : avg.toFixed(1)}</td>
-      <td class="c"><select data-final="${c.code}" aria-label="${esc(nm(c.code))}"><option value="">—</option>${[1,2,3,4,5].map(v => `<option value="${v}" ${fin === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+      <td class="c"><select data-final="${c.code}" aria-label="${esc(nm(c.code))}" ${state.approvedDecisions[cid] ? "disabled" : ""}><option value="">—</option>${[1,2,3,4,5].map(v => `<option value="${v}" ${fin === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
       <td class="c ${gap === undefined ? "" : gap < 0 ? "neg" : "pos"}">${gap === undefined ? "—" : (gap > 0 ? "+" + gap : gap)}</td></tr>`;
   }).join("")}</tbody>`;
   $("intSum").textContent = rated ? t("meets", meet, comps.length) : t("notRated");
@@ -1896,6 +1896,8 @@ function drawIntegration() {
   $("agrLine").textContent = (ag.pairs || agAll.pairs ? t("agrLine", ag.pairs ? Math.round(100 * ag.within / ag.pairs) : "—", ag.pairs, agAll.pairs ? Math.round(100 * agAll.within / agAll.pairs) : "—", agAll.pairs) : t("agrNone")) + (state.lang === "ar" ? " — مؤشر وصفي، وليس اختبار ثبات." : " — Descriptive only, not a reliability test.");
   $("intTable").querySelectorAll("[data-final]").forEach(s => s.onchange = () => { const k = cid + "|" + s.dataset.final; if (s.value) state.final[k] = Number(s.value); else delete state.final[k]; drawIntegration(); });
   $("approveResult").onclick = acFinalizeResult;
+  $("approveResult").disabled = !!state.approvedDecisions[cid];
+  if (state.approvedDecisions[cid]) $("approvalMsg").textContent = "هذه النتيجة معتمدة ومحفوظة. لا يمكن تعديلها من شاشة التقييم.";
 }
 
 // ============ ARABIC DETECTION, PERSISTENCE, COHORT, CSV ============
