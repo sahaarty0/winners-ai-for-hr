@@ -87,7 +87,7 @@ const observation='Observed specific actions by the candidate and a clear concre
 check('Assessor one submits evidence',()=>assert.equal(call('a1','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:observation}).ok,true));
 check('Assessor two submits evidence',()=>assert.equal(call('a2','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'role',competency_code:'CC01',rating:4,evidence:observation}).ok,true));
 check('Human-approved decision is saved',()=>assert.equal(call('admin','finalize',verdict).ok,true));
-check('Approved decision is returned with source-controlled scores',()=>{const r=call('admin','get',{id:'p1'});assert.equal(r.item.decisions.c1.decision,'Development');assert.equal(Object.keys(JSON.parse(r.item.data).ratings).length,2);});
+check('Approved decision is returned with source-controlled scores',()=>{const r=call('admin','get',{id:'p1'});assert.equal(r.item.decisions.c1.decision,'Development');assert.equal(Object.keys(JSON.parse(r.item.data).ratings).length,2);assert.equal(JSON.parse(r.item.data).final['c1|CC01'],3);});
 check('Duplicate final approval is rejected',()=>assert.equal(call('admin','finalize',verdict).error,'already_finalized'));
 check('Ratings are locked after final approval',()=>assert.equal(call('a1','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:4,evidence:observation}).error,'finalized_candidate_locked'));
 check('Approved projects cannot be overwritten',()=>assert.equal(call('admin','set',{id:'p1',name:'Attempt',data:JSON.stringify(snapshot),expectedVersion:1}).error,'finalized_project_locked'));
