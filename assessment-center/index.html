@@ -268,6 +268,8 @@ ar: {
 T.en.pending = "Awaiting evidence and approval"; T.ar.pending = "بانتظار استكمال الأدلة والاعتماد";
 T.en.beCode = "Google Client ID"; T.ar.beCode = "معرّف تسجيل الدخول من Google";
 T.en.beConn = "Continue with Google"; T.ar.beConn = "الدخول بحساب Google";
+T.en.calNote = "Descriptive score differences are not proof of assessor reliability; conduct a separate calibration study.";
+T.ar.calNote = "اختلاف متوسطات المقيمين مؤشر وصفي فقط، وليس دليلًا على ثبات التقييم. يلزم تدريب ومعايرة المقيمين.";
 
 const COMPS = [
   ["CC01","Client Focus","التركيز على العميل"],["CC02","Results Orientation","توجه النتائج"],["CC03","Accountability","المساءلة"],["CC04","Teamwork","العمل الجماعي"],["CC05","Innovation","الابتكار"],
@@ -1777,6 +1779,7 @@ function drawExercise() {
   if (isCbi) $("method").onchange = () => { state.method = $("method").value; drawCards(); };
   if ($("copyPack")) $("copyPack").onclick = async () => { try { await navigator.clipboard.writeText(packText(exId)); $("packMsg").textContent = t("copied"); } catch (_) { $("packMsg").textContent = t("copyFail"); } };
   $("aiBtn").onclick = runAI;
+  if (acRole) { $("aiBtn").disabled = true; $("aiMsg").textContent = state.lang === "ar" ? "اقتراحات الذكاء الاصطناعي متوقفة لحماية بيانات المرشحين." : "AI suggestions are disabled for protected candidate data."; }
   drawCards();
 }
 async function runAI() {
@@ -1890,7 +1893,7 @@ function drawIntegration() {
   }).join("")}</tbody>`;
   $("intSum").textContent = rated ? t("meets", meet, comps.length) : t("notRated");
   const ag = agreement([cid]), agAll = agreement(state.candidates.map(c => c.id));
-  $("agrLine").textContent = ag.pairs || agAll.pairs ? t("agrLine", ag.pairs ? Math.round(100 * ag.within / ag.pairs) : "—", ag.pairs, agAll.pairs ? Math.round(100 * agAll.within / agAll.pairs) : "—", agAll.pairs) : t("agrNone");
+  $("agrLine").textContent = (ag.pairs || agAll.pairs ? t("agrLine", ag.pairs ? Math.round(100 * ag.within / ag.pairs) : "—", ag.pairs, agAll.pairs ? Math.round(100 * agAll.within / agAll.pairs) : "—", agAll.pairs) : t("agrNone")) + (state.lang === "ar" ? " — مؤشر وصفي، وليس اختبار ثبات." : " — Descriptive only, not a reliability test.");
   $("intTable").querySelectorAll("[data-final]").forEach(s => s.onchange = () => { const k = cid + "|" + s.dataset.final; if (s.value) state.final[k] = Number(s.value); else delete state.final[k]; drawIntegration(); });
   $("approveResult").onclick = acFinalizeResult;
 }
