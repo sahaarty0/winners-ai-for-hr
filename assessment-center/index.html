@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Next-Gen: Assessment Center Tool</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root {
   --bg: #FFFFFF; --surface: #FFFFFF; --fg: #0B1F3A; --muted: #4A5670; --line: #D5DCE8;
@@ -263,6 +264,10 @@ ar: {
   switchLang: "English", sampleTitle: "قائد فريق المبيعات"
 }
 };
+
+T.en.pending = "Awaiting evidence and approval"; T.ar.pending = "بانتظار استكمال الأدلة والاعتماد";
+T.en.beCode = "Google Client ID"; T.ar.beCode = "معرّف تسجيل الدخول من Google";
+T.en.beConn = "Continue with Google"; T.ar.beConn = "الدخول بحساب Google";
 
 const COMPS = [
   ["CC01","Client Focus","التركيز على العميل"],["CC02","Results Orientation","توجه النتائج"],["CC03","Accountability","المساءلة"],["CC04","Teamwork","العمل الجماعي"],["CC05","Innovation","الابتكار"],
@@ -1199,7 +1204,7 @@ const state = {
   lang: "en", stage: 1, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
   candidates: [], assessors: [], sched: {}, cand: null, ex: null,
-  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1
+  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, projectId: null, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
 };
 const t = (k, ...a) => { const v = T[state.lang][k]; return typeof v === "function" ? v(...a) : v; };
 const L = (o) => (o && (state.lang === "ar" ? o.ar : o.en)) || "";
@@ -1222,6 +1227,19 @@ function predictProfile(title, deptId) {
     else if (dept.key.includes(c.code)) { level = Math.min(5, sen.band + 1); why = t("why_key", L(dept), sen.band); }
     else { level = sen.band; why = t("why_band", bl); }
     codes[c.code] = { level, why };
+  }
+  // The rules above are only a draft until there is an approved job analysis in Google Sheets.
+  state.jobProfileVerified = false;
+  if (state.catalogLoaded && acCatalog) {
+    const match = (acCatalog.jobs || []).find(j => String(j.department).toLowerCase() === String(deptId).toLowerCase()
+      && (String(j.en).toLowerCase() === text.toLowerCase() || String(j.ar).toLowerCase() === text.toLowerCase())
+      && ['active','approved'].includes(String(j.status).toLowerCase()) && j.job_analysis_ref);
+    const links = match ? (acCatalog.jobMappings || []).filter(m => m.job_id === match.id
+      && String(m.status).toLowerCase() === 'approved' && m.approved_by && m.job_analysis_ref) : [];
+    if (links.length) {
+      state.jobProfileVerified = true;
+      links.forEach(m => { if (codes[m.code] && m.level >= 1 && m.level <= 5) codes[m.code] = {level:m.level, why:state.lang === 'ar' ? 'مستوى وظيفي معتمد' : 'Approved job mapping'}; });
+    }
   }
   return { band: sen.band, label: t(sen.k), codes };
 }
@@ -1349,17 +1367,17 @@ function r1() {
     <div class="card"><h2>${esc(t("projTitle"))}</h2><p class="q-ind">${esc(t("projNote"))}</p>
       <div class="row"><div class="grow"><label for="projName">${esc(t("projName"))}</label><input type="text" id="projName" autocomplete="off"></div><div><button class="primary" id="saveProj">${esc(t("save"))}</button></div></div>
       <p class="q-ind" id="projMsg"></p>
-      <details class="guide"><summary><b>${esc(t("beT"))}</b></summary><div class="row"><div class="grow"><label for="beUrl">${esc(t("beUrl"))}</label><input type="text" id="beUrl" dir="ltr" autocomplete="off"></div><div class="grow"><label for="beCode">${esc(t("beCode"))}</label><input type="password" id="beCode" dir="ltr" autocomplete="off"></div><div><button class="ghost" id="beConn">${esc(t("beConn"))}</button></div></div><p class="q-ind" id="beMsg">${esc(acRole ? t("beOk", acRole) : t("beOff"))}</p></details>
+      <details class="guide"><summary><b>${esc(t("beT"))}</b></summary><div class="row"><div class="grow"><label for="beUrl">${esc(t("beUrl"))}</label><input type="text" id="beUrl" dir="ltr" autocomplete="off"></div><div class="grow"><label for="beCode">${esc(t("beCode"))}</label><input type="text" id="beCode" dir="ltr" autocomplete="off" placeholder="Google Web Client ID"></div><div><button class="ghost" id="beConn">${esc(t("beConn"))}</button></div></div><p class="q-ind" id="beMsg">${esc(acRole ? t("beOk", acRole) : t("beOff"))}</p><div id="beGoogle" style="margin-top:8px"></div></details>
       <div id="projList"></div></div>
     ${navHtml()}`;
   drawProfile();
   $("company").oninput = () => { state.company = $("company").value; };
   $("saveProj").onclick = saveProject; drawProjects();
-  { const c = acCfg(); $("beUrl").value = c.url || "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec"; $("beConn").onclick = async () => {
-    try { localStorage.setItem("ac_backend_url", $("beUrl").value.trim()); localStorage.setItem("ac_access_code", $("beCode").value.trim()); } catch (_) {}
-    try { const j = await acCall({ action: "ping" }); acRole = j.role; $("beMsg").textContent = t("beOk", j.role) + (j.role === "viewer" ? " · " + t("beViewer") : ""); $("saveProj").disabled = j.role === "viewer"; drawProjects(); }
-    catch (_) { acRole = ""; $("beMsg").textContent = t("beFail"); }
-  }; }
+  { const c = acCfg();
+    $("beUrl").value = c.url || "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec";
+    $("beCode").value = c.clientId || "";
+    $("beConn").onclick = acBeginLogin;
+  }
   $("dept").onchange = () => { state.dept = $("dept").value; applyPrediction(); drawProfile(); };
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value; applyPrediction(); drawProfile(); };
   $("resetPred").onclick = () => { state.required = Object.fromEntries(Object.entries(state.predicted.codes).map(([k, v]) => [k, v.level])); state.manual = new Set(); drawProfile(); };
@@ -1435,11 +1453,14 @@ function r3() {
 function drawPeople(exs) {
   const row = (kind, o) => `<div class="item"><input type="text" data-${kind}="${o.id}" value="${esc(o.name)}" aria-label="${esc(t("nameLbl"))}"><button class="ghost" data-del${kind}="${o.id}">${esc(t("remove"))}</button></div>`;
   $("candList").innerHTML = state.candidates.map(c => row("cname", c)).join("");
-  $("assList").innerHTML = state.assessors.map(a => row("aname", a)).join("");
+  $("assList").innerHTML = state.assessors.map(a => row("aname", a) +
+    '<input type="email" data-aemail="' + esc(a.id) + '" value="' + esc(a.email || '') +
+    '" placeholder="بريد المقيم في Google" aria-label="Assessor Google Email" style="margin:4px 0 10px">').join("");
   $("schedTable").innerHTML = `<thead><tr><th>${esc(t("candidates"))}</th>${exs.map(e => `<th>${esc(L(e))}</th>`).join("")}</tr></thead><tbody>
     ${state.candidates.map(c => `<tr><td>${esc(c.name)}</td>${exs.map(e => `<td><select data-sched="${c.id}|${e.id}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${a.id}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
   $("candList").querySelectorAll("[data-cname]").forEach(i => i.onchange = () => { state.candidates.find(c => c.id === i.dataset.cname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aname]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aname).name = i.value; drawPeople(exs); });
+  $("assList").querySelectorAll("[data-aemail]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aemail).email = i.value.trim().toLowerCase(); });
   $("candList").querySelectorAll("[data-delcname]").forEach(b => b.onclick = () => { if (state.candidates.length > 1) { state.candidates = state.candidates.filter(c => c.id !== b.dataset.delcname); ensurePeople(); drawPeople(exs); } });
   $("assList").querySelectorAll("[data-delaname]").forEach(b => b.onclick = () => { if (state.assessors.length > 1) { state.assessors = state.assessors.filter(a => a.id !== b.dataset.delaname); ensurePeople(); drawPeople(exs); } });
   $("schedTable").querySelectorAll("[data-sched]").forEach(s => s.onchange = () => { state.sched[s.dataset.sched] = s.value; });
@@ -1792,6 +1813,7 @@ function drawCards() {
 }
 function keepScrollDraw() { const y = window.scrollY; drawCards(); window.scrollTo({ top: y }); }
 function fillDemo() {
+  state.demoMode = true;
   const offsets = [0, -1, 1];
   state.candidates.forEach((c, ci) => EX.filter(e => state.selEx.has(e.id)).forEach((e, ei) => {
     const a1 = state.sched[c.id + "|" + e.id], idx = state.assessors.findIndex(x => x.id === a1), a2 = state.assessors[(idx + 1) % state.assessors.length]?.id;
@@ -1833,7 +1855,13 @@ function r5() {
   ensurePeople();
   $("stage").innerHTML = `<div class="card"><h2>${esc(t("s5"))}</h2><p class="q-ind">${esc(t("intro5"))}</p>
     <div class="row"><div class="grow"><label for="selCand">${esc(t("lCand"))}</label><select id="selCand">${state.candidates.map(c => `<option value="${c.id}" ${c.id === state.cand ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
-    <div class="table-wrap"><table id="intTable"></table></div><p class="q-ind" id="intSum"></p><p class="q-ind" id="agrLine"></p></div>
+    <div class="table-wrap"><table id="intTable"></table></div><p class="q-ind" id="intSum"></p><p class="q-ind" id="agrLine"></p>
+    <div class="note">الدرجات هنا مسودة للمراجعة. لا توجد نتيجة معتمدة إلا بعد اكتمال الأدلة وموافقة المسؤول.</div>
+    <div class="row"><div class="grow"><label>القرار النهائي بعد مراجعة الأدلة</label>
+      <select id="finalDecision"><option value="">اختر القرار</option><option value="Ready">جاهز للدور</option>
+      <option value="Development">يحتاج خطة تطوير</option><option value="Not Ready">غير جاهز حاليًا</option></select></div>
+      <div class="grow"><label>سبب القرار</label><textarea id="decisionReason" placeholder="اكتب سبب القرار بناءً على السلوك الذي لاحظته"></textarea></div>
+      <button class="primary" id="approveResult">اعتماد النتيجة</button></div><p id="approvalMsg" class="q-ind"></p></div>
     <div id="navHost">${navHtml()}</div>`;
   $("selCand").onchange = () => { state.cand = $("selCand").value; drawIntegration(); };
   drawIntegration();
@@ -1858,6 +1886,7 @@ function drawIntegration() {
   const ag = agreement([cid]), agAll = agreement(state.candidates.map(c => c.id));
   $("agrLine").textContent = ag.pairs || agAll.pairs ? t("agrLine", ag.pairs ? Math.round(100 * ag.within / ag.pairs) : "—", ag.pairs, agAll.pairs ? Math.round(100 * agAll.within / agAll.pairs) : "—", agAll.pairs) : t("agrNone");
   $("intTable").querySelectorAll("[data-final]").forEach(s => s.onchange = () => { const k = cid + "|" + s.dataset.final; if (s.value) state.final[k] = Number(s.value); else delete state.final[k]; drawIntegration(); });
+  $("approveResult").onclick = acFinalizeResult;
 }
 
 // ============ ARABIC DETECTION, PERSISTENCE, COHORT, CSV ============
@@ -1911,12 +1940,94 @@ async function downloadCsv() {
 
 
 // ---- optional Google Sheet backend (Apps Script web app); same interface as the db capability
-const acCfg = () => { try { return { url: localStorage.getItem("ac_backend_url") || "", code: localStorage.getItem("ac_access_code") || "" }; } catch (_) { return { url: "", code: "" }; } };
-let acRole = "";
+const acCfg = () => { try { return { url: localStorage.getItem("ac_backend_url") || "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
+let acRole = "", acIdToken = "", acCatalog = null;
 async function acCall(body) {
   const c = acCfg();
-  const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...body, code: c.code }) });
-  const j = await r.json(); if (!j.ok) throw new Error(j.error || "error"); return j;
+  if (!c.url || !acIdToken) throw new Error("login_required");
+  const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...body, id_token: acIdToken }) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || "request_failed"); return j;
+}
+async function acLoadCatalog() {
+  const data = await acCall({action:"catalog"});
+  acCatalog = data;
+  if (Array.isArray(data.competencies) && data.competencies.length) {
+    COMPS.splice(0, COMPS.length, ...data.competencies.map(c=>({code:c.code,en:c.en,ar:c.ar})));
+    Object.keys(COMP).forEach(k=>delete COMP[k]);
+    Object.keys(WIND).forEach(k=>delete WIND[k]);
+    Object.keys(WIND_AR).forEach(k=>delete WIND_AR[k]);
+    COMPS.forEach(c=>{ COMP[c.code]=c; WIND[c.code]={name:c.en,definition:(data.competencies.find(x=>x.code===c.code)||{}).definition||"",levels:{}}; WIND_AR[c.code]={}; });
+    (data.indicators||[]).forEach(ind=>{
+      if (!WIND[ind.code] || !Number.isInteger(ind.level) || ind.level < 1 || ind.level > 5) return;
+      (WIND[ind.code].levels[ind.level] ||= []).push(ind.en);
+      (WIND_AR[ind.code][ind.level] ||= []).push(ind.ar);
+    });
+    Object.keys(TRAIN).forEach(k=>delete TRAIN[k]);
+    (data.training||[]).forEach(x=>{ if (COMP[x.code]) (TRAIN[x.code] ||= []).push([x.en,x.ar]); });
+    state.catalogLoaded=true;
+    applyPrediction();
+  }
+}
+async function acBeginLogin() {
+  const url = $("beUrl").value.trim(), clientId = $("beCode").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(url) || !clientId.endsWith(".apps.googleusercontent.com")) {
+    $("beMsg").textContent = "تأكد من رابط Apps Script ومعرّف تسجيل الدخول من Google.";return;
+  }
+  try {localStorage.setItem("ac_backend_url",url);localStorage.setItem("ac_google_client_id",clientId);localStorage.removeItem("ac_access_code");}catch(_){}
+  if (!(window.google && google.accounts && google.accounts.id)) {
+    $("beMsg").textContent = "لم يتم تحميل نافذة تسجيل الدخول. افتح الصفحة من المتصفح وأعد المحاولة.";return;
+  }
+  google.accounts.id.initialize({client_id:clientId,callback:async function(response){
+    acIdToken=response.credential||"";
+    try {
+      const result=await acCall({action:"ping"});
+      acRole=result.role;
+      await acLoadCatalog();
+      $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
+      if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
+      if (acRole==="assessor") await acAssessorPortal(); else await drawProjects();
+    } catch(err) {acRole="";acIdToken="";$("beMsg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
+  }});
+  $("beGoogle").innerHTML="";
+  google.accounts.id.renderButton($("beGoogle"),{theme:"outline",size:"large",text:"signin_with",shape:"rectangular"});
+  $("beMsg").textContent="اضغط زر Google لتسجيل الدخول بحسابك المعتمد.";
+}
+async function acAssessorPortal() {
+  const found=await acCall({action:"assigned"}), arr=found.assignments||[];
+  $("stepper").classList.add("hidden");
+  $("stage").innerHTML='<div class="card"><h2>تسجيل الملاحظات والتقييم</h2><p>اختَر المهمة التي أُسندت إليك. سجّل ما لاحظته فعلًا، واترك الدرجة فارغة إذا لم تظهر أدلة كافية.</p>'+
+    (arr.length ? arr.map((a,i)=>'<div class="comp-card"><b>'+esc(a.project_name)+' / '+esc(a.candidate_id)+' / '+esc(a.exercise_id)+'</b><div class="row">'+
+      '<div class="grow"><label>الكفاءة</label><select id="acom'+i+'">'+a.competencies.map(c=>'<option value="'+esc(c)+'">'+esc(COMP[c]?.ar||c)+'</option>').join('')+'</select></div>'+
+      '<div class="grow"><label>الدرجة</label><select id="arate'+i+'"><option value="">لم تظهر أدلة كافية</option>'+[1,2,3,4,5].map(v=>'<option>'+v+'</option>').join('')+'</select></div></div>'+
+      '<label>السلوك الذي لاحظته</label><textarea id="aevidence'+i+'" placeholder="ماذا فعل المرشح؟ وماذا قال؟"></textarea>'+
+      '<button class="primary" data-submit-assessor="'+i+'">حفظ التقييم</button><p class="q-ind" id="aresult'+i+'"></p></div>').join(''):'<p>ليس لديك مهام تقييم محددة حاليًا.</p>')+'</div>';
+  arr.forEach((a,i)=>{document.querySelector('[data-submit-assessor="'+i+'"]').onclick=async()=>{
+    const target=$("aresult"+i);try {await acCall({action:"submitRating",project_id:a.project_id,candidate_id:a.candidate_id,
+      exercise_id:a.exercise_id,competency_code:$("acom"+i).value,rating:$("arate"+i).value||null,evidence:$("aevidence"+i).value});
+      target.textContent="تم حفظ ملاحظتك بنجاح."; $("aevidence"+i).value="";
+    }catch(e){target.textContent="لم يتم الحفظ. اكتب دليلًا سلوكيًا أو سبب عدم الملاحظة، وتأكد من تكليفك بهذه المهمة.";}}});
+}
+async function acFinalizeResult() {
+  const info=$("approvalMsg");
+  if (!acRole || !["admin","manager"].includes(acRole) || !state.projectId || state.demoMode) {
+    info.textContent="احفظ المشروع وسجّل الدخول بصلاحية المدير، ولا تستخدم بيانات العرض التجريبي.";return;
+  }
+  const ratings={};
+  [...state.selComps].forEach(code=>{const v=state.final[state.cand+"|"+code];if(Number.isInteger(v))ratings[code]=v;});
+  try {
+    const r=await acCall({action:"finalize",project_id:state.projectId,candidate_id:state.cand,
+      decision:$("finalDecision").value,reason:$("decisionReason").value,finalRatings:ratings});
+    state.approvedDecisions[state.cand]={decision:r.decision,approved_by:r.approved_by};
+    info.textContent="تم اعتماد النتيجة وحفظها مع سجل المراجعة.";drawIntegration();
+  }catch(e){
+    const messages={job_mapping_missing:"يلزم أولًا اعتماد وصف الوظيفة والكفاءات المرتبطة بها.",
+      evidence_incomplete:"ما زالت هناك ملاحظات أو تقييمات ناقصة من المقيمين.",
+      checklist_incomplete:"راجع قائمة الجودة والموافقات قبل الاعتماد.",
+      final_ratings_incomplete:"حدّد الدرجة النهائية لكل كفاءة من الجدول.",
+      human_decision_required:"اختَر القرار واكتب سببًا واضحًا له.",
+      exercise_coverage_incomplete:"مصفوفة التمارين لا تغطي كل الكفاءات بالعدد المطلوب."};
+    info.textContent=messages[e.message]||"لم يتم الاعتماد. تحقق من اكتمال التقييم والصلاحيات.";
+  }
 }
 function acShim() {
   return { collection: () => ({
@@ -1948,7 +2059,7 @@ async function drawProjects() {
     const snap = await db.collection("projects").get();
     const items = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) })).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 20);
     host.innerHTML = items.length ? `<ul class="plain">${items.map(p => `<li class="item"><span style="flex:1;min-width:0">${esc(p.name || p.id)} <span class="q-ind">${p.savedAt ? new Date(p.savedAt).toLocaleString(state.lang === "ar" ? "ar-EG" : "en-GB") : ""}</span></span><button class="ghost" data-loadp="${esc(p.id)}">${esc(t("load"))}</button><button class="ghost" data-delp="${esc(p.id)}">${esc(t("remove"))}</button></li>`).join("")}</ul>` : `<p class="q-ind">${esc(t("noProj"))}</p>`;
-    host.querySelectorAll("[data-loadp]").forEach(b => b.onclick = async () => { const d = await db.collection("projects").doc(b.dataset.loadp).get(); const data = d.data(); try { restoreState(data.data); $("projMsg").textContent = t("loaded"); render(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
+    host.querySelectorAll("[data-loadp]").forEach(b => b.onclick = async () => { const d = await db.collection("projects").doc(b.dataset.loadp).get(); const data = d.data(); try { restoreState(data.data); state.projectId = p.id; state.approvedDecisions = data.decisions || {}; state.demoMode = false; $("projMsg").textContent = t("loaded"); render(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
     host.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => { try { await db.collection("projects").doc(b.dataset.delp).delete(); drawProjects(); } catch (_) { $("projMsg").textContent = t("saveErr"); } });
   } catch (_) { host.innerHTML = `<p class="q-ind">${esc(t("saveErr"))}</p>`; }
 }
@@ -1956,7 +2067,7 @@ async function saveProject() {
   const db = await getDb(); if (!db) return;
   const name = ($("projName").value || "").trim() || `${state.company} · ${state.title}`;
   const id = (name.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "project") + "-" + Date.now().toString(36);
-  try { await db.collection("projects").doc(id).set({ name, company: state.company, savedAt: Date.now(), data: snapshotState() }); $("projMsg").textContent = t("saved"); drawProjects(); }
+  try { await db.collection("projects").doc(id).set({ name, company: state.company, savedAt: Date.now(), data: snapshotState() }); state.projectId = id; state.approvedDecisions = {}; $("projMsg").textContent = t("saved"); drawProjects(); }
   catch (_) { $("projMsg").textContent = t("saveErr"); }
 }
 
@@ -1966,7 +2077,8 @@ function reportFor(cid) {
   const rows = comps.map(c => ({ code: c.code, req: state.required[c.code], fin: finalOf(cid, c.code) })).filter(r => r.fin !== undefined).map(r => ({ ...r, gap: r.fin - r.req }));
   if (!rows.length) return null;
   const below = rows.filter(r => r.gap < 0), severe = rows.filter(r => r.gap <= -2), share = (rows.length - below.length) / rows.length;
-  const reco = severe.length || share < 0.6 ? "notReady" : below.length ? "dev" : "ready";
+  const approval = state.approvedDecisions && state.approvedDecisions[cid];
+  const reco = approval && !state.demoMode ? ({"Ready":"ready","Development":"dev","Not Ready":"notReady"}[approval.decision] || "pending") : "pending";
   return { rows, below, strengths: rows.filter(r => r.gap >= 0), reco };
 }
 function summaryText(cid) {
@@ -2058,7 +2170,7 @@ function feedbackLines(r) {
 // ============ WIRING ============
 function canLeave(n) {
   if (n >= 2 && !state.title.trim()) return t("needTitle");
-  if (n >= 3 && (!state.selComps.size || !state.selEx.size) && state.designInit) return t("v_none");
+  if (n >= 3 && state.designInit && validateDesign().length) return validateDesign()[0];
   if (n >= 4 && (!state.candidates.length || !state.assessors.length) && state.stage >= 3) return t("needPeople");
   return null;
 }
