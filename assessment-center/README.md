@@ -82,3 +82,10 @@ node assessment-center/tests/job-analysis-custom.test.cjs
 **النسخة المصدرية وGoogle Sheets مطورتان. أما نشر Apps Script v2.1.0 وضبط Google OAuth واختبار التشغيل الحي ومراجعة الخبراء فلم تُنجز من هذه الجلسة.**
 
 هذا تحديث على المشروع الحالي وليس إنشاء مشروع جديد.
+
+
+## Release 2.2 — Dynamic Assessment Exercise Design
+
+- Stage 2 creates bilingual job-specific exercise briefs, tasks, CBI prompts, behavioral evidence checklists and generic scoring anchors for all seven exercises. The deterministic rule-based generator uses the job title, manually reviewed responsibility/authority/sector summary, competency levels and chosen indicators. It supplements existing domain scenarios, not generative AI, and does not automatically validate exercises.
+- Review freezes the content for internal use; changes to the scope require another review. Manager review is not SME/psychometric validation. No full job document or candidate data is transmitted by the generator; the explicit role summary is stored in the project.
+- Backend v2.2 preserves bilingual packs in Exercise_Packs with revision, mapping, reviewer and status; returns reviewed packs to assigned assessors; rejects unreviewed dynamic packs for ratings/final decisions and changes after ratings. Legacy projects remain compatible. Deploy the new Code.gs and run setup() before live use. Browser/OAuth and expert validation remain necessary.

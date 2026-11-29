@@ -5,7 +5,7 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '2.1.0';
+var AC_VERSION = '2.2.0';
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
   'Projects':['project_id','name','company','saved_at','data_1','data_2','data_3','data_4','data_5','revision','status','updated_by','updated_at'],
@@ -22,6 +22,7 @@ var AC_HEADERS = {
   'System_Config':['key','value','status','owner','notes'],
   'Assessor_Calibration':['session_id','assessor_email','training_date','exercise','agreement_metric','result','reviewed_by','status'],
   'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
+  'Exercise_Packs':['project_id','revision','exercise_id','language','pack_json','mapping_json','status','reviewed_by','saved_at','generator_version'],
   'Job_Profile_Proposals':['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
 function sheet_(name) {
@@ -255,6 +256,43 @@ function recordJobProposals_(u,id,o){
       status:'DRAFT',created_by:u.email,created_at:now_()});
   });
 }
+
+function exerciseDesignError_(o){
+  var d=o.exerciseDesign;if(!d)return null; // Legacy projects remain readable and usable.
+  if(d.version!==1||typeof d.reviewed!=='boolean'||d.job!==String(o.title||'').trim()||d.dept!==o.dept||
+     typeof d.context!=='string'||d.context.length>800||!d.packs||!d.mapping)return 'invalid_exercise_design';
+  var exs=o.selEx||[],selected=o.selComps||[],known=['cbi','inbox','case','role','group','pres','fact'];
+  if(exs.length>7||new Set(exs).size!==exs.length||exs.some(function(e){return known.indexOf(e)<0;}))return 'invalid_exercise_id';
+  if(Object.keys(d.packs).some(function(e){return exs.indexOf(e)<0;}))return 'invalid_exercise_design';
+  for(var i=0;i<exs.length;i++){
+    var ex=exs[i],codes=selected.filter(function(c){return (o.matrix||{})[ex+'|'+c];}),m=d.mapping[ex],p=d.packs[ex];
+    if(!codes.length){if(d.reviewed)return 'invalid_exercise_design';continue;}
+    if(!Array.isArray(m)||m.length!==codes.length||!p)return 'invalid_exercise_design';
+    if(new Set(m.map(function(x){return x.code;})).size!==codes.length)return 'invalid_exercise_design';
+    for(var j=0;j<m.length;j++){
+      var x=m[j],keys=indicatorSelection_(o,ex,x.code).map(function(k){return k.key;}).sort();
+      if(codes.indexOf(x.code)<0||Number(x.level)!==Number((o.required||{})[x.code])||!Array.isArray(x.keys)||
+         JSON.stringify(x.keys.slice().sort())!==JSON.stringify(keys))return 'exercise_design_mapping_mismatch';
+    }
+    for(var lang of ['en','ar']){
+      var pack=p[lang];
+      if(!pack||typeof pack.time!=='string'||!Array.isArray(pack.sections)||pack.sections.length<4||
+        JSON.stringify(pack).length>36000||pack.sections.some(function(s){return !s||typeof s.h!=='string'||!Array.isArray(s.items)||!s.items.length||s.items.some(function(t){return typeof t!=='string'||!t.trim()||t.length>4000;});}))return 'invalid_exercise_pack';
+    }
+  }
+  return null;
+}
+function recordExercisePacks_(u,id,o,rev){
+  var d=o.exerciseDesign;if(!d)return;
+  var sh=sheet_('Exercise_Packs');
+  rows_('Exercise_Packs').filter(function(r){return r.project_id===id&&['DRAFT','REVIEWED'].indexOf(r.status)>=0;})
+    .forEach(function(r){sh.getRange(r._row,7).setValue('SUPERSEDED');});
+  Object.keys(d.packs).forEach(function(ex){['en','ar'].forEach(function(lang){
+    append_('Exercise_Packs',{project_id:id,revision:rev,exercise_id:ex,language:lang,pack_json:JSON.stringify(d.packs[ex][lang]),
+      mapping_json:JSON.stringify(d.mapping[ex]),status:d.reviewed?'REVIEWED':'DRAFT',reviewed_by:d.reviewed?u.email:'',saved_at:now_(),generator_version:'2.2'});
+  });});
+}
+
 function set_(u,b) {
   if (['admin','manager'].indexOf(u.role)<0) return fail_('read_only');
   var id=cleanId_(b.id), data=String(b.data||'');
@@ -270,10 +308,12 @@ function set_(u,b) {
   }
   var designProblem=indicatorLoadError_(obj);
   if(designProblem)return fail_(designProblem);
+  var exerciseProblem=exerciseDesignError_(obj);if(exerciseProblem)return fail_(exerciseProblem);
   var p=proj_(id);
   if(p&&!projectGranted_(u,id,true))return fail_('access_denied');
   if(p&&p.status==='archived')return fail_('archived_project');
   if(p&&rows_('Decisions').some(function(d){return d.project_id===id&&d.status==='approved';}))return fail_('finalized_project_locked');
+  if(p&&rows_('Ratings').some(function(r){return r.project_id===id;})){var prior=JSON.parse(snapshot_(p));if(JSON.stringify(prior.exerciseDesign||null)!==JSON.stringify(obj.exerciseDesign||null))return fail_('exercise_design_locked');}
   var expected=Number(b.expectedVersion||0),oldRev=p?Number(p.revision)||0:0;
   if(p&&oldRev!==expected)return fail_('conflict_reload_project');
   // Discard client-provided ratings and approvals. Only authenticated submissions count.
@@ -292,6 +332,7 @@ function set_(u,b) {
   }
   storeAssignments_(u,id,obj);
   recordJobProposals_(u,id,obj);
+  recordExercisePacks_(u,id,obj,rev);
   audit_('project_saved',id,u,'revision '+rev,oldHash,hash_(data));
   return {ok:true,id:id,revision:rev,savedAt:Date.now()};
 }
@@ -310,11 +351,11 @@ function assigned_(u) {
     var p=proj_(String(r.project_id));
     var active=comps.filter(function(c){return String(c.project_id)===String(r.project_id)&&String(c.exercise_id)===String(r.exercise_id);})
       .map(function(c){return String(c.competency_code);});
-    var indicatorSets={};
-    if(p){try{var snap=JSON.parse(snapshot_(p));active.forEach(function(code){indicatorSets[code]=indicatorSelection_(snap,String(r.exercise_id),code);});}catch(_){}}
+    var indicatorSets={},exercisePack=null;
+    if(p){try{var snap=JSON.parse(snapshot_(p));if(snap.exerciseDesign&&snap.exerciseDesign.reviewed)exercisePack=snap.exerciseDesign.packs[String(r.exercise_id)]||null;active.forEach(function(code){indicatorSets[code]=indicatorSelection_(snap,String(r.exercise_id),code);});}catch(_){}}
     return {project_id:String(r.project_id),project_name:p?p.name:'',
       candidate_id:String(r.candidate_id),exercise_id:String(r.exercise_id),assessor_id:String(r.assessor_id),
-      competencies:active,indicator_sets:indicatorSets};
+      competencies:active,indicator_sets:indicatorSets,exercise_pack:exercisePack};
   })};
 }
 function submitRating_(u,b) {
@@ -327,6 +368,7 @@ function submitRating_(u,b) {
   var mapped=rows_('Exercise_Competencies').some(function(c){return c.project_id===id&&c.exercise_id===ex&&c.competency_code===code&&c.approved==='yes';});
   if(!mapped)return fail_('competency_not_in_exercise');
   var projectObj;try{projectObj=JSON.parse(snapshot_(proj_(id)));}catch(_){return fail_('invalid_snapshot');}
+  if(projectObj.exerciseDesign&&!projectObj.exerciseDesign.reviewed)return fail_('exercise_review_required');
   var ind=indicatorSelection_(projectObj,ex,code);
   if(ind.length<3||ind.length>5)return fail_('indicator_plan_unapproved');
   var rating=b.rating===null||b.rating===''?null:Number(b.rating),evidence=String(b.evidence||'').trim();
@@ -359,6 +401,7 @@ function finalize_(u,b) {
   var o;try{o=JSON.parse(snapshot_(p));}catch(_){return fail_('invalid_snapshot');}
   if(!(o.candidates||[]).some(function(c){return c.id===cand;}))return fail_('candidate_not_found');
   if(rows_('Decisions').some(function(d){return d.project_id===id&&d.candidate_id===cand&&d.status==='approved';}))return fail_('already_finalized');
+  if(o.exerciseDesign&&!o.exerciseDesign.reviewed)return fail_('exercise_review_required');
   var job=jobApproval_(o);if(!job)return fail_('job_mapping_missing');
   var selected=o.selComps||[],exs=o.selEx||[];
   if(selected.length<1||exs.length<3)return fail_('assessment_design_incomplete');

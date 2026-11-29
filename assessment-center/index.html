@@ -376,6 +376,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 </div>
 
 <script src="./job-document.js"></script>
+<script src="./exercise-generator.js"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -1906,7 +1907,7 @@ function r2() {
     <div class="card"><h2>${esc(t("matrix"))}</h2><p class="q-ind">${esc(t("matrixNote"))}</p>
     <div id="valid"></div><div class="table-wrap"><table id="matTable"></table></div>
     <h3>${esc(t("indPlanTitle"))}</h3><p class="q-ind">${esc(t("indPlanNote"))}</p>
-    <div id="indicatorPlanner"></div>
+    <div id="indicatorPlanner"></div><div class="card" id="exerciseDesignHost"></div>
     <div class="nav"><span></span><button class="ghost" id="resug">${esc(t("resuggest"))}</button></div></div>
     <div id="navHost"></div>`;
   drawDesign(); drawCustomCompetencyList();
@@ -1949,6 +1950,7 @@ function drawDesign() {
   $("valid").innerHTML = v.length ? v.map(m=>`<div class="warnbox">${esc(m)}</div>`).join("") : `<div class="okbox">${esc(t("v_ok"))}</div>`;
   $("valid").innerHTML += designHints().map(m=>`<p class="q-ind">${esc(m)}</p>`).join("");
   drawIndicatorPlanner();
+  drawExerciseDesign();
   $("compChips").querySelectorAll("[data-comp]").forEach(cb=>cb.onchange=()=>{
     if(cb.checked&&state.selComps.size>=AC_RULES.projectMax){cb.checked=false;flash(state.lang==="ar"?"وصلت للحد التقني للكفاءات.":"Technical project limit reached.");return;}
     cb.checked?state.selComps.add(cb.dataset.comp):state.selComps.delete(cb.dataset.comp);
@@ -2043,7 +2045,7 @@ const DCTX = {
   top: { team:["management team","فريق الإدارة"], metric:["annual strategic plan targets","مستهدفات الخطة الاستراتيجية السنوية"], rpRole:["a board member","عضو مجلس إدارة"], rpIssue:["a strategic initiative running behind schedule","مبادرة استراتيجية متأخرة عن الجدول"], topic:["how to prioritize initiatives with limited resources","كيف نرتّب أولويات المبادرات بموارد محدودة"] },
   other: { team:["team","الفريق"], metric:["key performance targets","مستهدفات الأداء الرئيسية"], rpRole:["a colleague from another department","زميل من قسم آخر"], rpIssue:["a handover problem between the two teams","مشكلة في التسليم بين الفريقين"], topic:["how to improve cooperation between departments","كيف نحسّن التعاون بين الأقسام"] }
 };
-function packFor(exId) {
+function basePackFor(exId) {
   const c = DCTX[state.dept] || DCTX.other, ar = state.lang === "ar";
   const x = k => c[k][ar ? 1 : 0], b = (en, a) => (ar ? a : en), job = state.title.trim();
   const S = (h, items) => ({ h, items });
@@ -2158,12 +2160,65 @@ function packFor(exId) {
   ]};
   return null;
 }
-function packHtml(exId) {
+
+function exerciseInput(exId){
+  return {job:state.title.trim(),context:(state.exerciseContext||"").trim(),competencies:matrixCodes(exId).map(code=>({
+    code,en:COMP[code]?.en||code,ar:COMP[code]?.ar||code,level:Number(state.required[code])||3,
+    indicators:chosenIndicators(exId,code).map(i=>({key:i.key,en:i.txt,ar:i.ar||""}))
+  }))};
+}
+function exerciseSignature(){
+  return JSON.stringify({job:state.title.trim(),dept:state.dept,context:(state.exerciseContext||"").trim(),
+    exercises:EX.filter(e=>state.selEx.has(e.id)).map(e=>[e.id,exerciseInput(e.id)])});
+}
+function buildExerciseDesign(reviewed){
+  const signature=exerciseSignature(),packs={},mapping={},old=state.lang;
+  try{
+    for(const e of EX.filter(e=>state.selEx.has(e.id))){
+      const input=exerciseInput(e.id);if(!input.competencies.length)continue;
+      mapping[e.id]=input.competencies.map(c=>({code:c.code,level:c.level,keys:c.indicators.map(i=>i.key)}));
+      packs[e.id]={};
+      for(const lang of ["en","ar"]){state.lang=lang;packs[e.id][lang]=window.WinnersExerciseGenerator.build(e.id,input,lang,basePackFor(e.id));}
+    }
+  }finally{state.lang=old;}
+  return {version:1,signature,job:state.title.trim(),dept:state.dept,context:(state.exerciseContext||"").trim(),reviewed:!!reviewed,packs,mapping};
+}
+function exerciseLocked(){return Object.keys(state.ratings||{}).length>0||Object.keys(state.approvedDecisions||{}).length>0;}
+function currentExerciseDesign(){
+  if(state.exerciseDesign&&state.exerciseDesign.signature===exerciseSignature())return state.exerciseDesign;
+  if(exerciseLocked())return state.exerciseDesign||null;
+  if(state.legacyExerciseDesign&&!state.exerciseDesign)return null;
+  return buildExerciseDesign(false);
+}
+function packFor(exId){
+  const stored=currentExerciseDesign();
+  if(stored?.packs?.[exId]?.[state.lang])return stored.packs[exId][state.lang];
+  if(exerciseLocked()||state.legacyExerciseDesign)return basePackFor(exId);
+  return window.WinnersExerciseGenerator.build(exId,exerciseInput(exId),state.lang,basePackFor(exId));
+}
+function drawExerciseDesign(){
+  const host=$("exerciseDesignHost");if(!host)return;
+  const ar=state.lang==="ar",locked=exerciseLocked(),valid=!validateDesign().length&&state.title.trim();
+  const d=currentExerciseDesign(),reviewed=!!d?.reviewed&&d.signature===exerciseSignature();
+  host.innerHTML='<h2>'+ (ar?"تصميم التمارين حسب الوظيفة":"Job-specific exercise design")+'</h2><p class="q-ind">'+
+    (ar?"محرك قواعد يولد مسودة ثنائية اللغة؛ مراجعة المصمم ليست اعتمادًا سيكومتريًا. لا تدخل بيانات شخصية.":"Rule-based bilingual authoring; designer review is not psychometric validation. Do not enter personal data.")+
+    '</p><label for="exerciseContext">'+(ar?"مسؤوليات الوظيفة وصلاحياتها والقطاع (ملخص راجعته بنفسك)":"Role responsibilities, authority and sector (your reviewed summary)")+
+    '</label><textarea id="exerciseContext" maxlength="800" rows="3" '+(locked?"disabled":"")+'>'+esc(state.exerciseContext||"")+'</textarea>'+
+    '<p class="q-ind">'+(ar?"يُحفظ هذا الملخص المقصود مع المشروع؛ لا يُرسل الملف الوظيفي الكامل.":"This explicit summary is saved with the project; the full job document is not uploaded.")+'</p>'+
+    '<button class="primary" id="reviewExerciseDesign" '+(!valid||locked?"disabled":"")+'>'+
+    (ar?"راجعت واعتمدت محتوى التمارين للاستخدام الداخلي":"I reviewed the exercise content for internal use")+'</button><p class="q-ind" id="exerciseReviewStatus">'+
+    (locked?(ar?"تم قفل تغيير المحتوى بعد بدء التقييم.":"Content changes locked after ratings."):reviewed?(ar?"تمت مراجعة هذه النسخة؛ أي تغيير يستلزم مراجعة جديدة.":"This version was reviewed; changes require review again."):(ar?"المحتوى يحتاج مراجعة قبل بدء التقييم.":"Content requires review before assessment."))+'</p>'+
+    (valid?EX.filter(e=>state.selEx.has(e.id)).map(e=>packHtml(e.id,true)).join(""):"");
+  $("exerciseContext").onchange=()=>{state.exerciseContext=$("exerciseContext").value.trim().slice(0,800);state.exerciseDesign=null;state.legacyExerciseDesign=false;drawDesign();};
+  $("reviewExerciseDesign").onclick=()=>{if(!valid||exerciseLocked())return;state.legacyExerciseDesign=false;state.exerciseDesign=buildExerciseDesign(true);drawDesign();};
+}
+
+function packHtml(exId,preview=false) {
   const p = packFor(exId); if (!p) return "";
   return `<details open class="pack"><summary>${esc(t("pack"))} · ${esc(p.time)}</summary>
     <p class="q-ind">${esc(t("packNote"))}</p>
     ${p.sections.map(s => `<h3>${esc(s.h)}</h3><ul>${s.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("")}
-    <p><button class="ghost" id="copyPack">${esc(t("copyPack"))}</button> <span class="q-ind" id="packMsg"></span></p></details>`;
+    ${preview?"":`<p><button class="ghost" id="copyPack">${esc(t("copyPack"))}</button> <span class="q-ind" id="packMsg"></span></p>`}</details>`;
 }
 function packText(exId) {
   const p = packFor(exId); if (!p) return "";
@@ -2197,6 +2252,8 @@ const QB = {
 function questionBank(code) {
   const base = questionBankBase(code), q = QB[code];
   if (q) { base[0] = { en: q[0][0], ar: q[0][1] }; base[1] = { en: q[1][0], ar: q[1][1] }; }
+  const d=currentExerciseDesign();
+  if(d && d.packs?.cbi){const c=exerciseInput("cbi").competencies.find(x=>x.code===code);if(c){const en=window.WinnersExerciseGenerator.questionSet(c,state.title,"en",d.context),ar=window.WinnersExerciseGenerator.questionSet(c,state.title,"ar",d.context);return en.map((q,i)=>({en:q,ar:ar[i]}));}}
   return base;
 }
 
@@ -2325,7 +2382,7 @@ function drawExercise() {
   const nkey = nk(cand.id, exId, a), isCbi = exId === "cbi";
   $("exCard").innerHTML = `<h2>${esc(exName(exId))} · ${esc(cand.name)}</h2>
     ${isCbi ? `<div class="row"><div class="grow"><label for="method">${esc(t("method"))}</label><select id="method">${Object.keys(METHODS).map(k => `<option value="${k}" ${k === state.method ? "selected" : ""}>${esc(L(METHODS[k]))}</option>`).join("")}</select></div></div><p class="q-ind">${esc(t("methodNote"))}</p>` : ""}
-    ${isCbi ? "" : packHtml(exId)}
+    ${packHtml(exId)}
     <label for="notes" style="margin-top:10px">${esc(t("notes"))}</label>
     <textarea id="notes" placeholder="${esc(t("notesPh"))}">${esc(state.notes[nkey] || "")}</textarea>
     <p class="q-ind">${esc(t("detectNote"))} ${state.lang === "ar" ? esc(t("trDraft")) : ""}</p>
@@ -2553,11 +2610,18 @@ async function acBeginLogin() {
   google.accounts.id.renderButton($("beGoogle"),{theme:"outline",size:"large",text:"signin_with",shape:"rectangular"});
   $("beMsg").textContent="اضغط زر Google لتسجيل الدخول بحسابك المعتمد.";
 }
+
+function assessorPackHtml(a){
+ const p=a.exercise_pack?.[state.lang]||a.exercise_pack?.ar||a.exercise_pack?.en;
+ if(!p)return '<p class="q-ind">'+(state.lang==="ar"?"لا توجد نسخة تمرين محفوظة؛ اطلب الدليل من المدير.":"No saved exercise pack; request the guide from your manager.")+'</p>';
+ return '<details><summary>'+esc(state.lang==="ar"?"دليل التمرين المحفوظ — للمقيم فقط":"Saved exercise guide — assessor only")+'</summary><p>'+esc(p.time)+'</p>'+p.sections.map(s=>'<h3>'+esc(s.h)+'</h3><ul>'+s.items.map(i=>'<li>'+esc(i)+'</li>').join("")+'</ul>').join("")+'</details>';
+}
+
 async function acAssessorPortal() {
   const found=await acCall({action:"assigned"}), arr=found.assignments||[];
   $("stepper").classList.add("hidden");
   $("stage").innerHTML='<div class="card"><h2>تسجيل الملاحظات والتقييم</h2><p>اختَر المهمة التي أُسندت إليك. سجّل ما لاحظته فعلًا، واترك الدرجة فارغة إذا لم تظهر أدلة كافية.</p>'+
-    (arr.length ? arr.map((a,i)=>'<div class="comp-card"><b>'+esc(a.project_name)+' / '+esc(a.candidate_id)+' / '+esc(a.exercise_id)+'</b><div class="row">'+
+    (arr.length ? arr.map((a,i)=>'<div class="comp-card"><b>'+esc(a.project_name)+' / '+esc(a.candidate_id)+' / '+esc(a.exercise_id)+'</b>'+assessorPackHtml(a)+'<div class="row">'+
       '<div class="grow"><label>الكفاءة</label><select id="acom'+i+'">'+a.competencies.map(c=>'<option value="'+esc(c)+'">'+esc(COMP[c]?.ar||c)+'</option>').join('')+'</select></div>'+
       '<div class="grow"><label>الدرجة</label><select id="arate'+i+'"><option value="">لم تظهر أدلة كافية</option>'+[1,2,3,4,5].map(v=>'<option>'+v+'</option>').join('')+'</select></div></div>'+
       '<div class="okbox" id="aIndicators'+i+'"></div>'+ 
@@ -2615,11 +2679,11 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: 2, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: 2, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, jobCandidateProposal:null, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
   installCustomCompetencies();
   state.predicted = predictProfile(state.title, state.dept);
 }
@@ -2753,6 +2817,7 @@ function feedbackLines(r) {
 function canLeave(n) {
   if (n >= 2 && !state.title.trim()) return t("needTitle");
   if (n >= 3 && state.designInit && validateDesign().length) return validateDesign()[0];
+  if(n>=4&&!state.legacyExerciseDesign&&!exerciseLocked()&&(!state.exerciseDesign?.reviewed||state.exerciseDesign.signature!==exerciseSignature()))return state.lang==="ar"?"راجع محتوى التمارين في مرحلة التصميم أولًا.":"Review exercise content in Design before assessment.";
   if (n >= 4 && (!state.candidates.length || !state.assessors.length) && state.stage >= 3) return t("needPeople");
   return null;
 }

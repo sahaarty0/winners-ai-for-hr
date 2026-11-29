@@ -134,4 +134,18 @@ check('Duplicate final approval is rejected',()=>assert.equal(call('admin','fina
 check('Ratings are locked after final approval',()=>assert.equal(call('a1','submitRating',{project_id:'p1',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:4,evidence:observation}).error,'finalized_candidate_locked'));
 check('Approved projects cannot be overwritten',()=>assert.equal(call('admin','set',{id:'p1',name:'Attempt',data:JSON.stringify(snapshot),expectedVersion:1}).error,'finalized_project_locked'));
 check('Deleting a project archives rather than erases',()=>{assert.equal(call('admin','delete',{id:'p1'}).ok,true);assert.equal(db.Projects[1][10],'archived');});
+
+const dynEx=['cbi','role','case'];
+const dynBase={...snapshot,selEx:dynEx,matrix:Object.fromEntries(dynEx.map(e=>[e+'|CC01',true])),sched:{'c1|cbi':'a1','c1|role':'a2','c1|case':'a2'}};
+const tinyPack={time:'30 minutes',sections:[{h:'Role brief',items:['Role']},{h:'Candidate task',items:['Task']},{h:'Evidence',items:['Evidence']},{h:'Rubric',items:['Rubric']}]};
+const dynamic={version:1,job:dynBase.title,dept:dynBase.dept,context:'Role context',reviewed:false,packs:Object.fromEntries(dynEx.map(e=>[e,{en:tinyPack,ar:tinyPack}])),mapping:Object.fromEntries(dynEx.map(e=>[e,[{code:'CC01',level:3,keys:['3:0','3:1','3:2','3:3']}]]))};
+const ds={...dynBase,exerciseDesign:dynamic};
+check('Draft exercise packs are saved',()=>assert.equal(call('admin','set',{id:'dynamic',name:'Dynamic',data:JSON.stringify(ds)}).ok,true));
+check('Draft packs cannot accept ratings',()=>assert.equal(call('a1','submitRating',{project_id:'dynamic',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:observation}).error,'exercise_review_required'));
+check('Reviewed packs saved with six bilingual records',()=>{dynamic.reviewed=true;assert.equal(call('admin','set',{id:'dynamic',name:'Dynamic',data:JSON.stringify(ds),expectedVersion:1}).ok,true);assert.equal(db.Exercise_Packs.filter(r=>r[0]==='dynamic'&&r[6]==='REVIEWED').length,6);});
+check('Assessor receives reviewed saved pack',()=>assert.equal(call('a1','assigned').assignments.find(a=>a.project_id==='dynamic').exercise_pack.en.time,'30 minutes'));
+check('Dynamic design mismatch rejected',()=>{const bad=JSON.parse(JSON.stringify(ds));bad.exerciseDesign.mapping.cbi[0].level=5;assert.equal(call('admin','set',{id:'bad-dynamic',data:JSON.stringify(bad)}).error,'exercise_design_mapping_mismatch');});
+check('Reviewed exercise accepts evidence',()=>assert.equal(call('a1','submitRating',{project_id:'dynamic',candidate_id:'c1',exercise_id:'cbi',competency_code:'CC01',rating:3,evidence:observation}).ok,true));
+check('Exercise design locked after assessment',()=>{dynamic.context='Changed';assert.equal(call('admin','set',{id:'dynamic',name:'Dynamic',data:JSON.stringify(ds),expectedVersion:2}).error,'exercise_design_locked');});
+
 console.log('Assessment Center backend mock checks completed: '+total+' tests.');
