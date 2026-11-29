@@ -21,7 +21,8 @@ var AC_HEADERS = {
   'Validation_Results':['test_id','stage','test_name','expected_result','observed_result','status','tested_by','tested_at'],
   'System_Config':['key','value','status','owner','notes'],
   'Assessor_Calibration':['session_id','assessor_email','training_date','exercise','agreement_metric','result','reviewed_by','status'],
-  'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at']
+  'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
+  'Job_Profile_Proposals':['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
 function sheet_(name) {
   var ss=SpreadsheetApp.getActiveSpreadsheet(), sh=ss.getSheetByName(name);
@@ -111,6 +112,13 @@ function projectGranted_(u,id,write) {
   return allowed;
 }
 function indicatorOptions_(o,code){
+  var custom=(o.customCompetencies||[]).filter(function(x){return x.code===code;})[0];
+  if(custom){
+    var cl=Math.max(1,Math.min(5,Number((o.required||{})[code])||Number(custom.level)||3));
+    return (custom.indicators||[]).map(function(v,i){
+      return {key:cl+':'+i,id:code+'-L'+cl+'-'+(i+1),lv:cl,en:String(v||''),ar:String(v||'')};
+    });
+  }
   var r=Math.max(1,Math.min(5,Number((o.required||{})[code])||1));
   var levels=r===1?[1]:[r-1,r];
   var counters={};
@@ -119,6 +127,23 @@ function indicatorOptions_(o,code){
       var lv=Number(x.level),index=counters[lv]||0;counters[lv]=index+1;
       return {key:lv+':'+index,id:String(x.indicator_id||''),lv:lv,en:String(x.indicator_en||''),ar:String(x.indicator_ar||'')};
     });
+}
+function customCompetencyError_(o){
+  var entries=o.customCompetencies||[];
+  if(!Array.isArray(entries)||entries.length>30)return 'invalid_custom_competencies';
+  var ids={};
+  for(var i=0;i<entries.length;i++){
+    var c=entries[i];
+    if(!c||!/^XC[0-9]{3,5}$/.test(String(c.code||''))||ids[c.code])return 'invalid_custom_competencies';
+    ids[c.code]=true;
+    if(String(c.en||'').length>140||String(c.ar||'').length>140||!String(c.ar||c.en||'').trim())return 'invalid_custom_competencies';
+    if(!Number.isInteger(Number(c.level))||Number(c.level)<1||Number(c.level)>5)return 'invalid_custom_competencies';
+    if(!Array.isArray(c.indicators)||c.indicators.length<3||c.indicators.length>5||
+       c.indicators.some(function(x){return typeof x!=='string'||x.trim().length<12||x.length>320;}))return 'invalid_custom_indicators';
+  }
+  var keys=o.selComps||[];
+  if(keys.some(function(k){return String(k).indexOf('XC')===0&&!ids[k];}))return 'unknown_custom_competency';
+  return null;
 }
 function indicatorSelection_(o,ex,code) {
   var all=indicatorOptions_(o,code),r=Math.max(1,Math.min(5,Number((o.required||{})[code])||1));
@@ -129,7 +154,8 @@ function indicatorSelection_(o,ex,code) {
 }
 function indicatorLoadError_(o){
   var comps=o.selComps||[],exs=o.selEx||[];
-  if(comps.length>8||new Set(comps).size!==comps.length)return 'max_project_competencies';
+  if(comps.length>40||new Set(comps).size!==comps.length)return 'invalid_project_competencies';
+  var customProblem=customCompetencyError_(o);if(customProblem)return customProblem;
   var matrix=o.matrix||{},plans=o.indicatorPlan||{};
   for(var e=0;e<exs.length;e++){
     var ex=exs[e],active=comps.filter(function(c){return matrix[ex+'|'+c];}),total=0;
@@ -214,6 +240,21 @@ function storeAssignments_(u,id,o) {
       assessor_email:String(ass.email).trim().toLowerCase(),status:'active',assigned_by:u.email,assigned_at:now_()});
   });
 }
+function recordJobProposals_(u,id,o){
+  if(!o.jobProposal||!o.jobProposal.applied||!Array.isArray(o.jobProposal.mappings))return;
+  var tab=sheet_('Job_Profile_Proposals');
+  rows_('Job_Profile_Proposals').filter(function(r){return String(r.project_id)===id&&String(r.status)==='DRAFT';})
+    .forEach(function(r){tab.getRange(r._row,11).setValue('SUPERSEDED');});
+  var doc=o.jobProposal;
+  doc.mappings.slice(0,40).forEach(function(row){
+    if(!row||!cleanId_(row.code)||!(Number(row.level)>=1&&Number(row.level)<=5))return;
+    append_('Job_Profile_Proposals',{proposal_id:Utilities.getUuid(),project_id:id,job_title:String(o.title||''),
+      department:String(o.dept||''),source_name:String(doc.sourceName||'pasted text').slice(0,200),
+      source_kind:String(doc.kind||'JD'),competency_code:row.code,competency_name:String(row.name||'').slice(0,140),
+      suggested_level:Number(row.level),matched_terms:String((row.hits||[]).join(', ')).slice(0,320),
+      status:'DRAFT',created_by:u.email,created_at:now_()});
+  });
+}
 function set_(u,b) {
   if (['admin','manager'].indexOf(u.role)<0) return fail_('read_only');
   var id=cleanId_(b.id), data=String(b.data||'');
@@ -221,7 +262,12 @@ function set_(u,b) {
   var obj;try{obj=JSON.parse(data);}catch(_){return fail_('invalid_json');}
   if (!obj||typeof obj!=='object'||!Array.isArray(obj.candidates)||!Array.isArray(obj.assessors)
     ||!Array.isArray(obj.selComps)||!Array.isArray(obj.selEx)||!obj.matrix)return fail_('invalid_project_schema');
-  if (obj.candidates.length>120||obj.assessors.length>60||obj.selComps.length>8) return fail_('too_many_items');
+  if (obj.candidates.length>120||obj.assessors.length>60||obj.selComps.length>40) return fail_('too_many_items');
+  var customProblem=customCompetencyError_(obj);if(customProblem)return fail_(customProblem);
+  if(obj.jobProposal){
+    if(typeof obj.jobProposal!=='object'||(obj.jobProposal.mappings||[]).length>40||
+       String(obj.jobProposal.sourceName||'').length>200)return fail_('invalid_job_proposal');
+  }
   var designProblem=indicatorLoadError_(obj);
   if(designProblem)return fail_(designProblem);
   var p=proj_(id);
@@ -245,6 +291,7 @@ function set_(u,b) {
     append_('Project_Access',{project_id:id,user_email:u.email,project_role:'manager',status:'active',granted_by:u.email,granted_at:updated});
   }
   storeAssignments_(u,id,obj);
+  recordJobProposals_(u,id,obj);
   audit_('project_saved',id,u,'revision '+rev,oldHash,hash_(data));
   return {ok:true,id:id,revision:rev,savedAt:Date.now()};
 }
@@ -317,6 +364,10 @@ function finalize_(u,b) {
   if(selected.length<1||exs.length<3)return fail_('assessment_design_incomplete');
   var approved=job.mappings.map(function(m){return m.competency_code;});
   if(selected.some(function(c){return approved.indexOf(c)<0;}))return fail_('job_competency_unapproved');
+  if(selected.some(function(c){
+    var m=job.mappings.filter(function(x){return x.competency_code===c;})[0];
+    return !m||Number(m.required_level)!==Number((o.required||{})[c]);
+  }))return fail_('job_competency_level_unapproved');
   var checklist=['purpose','job','train','indep','consent','access','fair','data'];
   if(checklist.some(function(k){return !o.checks||o.checks[k]!==true;}))return fail_('checklist_incomplete');
   var matrix=o.matrix||{};
