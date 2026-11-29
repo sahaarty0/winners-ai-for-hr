@@ -161,6 +161,32 @@ check('Reject 21 candidates without modifying stored projects',()=>{
  const c=Array.from({length:21},(_,i)=>({id:'c'+i,name:'QA '+i}));
  assert.equal(call('admin','set',{id:'too-many',data:JSON.stringify({...snapshot,candidates:c})}).error,'candidate_limit_20');
 });
+
+check('Ten-job simulation through backend save, 120 ratings, finalization and consolidated report',()=>{
+ const q=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../qa/ten-job-report.json'),'utf8'));
+ ids.a3='a3-'.repeat(40);emails[ids.a3]='a3@example.test';db.Access.push(['','assessor','Assessor 3','active','','a3@example.test']);
+ for(const p of q.projects){
+  const c=p.candidates[0],codes=c.rows.map(x=>x.code),exs=c.methods.map(x=>x.id),required=Object.fromEntries(c.rows.map(x=>[x.code,x.required])),matrix={};
+  for(const x of c.rows){
+   if(!db.Competencies.some(r=>r[1]===x.code))db.Competencies.push(['QA-'+x.code,x.code,x.en,x.ar,'QA definition','test','1','active']);
+   for(let lv=1;lv<=5;lv++)if(!db.Indicators.some(r=>r[1]===x.code&&r[2]===lv))for(let k=0;k<5;k++)db.Indicators.push([x.code+'-L'+lv+'-'+(k+1),x.code,lv,'QA observable behavior '+lv+'-'+k,'QA behavior','','test','active','','review']);
+   for(const ex of Object.keys(x.methods))matrix[ex+'|'+x.code]=true;
+  }
+  const sched=Object.fromEntries(c.evidence.map(e=>[c.id+'|'+e.id,e.assessor]));
+  const o={...snapshot,title:p.job,dept:p.dept,company:'Synthetic QA',required,candidates:[{id:c.id,name:c.name}],assessors:['a1','a2','a3'].map(a=>({id:a,email:a+'@example.test'})),selComps:codes,selEx:exs,matrix,sched,ratings:{},notes:{},final:{}};
+  assert.equal(call('admin','set',{id:p.id,name:p.job,data:JSON.stringify(o)}).ok,true);
+  const jobId='TEST-'+p.id;db.Jobs.push([jobId,p.job,p.jobAr,p.dept,'','test','approved','','QA-only-analysis','','','1']);
+  for(const x of c.rows)db.Job_Competencies.push([jobId,x.code,x.required,1,'test','approved','QA reviewer','','1','QA-only-analysis']);
+  for(const e of c.evidence)for(const rating of e.ratings)assert.equal(call(e.assessor,'submitRating',{project_id:p.id,candidate_id:c.id,exercise_id:e.id,competency_code:rating.code,rating:rating.rating,evidence:rating.evidence}).ok,true);
+  const illustrative=c.decision.split('illustrative ')[1],finalRatings=Object.fromEntries(c.rows.map(x=>[x.code,x.actual]));
+  assert.equal(call('admin','finalize',{project_id:p.id,candidate_id:c.id,decision:illustrative,reason:'Synthetic QA review decision in an isolated mock only.',finalRatings}).ok,true);
+ }
+ let offset=0,found=0;do{const page=call('admin','portfolio',{offset,limit:10});for(const p of page.projects.filter(p=>p.id.indexOf('QA-J')===0)){
+  const want=q.projects.find(x=>x.id===p.id).candidates[0],actual=p.candidates[0];assert.equal(actual.status,'Approved');assert.equal(actual.complete,actual.expected);
+  for(const x of actual.rows){const y=want.rows.find(r=>r.code===x.code);assert.equal(x.actual,y.actual);assert.equal(x.gap,y.gap);}
+  found++;
+ }offset=page.nextOffset;}while(offset!==null);assert.equal(found,10);
+});
 check('Capacity 100 active projects with 20 candidates, paged report and job 101 rejected',()=>{
  db.Projects.slice(1).forEach(r=>r[10]='archived');
  const c=Array.from({length:20},(_,i)=>({id:'c'+i,name:'QA '+i}));

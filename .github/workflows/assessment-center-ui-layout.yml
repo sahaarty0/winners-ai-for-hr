@@ -5,6 +5,7 @@ on:
       - 'assessment-center/index.html'
       - 'assessment-center/job-document.js'
       - 'assessment-center/exercise-generator.js'
+      - 'assessment-center/qa/**'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
   pull_request:
@@ -12,6 +13,7 @@ on:
       - 'assessment-center/index.html'
       - 'assessment-center/job-document.js'
       - 'assessment-center/exercise-generator.js'
+      - 'assessment-center/qa/**'
       - 'assessment-center/tests/**'
       - '.github/workflows/assessment-center-ui-layout.yml'
 permissions:
@@ -30,3 +32,5 @@ jobs:
           node assessment-center/tests/job-analysis-custom.test.cjs
 
           node assessment-center/tests/exercise-generator.test.cjs
+
+          node assessment-center/qa/build-ten-job-report.cjs

@@ -1,0 +1,502 @@
+[
+  {
+    "dept": "hr",
+    "job": "Recruitment Specialist",
+    "jobAr": "أخصائي التوظيف",
+    "ex": [
+      "cbi",
+      "role",
+      "case"
+    ],
+    "jd": "Coordinate hiring across departments; analyze applicant data and recruitment metrics; conduct structured interviews and communication, negotiate employment offers, maintain confidentiality and use ATS digital tools. Recommend selections within approved policies.",
+    "scope": "Recommends hiring; no final approval. ATS and hiring manager coordination.",
+    "focus": [
+      "FC04",
+      "FC02",
+      "FC08",
+      "FC12",
+      "FC07",
+      "CC04"
+    ],
+    "required": [
+      3,
+      3,
+      2,
+      3,
+      3,
+      3
+    ],
+    "ratings": [
+      3,
+      3,
+      2,
+      3,
+      2,
+      3
+    ],
+    "cases": [
+      [
+        "Hiring quality interview",
+        "Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls."
+      ],
+      [
+        "Manager requests favored applicant",
+        "Asked for objective evidence and explained the same process to the manager; negotiated an offer within policy but did not document escalation."
+      ],
+      [
+        "Turnover and time-to-hire",
+        "Compared source conversion and retention, identified missing exit data and recommended structured screening with weekly reviews."
+      ]
+    ]
+  },
+  {
+    "dept": "fin",
+    "job": "Chief Accountant",
+    "jobAr": "رئيس الحسابات",
+    "ex": [
+      "cbi",
+      "inbox",
+      "case"
+    ],
+    "jd": "Oversee monthly financial close, verify accuracy of reconciliations, analyze reporting and budget variances, allocate resources, make decisions on adjustments within authority, ensure compliance and coach accountants.",
+    "scope": "Supervises close team; approves routine adjustments, escalates material items.",
+    "focus": [
+      "FC04",
+      "FC10",
+      "CC03",
+      "LC02",
+      "LC04",
+      "LC01"
+    ],
+    "required": [
+      3,
+      3,
+      3,
+      4,
+      3,
+      3
+    ],
+    "ratings": [
+      4,
+      4,
+      4,
+      3,
+      3,
+      3
+    ],
+    "cases": [
+      [
+        "Month-end error",
+        "Discovered an unreconciled account, traced entries, obtained signoff and reported material error to controller."
+      ],
+      [
+        "Closing backlog",
+        "Prioritized bank reconciliation and filing, delegated schedules and refused unsupported journal entry."
+      ],
+      [
+        "Variance analysis",
+        "Separated price and volume effects, challenged incomplete evidence and proposed controls and next-day checkpoint."
+      ]
+    ]
+  },
+  {
+    "dept": "sales",
+    "job": "Sales Manager",
+    "jobAr": "مدير المبيعات",
+    "ex": [
+      "cbi",
+      "role",
+      "pres"
+    ],
+    "jd": "Lead a team to achieve sales targets and revenue; manage budgets and customer experience; negotiate contracts, influence stakeholders, coach sales representatives and communicate forecast results.",
+    "scope": "Manages team and commercial limits; pricing exceptions escalated.",
+    "focus": [
+      "CC02",
+      "CC01",
+      "FC07",
+      "LC01",
+      "FC02",
+      "FC01"
+    ],
+    "required": [
+      4,
+      3,
+      4,
+      3,
+      3,
+      4
+    ],
+    "ratings": [
+      4,
+      3,
+      4,
+      3,
+      4,
+      3
+    ],
+    "cases": [
+      [
+        "Missed target",
+        "Tracked conversion, coached weak accounts and corrected forecast assumptions; missed retention target."
+      ],
+      [
+        "Renewal at risk",
+        "Explored customer complaints, offered service recovery without unauthorized discount and recorded commitments."
+      ],
+      [
+        "Quarterly sales plan",
+        "Presented segmented pipeline, forecast risk and coaching plan; omitted margin sensitivity."
+      ]
+    ]
+  },
+  {
+    "dept": "mkt",
+    "job": "Marketing Specialist",
+    "jobAr": "أخصائي التسويق",
+    "ex": [
+      "cbi",
+      "case",
+      "pres"
+    ],
+    "jd": "Develop digital campaign content and communication; analyze campaign data, market trends and customer experience; propose creative improvements, report performance and meet agreed targets.",
+    "scope": "Executes campaigns within approved spend; recommends experiments.",
+    "focus": [
+      "CC05",
+      "FC04",
+      "FC02",
+      "FC01",
+      "CC01",
+      "CC02"
+    ],
+    "required": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      3
+    ],
+    "ratings": [
+      3,
+      2,
+      3,
+      2,
+      3,
+      3
+    ],
+    "cases": [
+      [
+        "Campaign iteration",
+        "Tested creative variations and tracked click-through but did not link traffic to qualified leads."
+      ],
+      [
+        "Campaign performance",
+        "Compared acquisition cost and conversion, proposed a control group but lacked attribution checks."
+      ],
+      [
+        "Campaign recommendation",
+        "Presented a clear channel plan and message; did not quantify incremental return."
+      ]
+    ]
+  },
+  {
+    "dept": "ops",
+    "job": "Operations Manager",
+    "jobAr": "مدير العمليات",
+    "ex": [
+      "inbox",
+      "case",
+      "group"
+    ],
+    "jd": "Manage a team and allocate resources across shifts; oversee production planning, resolve bottlenecks, analyze process data, drive continuous improvement and ensure accountability and safety compliance.",
+    "scope": "Owns operational resources within budget; safety stops cannot be bypassed.",
+    "focus": [
+      "LC02",
+      "FC06",
+      "FC04",
+      "CC03",
+      "CC05",
+      "CC04"
+    ],
+    "required": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      3
+    ],
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      3
+    ],
+    "cases": [
+      [
+        "Shift disruption",
+        "Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover."
+      ],
+      [
+        "Recurring downtime",
+        "Separated symptoms and causes, proposed maintenance and training but omitted sensitivity analysis."
+      ],
+      [
+        "Capital allocation",
+        "Listened to fictional peers, compared throughput and safety proposals and reached consensus with milestones."
+      ]
+    ]
+  },
+  {
+    "dept": "it",
+    "job": "IT Specialist",
+    "jobAr": "أخصائي تقنية المعلومات",
+    "ex": [
+      "cbi",
+      "case",
+      "fact"
+    ],
+    "jd": "Apply technical expertise to maintain systems and technology; analyze incident data, resolve issues, verify accuracy of logs, protect confidential information and adapt to changing priorities.",
+    "scope": "Troubleshoots incidents; escalates security changes and has no unrestricted approval.",
+    "focus": [
+      "FC12",
+      "FC06",
+      "FC04",
+      "FC10",
+      "FC08",
+      "FC05"
+    ],
+    "required": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "ratings": [
+      3,
+      4,
+      3,
+      3,
+      4,
+      3
+    ],
+    "cases": [
+      [
+        "Incident resolution",
+        "Restored interrupted service after checking logs and obtaining approval; documented lessons learned."
+      ],
+      [
+        "Outage data",
+        "Triaged root causes, measured incident frequency and proposed rollback criteria; missed one dependency."
+      ],
+      [
+        "Hidden configuration issue",
+        "Asked about recent changes, ownership and access; identified configuration dependency without exposing credentials."
+      ]
+    ]
+  },
+  {
+    "dept": "proc",
+    "job": "Procurement Manager",
+    "jobAr": "مدير المشتريات",
+    "ex": [
+      "role",
+      "inbox",
+      "fact"
+    ],
+    "jd": "Manage supplier relationships and negotiate contracts; analyze supplier performance and cost data, make decisions within purchasing authority, ensure compliance and accuracy, coordinate stakeholders and budgets.",
+    "scope": "Approves within delegated limits; conflicts and material contracts escalated.",
+    "focus": [
+      "FC07",
+      "FC03",
+      "FC04",
+      "LC04",
+      "CC03",
+      "FC10"
+    ],
+    "required": [
+      4,
+      3,
+      3,
+      4,
+      3,
+      3
+    ],
+    "ratings": [
+      4,
+      3,
+      3,
+      3,
+      2,
+      4
+    ],
+    "cases": [
+      [
+        "Supplier price increase",
+        "Requested cost justification and negotiated alternatives; omitted conflict-of-interest confirmation."
+      ],
+      [
+        "Competing purchase requests",
+        "Prioritized critical supply, checked quote discrepancies and deferred unsupported approval."
+      ],
+      [
+        "Supplier delays",
+        "Asked about stock, milestones and defects; separated transport delays from supplier capacity."
+      ]
+    ]
+  },
+  {
+    "dept": "cs",
+    "job": "Customer Service Supervisor",
+    "jobAr": "مشرف خدمة العملاء",
+    "ex": [
+      "cbi",
+      "role",
+      "group"
+    ],
+    "jd": "Supervise a team handling customer complaints; coach employees, resolve issues, communicate with customers, maintain confidentiality, and achieve service targets through collaboration.",
+    "scope": "Handles escalations within compensation limits; leads service shift.",
+    "focus": [
+      "CC01",
+      "LC01",
+      "FC06",
+      "FC02",
+      "FC08",
+      "CC04"
+    ],
+    "required": [
+      4,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "ratings": [
+      4,
+      3,
+      3,
+      4,
+      3,
+      3
+    ],
+    "cases": [
+      [
+        "Escalation interview",
+        "Reviewed complaints and coached agent using evidence; gave no follow-up measure."
+      ],
+      [
+        "Repeated complaint",
+        "Acknowledged concern, clarified facts and agreed a timed resolution within authority."
+      ],
+      [
+        "Queue reduction",
+        "Balanced service and staff needs, invited quieter fictional peers and proposed a trial with SLA monitoring."
+      ]
+    ]
+  },
+  {
+    "dept": "log",
+    "job": "Logistics Coordinator",
+    "jobAr": "منسق اللوجستيات",
+    "ex": [
+      "inbox",
+      "case",
+      "fact"
+    ],
+    "jd": "Coordinate shipment scheduling and planning; prepare standard dispatch documentation, verify accuracy, analyze delivery data, resolve delivery issues and communicate with warehouses and carriers under established procedures.",
+    "scope": "Coordinates dispatch and recommends route changes; escalates material exceptions.",
+    "focus": [
+      "LC02",
+      "FC10",
+      "FC04",
+      "FC06",
+      "FC02",
+      "CC03"
+    ],
+    "required": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      3
+    ],
+    "ratings": [
+      2,
+      3,
+      2,
+      1,
+      3,
+      2
+    ],
+    "cases": [
+      [
+        "Late shipments",
+        "Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot."
+      ],
+      [
+        "Delay data",
+        "Compared promised and actual times and suggested route change but did not test seasonal causes."
+      ],
+      [
+        "Missing documents",
+        "Asked for dispatch time and manifest, verified a mismatch but did not investigate approval ownership."
+      ]
+    ]
+  },
+  {
+    "dept": "top",
+    "job": "General Manager",
+    "jobAr": "المدير العام",
+    "ex": [
+      "case",
+      "pres",
+      "group"
+    ],
+    "jd": "Own enterprise strategy and corporate strategy across business units; lead change management, allocate resources, oversee business performance, analyze strategic risks and make decisions with governance and board accountability.",
+    "scope": "Enterprise-level tradeoffs; board reserved matters escalated.",
+    "focus": [
+      "LC03",
+      "LC04",
+      "FC01",
+      "LC02",
+      "CC02",
+      "FC04"
+    ],
+    "required": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      4
+    ],
+    "ratings": [
+      4,
+      4,
+      5,
+      4,
+      4,
+      4
+    ],
+    "cases": [
+      [
+        "Margin decline",
+        "Distinguished structural and temporary cost drivers, compared alternatives and quantified risk assumptions."
+      ],
+      [
+        "Board investment",
+        "Presented financing tradeoffs and milestones, explicitly reserving board approval."
+      ],
+      [
+        "Portfolio allocation",
+        "Facilitated fictional executive perspectives, resolved tradeoffs and agreed decision rights and review triggers."
+      ]
+    ]
+  }
+]

@@ -1,0 +1,2529 @@
+{
+  "simulation": true,
+  "version": "2.5",
+  "totalJobs": 10,
+  "offset": 0,
+  "nextOffset": null,
+  "projects": [
+    {
+      "id": "QA-J01",
+      "job": "Recruitment Specialist",
+      "jobAr": "أخصائي التوظيف",
+      "dept": "hr",
+      "company": "Synthetic QA",
+      "jd": "Coordinate hiring across departments; analyze applicant data and recruitment metrics; conduct structured interviews and communication, negotiate employment offers, maintain confidentiality and use ATS digital tools. Recommend selections within approved policies.",
+      "scope": "Recommends hiring; no final approval. ATS and hiring manager coordination.",
+      "reviewedLevels": [
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC02",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC08",
+          "level": 2,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC12",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC07",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "CC04",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C01",
+          "name": "QA-C01",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Development",
+          "rated": 6,
+          "total": 6,
+          "met": 5,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC04",
+              "en": "Teamwork",
+              "ar": "العمل الجماعي",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "role": 3
+              }
+            },
+            {
+              "code": "FC02",
+              "en": "Presenting & Communicating",
+              "ar": "العرض والتواصل",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "case": 3,
+                "role": 3
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "case": 2
+              }
+            },
+            {
+              "code": "FC07",
+              "en": "Influencing Others",
+              "ar": "التأثير في الآخرين",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "cbi": 2,
+                "role": 2
+              }
+            },
+            {
+              "code": "FC08",
+              "en": "Building Trust",
+              "ar": "بناء الثقة",
+              "required": 2,
+              "actual": 2,
+              "gap": 0,
+              "methods": {
+                "cbi": 2,
+                "role": 2
+              }
+            },
+            {
+              "code": "FC12",
+              "en": "Applying Expertise & Technology",
+              "ar": "تطبيق الخبرة والتقنية",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "case": 2
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "cbi",
+              "average": 2.6,
+              "rated": 5,
+              "expected": 5
+            },
+            {
+              "id": "role",
+              "average": 2.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "case",
+              "average": 2.3333333333333335,
+              "rated": 3,
+              "expected": 3
+            }
+          ],
+          "evidence": [
+            {
+              "id": "cbi",
+              "assessor": "a1",
+              "scenario": "Hiring quality interview",
+              "response": "Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls.",
+              "ratings": [
+                {
+                  "code": "CC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC04. Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls."
+                },
+                {
+                  "code": "FC07",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC07. Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls."
+                },
+                {
+                  "code": "FC08",
+                  "rating": 2,
+                  "indicatorReference": "2:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC08. Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls."
+                },
+                {
+                  "code": "FC12",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC12. Validated screening criteria against role needs and reported shortlist conversion; failed to explain secure access controls."
+                }
+              ]
+            },
+            {
+              "id": "role",
+              "assessor": "a2",
+              "scenario": "Manager requests favored applicant",
+              "response": "Asked for objective evidence and explained the same process to the manager; negotiated an offer within policy but did not document escalation.",
+              "ratings": [
+                {
+                  "code": "CC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC04. Asked for objective evidence and explained the same process to the manager; negotiated an offer within policy but did not document escalation."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Asked for objective evidence and explained the same process to the manager; negotiated an offer within policy but did not document escalation."
+                },
+                {
+                  "code": "FC07",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC07. Asked for objective evidence and explained the same process to the manager; negotiated an offer within policy but did not document escalation."
+                },
+                {
+                  "code": "FC08",
+                  "rating": 2,
+                  "indicatorReference": "2:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC08. Asked for objective evidence and explained the same process to the manager; negotiated an offer within policy but did not document escalation."
+                }
+              ]
+            },
+            {
+              "id": "case",
+              "assessor": "a3",
+              "scenario": "Turnover and time-to-hire",
+              "response": "Compared source conversion and retention, identified missing exit data and recommended structured screening with weekly reviews.",
+              "ratings": [
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Compared source conversion and retention, identified missing exit data and recommended structured screening with weekly reviews."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Compared source conversion and retention, identified missing exit data and recommended structured screening with weekly reviews."
+                },
+                {
+                  "code": "FC12",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC12. Compared source conversion and retention, identified missing exit data and recommended structured screening with weekly reviews."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J02",
+      "job": "Chief Accountant",
+      "jobAr": "رئيس الحسابات",
+      "dept": "fin",
+      "company": "Synthetic QA",
+      "jd": "Oversee monthly financial close, verify accuracy of reconciliations, analyze reporting and budget variances, allocate resources, make decisions on adjustments within authority, ensure compliance and coach accountants.",
+      "scope": "Supervises close team; approves routine adjustments, escalates material items.",
+      "reviewedLevels": [
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC10",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC03",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC02",
+          "level": 4,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC01",
+          "level": 3,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C02",
+          "name": "QA-C02",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Development",
+          "rated": 6,
+          "total": 6,
+          "met": 5,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC03",
+              "en": "Accountability",
+              "ar": "المساءلة",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "cbi": 4,
+                "inbox": 4
+              }
+            },
+            {
+              "code": "LC01",
+              "en": "Developing Others",
+              "ar": "تطوير الآخرين",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "inbox": 3
+              }
+            },
+            {
+              "code": "LC02",
+              "en": "Planning & Organizing",
+              "ar": "التخطيط والتنظيم",
+              "required": 4,
+              "actual": 3,
+              "gap": -1,
+              "methods": {
+                "inbox": 3,
+                "case": 2
+              }
+            },
+            {
+              "code": "LC04",
+              "en": "Decision Making",
+              "ar": "اتخاذ القرار",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "inbox": 3,
+                "case": 3
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "cbi": 4,
+                "case": 3
+              }
+            },
+            {
+              "code": "FC10",
+              "en": "Details Orientation",
+              "ar": "الاهتمام بالتفاصيل",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "cbi": 4,
+                "case": 4
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "cbi",
+              "average": 3.75,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "inbox",
+              "average": 3.25,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "case",
+              "average": 3,
+              "rated": 4,
+              "expected": 4
+            }
+          ],
+          "evidence": [
+            {
+              "id": "cbi",
+              "assessor": "a1",
+              "scenario": "Month-end error",
+              "response": "Discovered an unreconciled account, traced entries, obtained signoff and reported material error to controller.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Discovered an unreconciled account, traced entries, obtained signoff and reported material error to controller."
+                },
+                {
+                  "code": "LC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC01. Discovered an unreconciled account, traced entries, obtained signoff and reported material error to controller."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Discovered an unreconciled account, traced entries, obtained signoff and reported material error to controller."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Discovered an unreconciled account, traced entries, obtained signoff and reported material error to controller."
+                }
+              ]
+            },
+            {
+              "id": "inbox",
+              "assessor": "a2",
+              "scenario": "Closing backlog",
+              "response": "Prioritized bank reconciliation and filing, delegated schedules and refused unsupported journal entry.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Prioritized bank reconciliation and filing, delegated schedules and refused unsupported journal entry."
+                },
+                {
+                  "code": "LC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC01. Prioritized bank reconciliation and filing, delegated schedules and refused unsupported journal entry."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 3,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Prioritized bank reconciliation and filing, delegated schedules and refused unsupported journal entry."
+                },
+                {
+                  "code": "LC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC04. Prioritized bank reconciliation and filing, delegated schedules and refused unsupported journal entry."
+                }
+              ]
+            },
+            {
+              "id": "case",
+              "assessor": "a3",
+              "scenario": "Variance analysis",
+              "response": "Separated price and volume effects, challenged incomplete evidence and proposed controls and next-day checkpoint.",
+              "ratings": [
+                {
+                  "code": "LC02",
+                  "rating": 2,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Separated price and volume effects, challenged incomplete evidence and proposed controls and next-day checkpoint."
+                },
+                {
+                  "code": "LC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC04. Separated price and volume effects, challenged incomplete evidence and proposed controls and next-day checkpoint."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Separated price and volume effects, challenged incomplete evidence and proposed controls and next-day checkpoint."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Separated price and volume effects, challenged incomplete evidence and proposed controls and next-day checkpoint."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J03",
+      "job": "Sales Manager",
+      "jobAr": "مدير المبيعات",
+      "dept": "sales",
+      "company": "Synthetic QA",
+      "jd": "Lead a team to achieve sales targets and revenue; manage budgets and customer experience; negotiate contracts, influence stakeholders, coach sales representatives and communicate forecast results.",
+      "scope": "Manages team and commercial limits; pricing exceptions escalated.",
+      "reviewedLevels": [
+        {
+          "code": "CC02",
+          "level": 4,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC01",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC07",
+          "level": 4,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC01",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC02",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "FC01",
+          "level": 4,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C03",
+          "name": "QA-C03",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Development",
+          "rated": 6,
+          "total": 6,
+          "met": 5,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC01",
+              "en": "Client Focus",
+              "ar": "التركيز على العميل",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "role": 3
+              }
+            },
+            {
+              "code": "CC02",
+              "en": "Results Orientation",
+              "ar": "توجه النتائج",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "cbi": 4,
+                "role": 4
+              }
+            },
+            {
+              "code": "LC01",
+              "en": "Developing Others",
+              "ar": "تطوير الآخرين",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "role": 3,
+                "pres": 2
+              }
+            },
+            {
+              "code": "FC01",
+              "en": "Business Acumen",
+              "ar": "فهم الأعمال",
+              "required": 4,
+              "actual": 3,
+              "gap": -1,
+              "methods": {
+                "cbi": 3,
+                "pres": 3
+              }
+            },
+            {
+              "code": "FC02",
+              "en": "Presenting & Communicating",
+              "ar": "العرض والتواصل",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "role": 4,
+                "pres": 4
+              }
+            },
+            {
+              "code": "FC07",
+              "en": "Influencing Others",
+              "ar": "التأثير في الآخرين",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "cbi": 4,
+                "pres": 4
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "cbi",
+              "average": 3.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "role",
+              "average": 3.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "pres",
+              "average": 3.25,
+              "rated": 4,
+              "expected": 4
+            }
+          ],
+          "evidence": [
+            {
+              "id": "cbi",
+              "assessor": "a1",
+              "scenario": "Missed target",
+              "response": "Tracked conversion, coached weak accounts and corrected forecast assumptions; missed retention target.",
+              "ratings": [
+                {
+                  "code": "CC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC01. Tracked conversion, coached weak accounts and corrected forecast assumptions; missed retention target."
+                },
+                {
+                  "code": "CC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC02. Tracked conversion, coached weak accounts and corrected forecast assumptions; missed retention target."
+                },
+                {
+                  "code": "FC01",
+                  "rating": 3,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC01. Tracked conversion, coached weak accounts and corrected forecast assumptions; missed retention target."
+                },
+                {
+                  "code": "FC07",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC07. Tracked conversion, coached weak accounts and corrected forecast assumptions; missed retention target."
+                }
+              ]
+            },
+            {
+              "id": "role",
+              "assessor": "a2",
+              "scenario": "Renewal at risk",
+              "response": "Explored customer complaints, offered service recovery without unauthorized discount and recorded commitments.",
+              "ratings": [
+                {
+                  "code": "CC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC01. Explored customer complaints, offered service recovery without unauthorized discount and recorded commitments."
+                },
+                {
+                  "code": "CC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC02. Explored customer complaints, offered service recovery without unauthorized discount and recorded commitments."
+                },
+                {
+                  "code": "LC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC01. Explored customer complaints, offered service recovery without unauthorized discount and recorded commitments."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Explored customer complaints, offered service recovery without unauthorized discount and recorded commitments."
+                }
+              ]
+            },
+            {
+              "id": "pres",
+              "assessor": "a3",
+              "scenario": "Quarterly sales plan",
+              "response": "Presented segmented pipeline, forecast risk and coaching plan; omitted margin sensitivity.",
+              "ratings": [
+                {
+                  "code": "LC01",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC01. Presented segmented pipeline, forecast risk and coaching plan; omitted margin sensitivity."
+                },
+                {
+                  "code": "FC01",
+                  "rating": 3,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC01. Presented segmented pipeline, forecast risk and coaching plan; omitted margin sensitivity."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Presented segmented pipeline, forecast risk and coaching plan; omitted margin sensitivity."
+                },
+                {
+                  "code": "FC07",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC07. Presented segmented pipeline, forecast risk and coaching plan; omitted margin sensitivity."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J04",
+      "job": "Marketing Specialist",
+      "jobAr": "أخصائي التسويق",
+      "dept": "mkt",
+      "company": "Synthetic QA",
+      "jd": "Develop digital campaign content and communication; analyze campaign data, market trends and customer experience; propose creative improvements, report performance and meet agreed targets.",
+      "scope": "Executes campaigns within approved spend; recommends experiments.",
+      "reviewedLevels": [
+        {
+          "code": "CC05",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC02",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC01",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC01",
+          "level": 2,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC02",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C04",
+          "name": "QA-C04",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Development",
+          "rated": 6,
+          "total": 6,
+          "met": 4,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC01",
+              "en": "Client Focus",
+              "ar": "التركيز على العميل",
+              "required": 2,
+              "actual": 3,
+              "gap": 1,
+              "methods": {
+                "cbi": 3,
+                "case": 3
+              }
+            },
+            {
+              "code": "CC02",
+              "en": "Results Orientation",
+              "ar": "توجه النتائج",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "case": 3
+              }
+            },
+            {
+              "code": "CC05",
+              "en": "Innovation",
+              "ar": "الابتكار",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "case": 3,
+                "pres": 2
+              }
+            },
+            {
+              "code": "FC01",
+              "en": "Business Acumen",
+              "ar": "فهم الأعمال",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "case": 2,
+                "pres": 1
+              }
+            },
+            {
+              "code": "FC02",
+              "en": "Presenting & Communicating",
+              "ar": "العرض والتواصل",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "pres": 3
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "cbi": 2,
+                "pres": 2
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "cbi",
+              "average": 2.75,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "case",
+              "average": 2.75,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "pres",
+              "average": 2,
+              "rated": 4,
+              "expected": 4
+            }
+          ],
+          "evidence": [
+            {
+              "id": "cbi",
+              "assessor": "a1",
+              "scenario": "Campaign iteration",
+              "response": "Tested creative variations and tracked click-through but did not link traffic to qualified leads.",
+              "ratings": [
+                {
+                  "code": "CC01",
+                  "rating": 3,
+                  "indicatorReference": "2:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC01. Tested creative variations and tracked click-through but did not link traffic to qualified leads."
+                },
+                {
+                  "code": "CC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC02. Tested creative variations and tracked click-through but did not link traffic to qualified leads."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Tested creative variations and tracked click-through but did not link traffic to qualified leads."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Tested creative variations and tracked click-through but did not link traffic to qualified leads."
+                }
+              ]
+            },
+            {
+              "id": "case",
+              "assessor": "a2",
+              "scenario": "Campaign performance",
+              "response": "Compared acquisition cost and conversion, proposed a control group but lacked attribution checks.",
+              "ratings": [
+                {
+                  "code": "CC01",
+                  "rating": 3,
+                  "indicatorReference": "2:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC01. Compared acquisition cost and conversion, proposed a control group but lacked attribution checks."
+                },
+                {
+                  "code": "CC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC02. Compared acquisition cost and conversion, proposed a control group but lacked attribution checks."
+                },
+                {
+                  "code": "CC05",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC05. Compared acquisition cost and conversion, proposed a control group but lacked attribution checks."
+                },
+                {
+                  "code": "FC01",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC01. Compared acquisition cost and conversion, proposed a control group but lacked attribution checks."
+                }
+              ]
+            },
+            {
+              "id": "pres",
+              "assessor": "a3",
+              "scenario": "Campaign recommendation",
+              "response": "Presented a clear channel plan and message; did not quantify incremental return.",
+              "ratings": [
+                {
+                  "code": "CC05",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC05. Presented a clear channel plan and message; did not quantify incremental return."
+                },
+                {
+                  "code": "FC01",
+                  "rating": 1,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC01. Presented a clear channel plan and message; did not quantify incremental return."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Presented a clear channel plan and message; did not quantify incremental return."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Presented a clear channel plan and message; did not quantify incremental return."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J05",
+      "job": "Operations Manager",
+      "jobAr": "مدير العمليات",
+      "dept": "ops",
+      "company": "Synthetic QA",
+      "jd": "Manage a team and allocate resources across shifts; oversee production planning, resolve bottlenecks, analyze process data, drive continuous improvement and ensure accountability and safety compliance.",
+      "scope": "Owns operational resources within budget; safety stops cannot be bypassed.",
+      "reviewedLevels": [
+        {
+          "code": "LC02",
+          "level": 4,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC06",
+          "level": 4,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC03",
+          "level": 4,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC05",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC04",
+          "level": 3,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C05",
+          "name": "QA-C05",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Ready",
+          "rated": 6,
+          "total": 6,
+          "met": 6,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC03",
+              "en": "Accountability",
+              "ar": "المساءلة",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "inbox": 4,
+                "case": 4
+              }
+            },
+            {
+              "code": "CC04",
+              "en": "Teamwork",
+              "ar": "العمل الجماعي",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "inbox": 3,
+                "group": 3
+              }
+            },
+            {
+              "code": "CC05",
+              "en": "Innovation",
+              "ar": "الابتكار",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "case": 3,
+                "group": 3
+              }
+            },
+            {
+              "code": "LC02",
+              "en": "Planning & Organizing",
+              "ar": "التخطيط والتنظيم",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "inbox": 4,
+                "case": 4
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "inbox": 3,
+                "case": 3
+              }
+            },
+            {
+              "code": "FC06",
+              "en": "Solving Problems",
+              "ar": "حل المشكلات",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "inbox": 4,
+                "group": 4
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "inbox",
+              "average": 3.6,
+              "rated": 5,
+              "expected": 5
+            },
+            {
+              "id": "case",
+              "average": 3.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "group",
+              "average": 3.3333333333333335,
+              "rated": 3,
+              "expected": 3
+            }
+          ],
+          "evidence": [
+            {
+              "id": "inbox",
+              "assessor": "a1",
+              "scenario": "Shift disruption",
+              "response": "Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover."
+                },
+                {
+                  "code": "CC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC04. Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Prioritized safety isolation, maintenance and critical orders; coordinated a documented handover."
+                }
+              ]
+            },
+            {
+              "id": "case",
+              "assessor": "a2",
+              "scenario": "Recurring downtime",
+              "response": "Separated symptoms and causes, proposed maintenance and training but omitted sensitivity analysis.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Separated symptoms and causes, proposed maintenance and training but omitted sensitivity analysis."
+                },
+                {
+                  "code": "CC05",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC05. Separated symptoms and causes, proposed maintenance and training but omitted sensitivity analysis."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Separated symptoms and causes, proposed maintenance and training but omitted sensitivity analysis."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Separated symptoms and causes, proposed maintenance and training but omitted sensitivity analysis."
+                }
+              ]
+            },
+            {
+              "id": "group",
+              "assessor": "a3",
+              "scenario": "Capital allocation",
+              "response": "Listened to fictional peers, compared throughput and safety proposals and reached consensus with milestones.",
+              "ratings": [
+                {
+                  "code": "CC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC04. Listened to fictional peers, compared throughput and safety proposals and reached consensus with milestones."
+                },
+                {
+                  "code": "CC05",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC05. Listened to fictional peers, compared throughput and safety proposals and reached consensus with milestones."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Listened to fictional peers, compared throughput and safety proposals and reached consensus with milestones."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J06",
+      "job": "IT Specialist",
+      "jobAr": "أخصائي تقنية المعلومات",
+      "dept": "it",
+      "company": "Synthetic QA",
+      "jd": "Apply technical expertise to maintain systems and technology; analyze incident data, resolve issues, verify accuracy of logs, protect confidential information and adapt to changing priorities.",
+      "scope": "Troubleshoots incidents; escalates security changes and has no unrestricted approval.",
+      "reviewedLevels": [
+        {
+          "code": "FC12",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC06",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC10",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC08",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "FC05",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C06",
+          "name": "QA-C06",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Ready",
+          "rated": 6,
+          "total": 6,
+          "met": 6,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "case": 3,
+                "fact": 3
+              }
+            },
+            {
+              "code": "FC05",
+              "en": "Adaptability",
+              "ar": "المرونة والتكيف",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "fact": 3
+              }
+            },
+            {
+              "code": "FC06",
+              "en": "Solving Problems",
+              "ar": "حل المشكلات",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "cbi": 4,
+                "case": 4
+              }
+            },
+            {
+              "code": "FC08",
+              "en": "Building Trust",
+              "ar": "بناء الثقة",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "cbi": 4,
+                "case": 4
+              }
+            },
+            {
+              "code": "FC10",
+              "en": "Details Orientation",
+              "ar": "الاهتمام بالتفاصيل",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "fact": 2
+              }
+            },
+            {
+              "code": "FC12",
+              "en": "Applying Expertise & Technology",
+              "ar": "تطبيق الخبرة والتقنية",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "case": 3,
+                "fact": 2
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "cbi",
+              "average": 3.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "case",
+              "average": 3.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "fact",
+              "average": 2.5,
+              "rated": 4,
+              "expected": 4
+            }
+          ],
+          "evidence": [
+            {
+              "id": "cbi",
+              "assessor": "a1",
+              "scenario": "Incident resolution",
+              "response": "Restored interrupted service after checking logs and obtaining approval; documented lessons learned.",
+              "ratings": [
+                {
+                  "code": "FC05",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC05. Restored interrupted service after checking logs and obtaining approval; documented lessons learned."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Restored interrupted service after checking logs and obtaining approval; documented lessons learned."
+                },
+                {
+                  "code": "FC08",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC08. Restored interrupted service after checking logs and obtaining approval; documented lessons learned."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Restored interrupted service after checking logs and obtaining approval; documented lessons learned."
+                }
+              ]
+            },
+            {
+              "id": "case",
+              "assessor": "a2",
+              "scenario": "Outage data",
+              "response": "Triaged root causes, measured incident frequency and proposed rollback criteria; missed one dependency.",
+              "ratings": [
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Triaged root causes, measured incident frequency and proposed rollback criteria; missed one dependency."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Triaged root causes, measured incident frequency and proposed rollback criteria; missed one dependency."
+                },
+                {
+                  "code": "FC08",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC08. Triaged root causes, measured incident frequency and proposed rollback criteria; missed one dependency."
+                },
+                {
+                  "code": "FC12",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC12. Triaged root causes, measured incident frequency and proposed rollback criteria; missed one dependency."
+                }
+              ]
+            },
+            {
+              "id": "fact",
+              "assessor": "a3",
+              "scenario": "Hidden configuration issue",
+              "response": "Asked about recent changes, ownership and access; identified configuration dependency without exposing credentials.",
+              "ratings": [
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Asked about recent changes, ownership and access; identified configuration dependency without exposing credentials."
+                },
+                {
+                  "code": "FC05",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC05. Asked about recent changes, ownership and access; identified configuration dependency without exposing credentials."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Asked about recent changes, ownership and access; identified configuration dependency without exposing credentials."
+                },
+                {
+                  "code": "FC12",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC12. Asked about recent changes, ownership and access; identified configuration dependency without exposing credentials."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J07",
+      "job": "Procurement Manager",
+      "jobAr": "مدير المشتريات",
+      "dept": "proc",
+      "company": "Synthetic QA",
+      "jd": "Manage supplier relationships and negotiate contracts; analyze supplier performance and cost data, make decisions within purchasing authority, ensure compliance and accuracy, coordinate stakeholders and budgets.",
+      "scope": "Approves within delegated limits; conflicts and material contracts escalated.",
+      "reviewedLevels": [
+        {
+          "code": "FC07",
+          "level": 4,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "FC03",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC04",
+          "level": 4,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC03",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC10",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C07",
+          "name": "QA-C07",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Development",
+          "rated": 6,
+          "total": 6,
+          "met": 4,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC03",
+              "en": "Accountability",
+              "ar": "المساءلة",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "inbox": 2,
+                "role": 2
+              }
+            },
+            {
+              "code": "LC04",
+              "en": "Decision Making",
+              "ar": "اتخاذ القرار",
+              "required": 4,
+              "actual": 3,
+              "gap": -1,
+              "methods": {
+                "inbox": 3,
+                "role": 3
+              }
+            },
+            {
+              "code": "FC03",
+              "en": "Networking",
+              "ar": "بناء العلاقات",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "role": 3,
+                "fact": 3
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "inbox": 3,
+                "fact": 3
+              }
+            },
+            {
+              "code": "FC07",
+              "en": "Influencing Others",
+              "ar": "التأثير في الآخرين",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "inbox": 4,
+                "role": 4
+              }
+            },
+            {
+              "code": "FC10",
+              "en": "Details Orientation",
+              "ar": "الاهتمام بالتفاصيل",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "inbox": 4,
+                "fact": 4
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "role",
+              "average": 3,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "inbox",
+              "average": 3.2,
+              "rated": 5,
+              "expected": 5
+            },
+            {
+              "id": "fact",
+              "average": 3.3333333333333335,
+              "rated": 3,
+              "expected": 3
+            }
+          ],
+          "evidence": [
+            {
+              "id": "role",
+              "assessor": "a1",
+              "scenario": "Supplier price increase",
+              "response": "Requested cost justification and negotiated alternatives; omitted conflict-of-interest confirmation.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Requested cost justification and negotiated alternatives; omitted conflict-of-interest confirmation."
+                },
+                {
+                  "code": "LC04",
+                  "rating": 3,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC04. Requested cost justification and negotiated alternatives; omitted conflict-of-interest confirmation."
+                },
+                {
+                  "code": "FC03",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC03. Requested cost justification and negotiated alternatives; omitted conflict-of-interest confirmation."
+                },
+                {
+                  "code": "FC07",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC07. Requested cost justification and negotiated alternatives; omitted conflict-of-interest confirmation."
+                }
+              ]
+            },
+            {
+              "id": "inbox",
+              "assessor": "a2",
+              "scenario": "Competing purchase requests",
+              "response": "Prioritized critical supply, checked quote discrepancies and deferred unsupported approval.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Prioritized critical supply, checked quote discrepancies and deferred unsupported approval."
+                },
+                {
+                  "code": "LC04",
+                  "rating": 3,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC04. Prioritized critical supply, checked quote discrepancies and deferred unsupported approval."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Prioritized critical supply, checked quote discrepancies and deferred unsupported approval."
+                },
+                {
+                  "code": "FC07",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC07. Prioritized critical supply, checked quote discrepancies and deferred unsupported approval."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Prioritized critical supply, checked quote discrepancies and deferred unsupported approval."
+                }
+              ]
+            },
+            {
+              "id": "fact",
+              "assessor": "a3",
+              "scenario": "Supplier delays",
+              "response": "Asked about stock, milestones and defects; separated transport delays from supplier capacity.",
+              "ratings": [
+                {
+                  "code": "FC03",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC03. Asked about stock, milestones and defects; separated transport delays from supplier capacity."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Asked about stock, milestones and defects; separated transport delays from supplier capacity."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Asked about stock, milestones and defects; separated transport delays from supplier capacity."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J08",
+      "job": "Customer Service Supervisor",
+      "jobAr": "مشرف خدمة العملاء",
+      "dept": "cs",
+      "company": "Synthetic QA",
+      "jd": "Supervise a team handling customer complaints; coach employees, resolve issues, communicate with customers, maintain confidentiality, and achieve service targets through collaboration.",
+      "scope": "Handles escalations within compensation limits; leads service shift.",
+      "reviewedLevels": [
+        {
+          "code": "CC01",
+          "level": 4,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC01",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC06",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC02",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "FC08",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC04",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C08",
+          "name": "QA-C08",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Ready",
+          "rated": 6,
+          "total": 6,
+          "met": 6,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC01",
+              "en": "Client Focus",
+              "ar": "التركيز على العميل",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "cbi": 4,
+                "role": 4
+              }
+            },
+            {
+              "code": "CC04",
+              "en": "Teamwork",
+              "ar": "العمل الجماعي",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "role": 3,
+                "group": 3
+              }
+            },
+            {
+              "code": "LC01",
+              "en": "Developing Others",
+              "ar": "تطوير الآخرين",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "group": 3
+              }
+            },
+            {
+              "code": "FC02",
+              "en": "Presenting & Communicating",
+              "ar": "العرض والتواصل",
+              "required": 3,
+              "actual": 4,
+              "gap": 1,
+              "methods": {
+                "role": 4,
+                "group": 3
+              }
+            },
+            {
+              "code": "FC06",
+              "en": "Solving Problems",
+              "ar": "حل المشكلات",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "role": 3
+              }
+            },
+            {
+              "code": "FC08",
+              "en": "Building Trust",
+              "ar": "بناء الثقة",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "cbi": 3,
+                "group": 3
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "cbi",
+              "average": 3.25,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "role",
+              "average": 3.5,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "group",
+              "average": 3,
+              "rated": 4,
+              "expected": 4
+            }
+          ],
+          "evidence": [
+            {
+              "id": "cbi",
+              "assessor": "a1",
+              "scenario": "Escalation interview",
+              "response": "Reviewed complaints and coached agent using evidence; gave no follow-up measure.",
+              "ratings": [
+                {
+                  "code": "CC01",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC01. Reviewed complaints and coached agent using evidence; gave no follow-up measure."
+                },
+                {
+                  "code": "LC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC01. Reviewed complaints and coached agent using evidence; gave no follow-up measure."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Reviewed complaints and coached agent using evidence; gave no follow-up measure."
+                },
+                {
+                  "code": "FC08",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC08. Reviewed complaints and coached agent using evidence; gave no follow-up measure."
+                }
+              ]
+            },
+            {
+              "id": "role",
+              "assessor": "a2",
+              "scenario": "Repeated complaint",
+              "response": "Acknowledged concern, clarified facts and agreed a timed resolution within authority.",
+              "ratings": [
+                {
+                  "code": "CC01",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC01. Acknowledged concern, clarified facts and agreed a timed resolution within authority."
+                },
+                {
+                  "code": "CC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC04. Acknowledged concern, clarified facts and agreed a timed resolution within authority."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 4,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Acknowledged concern, clarified facts and agreed a timed resolution within authority."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Acknowledged concern, clarified facts and agreed a timed resolution within authority."
+                }
+              ]
+            },
+            {
+              "id": "group",
+              "assessor": "a3",
+              "scenario": "Queue reduction",
+              "response": "Balanced service and staff needs, invited quieter fictional peers and proposed a trial with SLA monitoring.",
+              "ratings": [
+                {
+                  "code": "CC04",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC04. Balanced service and staff needs, invited quieter fictional peers and proposed a trial with SLA monitoring."
+                },
+                {
+                  "code": "LC01",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC01. Balanced service and staff needs, invited quieter fictional peers and proposed a trial with SLA monitoring."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Balanced service and staff needs, invited quieter fictional peers and proposed a trial with SLA monitoring."
+                },
+                {
+                  "code": "FC08",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC08. Balanced service and staff needs, invited quieter fictional peers and proposed a trial with SLA monitoring."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J09",
+      "job": "Logistics Coordinator",
+      "jobAr": "منسق اللوجستيات",
+      "dept": "log",
+      "company": "Synthetic QA",
+      "jd": "Coordinate shipment scheduling and planning; prepare standard dispatch documentation, verify accuracy, analyze delivery data, resolve delivery issues and communicate with warehouses and carriers under established procedures.",
+      "scope": "Coordinates dispatch and recommends route changes; escalates material exceptions.",
+      "reviewedLevels": [
+        {
+          "code": "LC02",
+          "level": 3,
+          "suggested": 3,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC10",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC04",
+          "level": 3,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC06",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "FC02",
+          "level": 2,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "CC03",
+          "level": 3,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C09",
+          "name": "QA-C09",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Not Ready",
+          "rated": 6,
+          "total": 6,
+          "met": 2,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC03",
+              "en": "Accountability",
+              "ar": "المساءلة",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "inbox": 2,
+                "case": 2
+              }
+            },
+            {
+              "code": "LC02",
+              "en": "Planning & Organizing",
+              "ar": "التخطيط والتنظيم",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "inbox": 2,
+                "case": 2
+              }
+            },
+            {
+              "code": "FC02",
+              "en": "Presenting & Communicating",
+              "ar": "العرض والتواصل",
+              "required": 2,
+              "actual": 3,
+              "gap": 1,
+              "methods": {
+                "case": 3,
+                "fact": 3
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 3,
+              "actual": 2,
+              "gap": -1,
+              "methods": {
+                "inbox": 2,
+                "fact": 2
+              }
+            },
+            {
+              "code": "FC06",
+              "en": "Solving Problems",
+              "ar": "حل المشكلات",
+              "required": 3,
+              "actual": 1,
+              "gap": -2,
+              "methods": {
+                "inbox": 1,
+                "case": 1
+              }
+            },
+            {
+              "code": "FC10",
+              "en": "Details Orientation",
+              "ar": "الاهتمام بالتفاصيل",
+              "required": 3,
+              "actual": 3,
+              "gap": 0,
+              "methods": {
+                "inbox": 3,
+                "fact": 3
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "inbox",
+              "average": 2,
+              "rated": 5,
+              "expected": 5
+            },
+            {
+              "id": "case",
+              "average": 2,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "fact",
+              "average": 2.6666666666666665,
+              "rated": 3,
+              "expected": 3
+            }
+          ],
+          "evidence": [
+            {
+              "id": "inbox",
+              "assessor": "a1",
+              "scenario": "Late shipments",
+              "response": "Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 1,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Identified urgent orders, checked documents and informed warehouse; failed to resolve conflicting carrier slot."
+                }
+              ]
+            },
+            {
+              "id": "case",
+              "assessor": "a2",
+              "scenario": "Delay data",
+              "response": "Compared promised and actual times and suggested route change but did not test seasonal causes.",
+              "ratings": [
+                {
+                  "code": "CC03",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC03. Compared promised and actual times and suggested route change but did not test seasonal causes."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Compared promised and actual times and suggested route change but did not test seasonal causes."
+                },
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "2:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Compared promised and actual times and suggested route change but did not test seasonal causes."
+                },
+                {
+                  "code": "FC06",
+                  "rating": 1,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC06. Compared promised and actual times and suggested route change but did not test seasonal causes."
+                }
+              ]
+            },
+            {
+              "id": "fact",
+              "assessor": "a3",
+              "scenario": "Missing documents",
+              "response": "Asked for dispatch time and manifest, verified a mismatch but did not investigate approval ownership.",
+              "ratings": [
+                {
+                  "code": "FC02",
+                  "rating": 3,
+                  "indicatorReference": "2:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC02. Asked for dispatch time and manifest, verified a mismatch but did not investigate approval ownership."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 2,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Asked for dispatch time and manifest, verified a mismatch but did not investigate approval ownership."
+                },
+                {
+                  "code": "FC10",
+                  "rating": 3,
+                  "indicatorReference": "3:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC10. Asked for dispatch time and manifest, verified a mismatch but did not investigate approval ownership."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "QA-J10",
+      "job": "General Manager",
+      "jobAr": "المدير العام",
+      "dept": "top",
+      "company": "Synthetic QA",
+      "jd": "Own enterprise strategy and corporate strategy across business units; lead change management, allocate resources, oversee business performance, analyze strategic risks and make decisions with governance and board accountability.",
+      "scope": "Enterprise-level tradeoffs; board reserved matters escalated.",
+      "reviewedLevels": [
+        {
+          "code": "LC03",
+          "level": 5,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "LC04",
+          "level": 5,
+          "suggested": 2,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC01",
+          "level": 4,
+          "suggested": null,
+          "source": "synthetic_manual_addition"
+        },
+        {
+          "code": "LC02",
+          "level": 4,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "CC02",
+          "level": 4,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        },
+        {
+          "code": "FC04",
+          "level": 4,
+          "suggested": 4,
+          "source": "synthetic_reviewer_adjusted"
+        }
+      ],
+      "candidates": [
+        {
+          "id": "QA-C10",
+          "name": "QA-C10",
+          "status": "Simulation",
+          "decision": "Pending — illustrative Development",
+          "rated": 6,
+          "total": 6,
+          "met": 4,
+          "complete": 12,
+          "expected": 12,
+          "rows": [
+            {
+              "code": "CC02",
+              "en": "Results Orientation",
+              "ar": "توجه النتائج",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "case": 4,
+                "group": 4
+              }
+            },
+            {
+              "code": "LC02",
+              "en": "Planning & Organizing",
+              "ar": "التخطيط والتنظيم",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "case": 4,
+                "group": 3
+              }
+            },
+            {
+              "code": "LC03",
+              "en": "Change Leadership",
+              "ar": "قيادة التغيير",
+              "required": 5,
+              "actual": 4,
+              "gap": -1,
+              "methods": {
+                "case": 4,
+                "pres": 4
+              }
+            },
+            {
+              "code": "LC04",
+              "en": "Decision Making",
+              "ar": "اتخاذ القرار",
+              "required": 5,
+              "actual": 4,
+              "gap": -1,
+              "methods": {
+                "case": 4,
+                "pres": 4
+              }
+            },
+            {
+              "code": "FC01",
+              "en": "Business Acumen",
+              "ar": "فهم الأعمال",
+              "required": 4,
+              "actual": 5,
+              "gap": 1,
+              "methods": {
+                "group": 5,
+                "pres": 5
+              }
+            },
+            {
+              "code": "FC04",
+              "en": "Analyzing Information",
+              "ar": "تحليل المعلومات",
+              "required": 4,
+              "actual": 4,
+              "gap": 0,
+              "methods": {
+                "group": 4,
+                "pres": 4
+              }
+            }
+          ],
+          "methods": [
+            {
+              "id": "case",
+              "average": 4,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "pres",
+              "average": 4.25,
+              "rated": 4,
+              "expected": 4
+            },
+            {
+              "id": "group",
+              "average": 4,
+              "rated": 4,
+              "expected": 4
+            }
+          ],
+          "evidence": [
+            {
+              "id": "case",
+              "assessor": "a1",
+              "scenario": "Margin decline",
+              "response": "Distinguished structural and temporary cost drivers, compared alternatives and quantified risk assumptions.",
+              "ratings": [
+                {
+                  "code": "CC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC02. Distinguished structural and temporary cost drivers, compared alternatives and quantified risk assumptions."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Distinguished structural and temporary cost drivers, compared alternatives and quantified risk assumptions."
+                },
+                {
+                  "code": "LC03",
+                  "rating": 4,
+                  "indicatorReference": "5:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC03. Distinguished structural and temporary cost drivers, compared alternatives and quantified risk assumptions."
+                },
+                {
+                  "code": "LC04",
+                  "rating": 4,
+                  "indicatorReference": "5:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC04. Distinguished structural and temporary cost drivers, compared alternatives and quantified risk assumptions."
+                }
+              ]
+            },
+            {
+              "id": "pres",
+              "assessor": "a2",
+              "scenario": "Board investment",
+              "response": "Presented financing tradeoffs and milestones, explicitly reserving board approval.",
+              "ratings": [
+                {
+                  "code": "LC03",
+                  "rating": 4,
+                  "indicatorReference": "5:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC03. Presented financing tradeoffs and milestones, explicitly reserving board approval."
+                },
+                {
+                  "code": "LC04",
+                  "rating": 4,
+                  "indicatorReference": "5:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC04. Presented financing tradeoffs and milestones, explicitly reserving board approval."
+                },
+                {
+                  "code": "FC01",
+                  "rating": 5,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC01. Presented financing tradeoffs and milestones, explicitly reserving board approval."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Presented financing tradeoffs and milestones, explicitly reserving board approval."
+                }
+              ]
+            },
+            {
+              "id": "group",
+              "assessor": "a3",
+              "scenario": "Portfolio allocation",
+              "response": "Facilitated fictional executive perspectives, resolved tradeoffs and agreed decision rights and review triggers.",
+              "ratings": [
+                {
+                  "code": "CC02",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for CC02. Facilitated fictional executive perspectives, resolved tradeoffs and agreed decision rights and review triggers."
+                },
+                {
+                  "code": "LC02",
+                  "rating": 3,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for LC02. Facilitated fictional executive perspectives, resolved tradeoffs and agreed decision rights and review triggers."
+                },
+                {
+                  "code": "FC01",
+                  "rating": 5,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC01. Facilitated fictional executive perspectives, resolved tradeoffs and agreed decision rights and review triggers."
+                },
+                {
+                  "code": "FC04",
+                  "rating": 4,
+                  "indicatorReference": "4:0",
+                  "evidence": "Scripted assessor input; illustrative rating for FC04. Facilitated fictional executive perspectives, resolved tradeoffs and agreed decision rights and review triggers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
