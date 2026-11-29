@@ -206,7 +206,7 @@ function delete_(u,id) {
 }
 function assigned_(u) {
   if(u.role!=='assessor')return fail_('assessor_only');
-  var out=assignmentRows_().filter(function(r){return String(r.assessor_email).toLowerCase()===u.email;});
+  var out=rows_('Assessor_Assignments').filter(function(r){return String(r.status)==='active'&&String(r.assessor_email).toLowerCase()===u.email;});
   var comps=rows_('Exercise_Competencies').filter(function(x){return x.approved==='yes';});
   return {ok:true,assignments:out.map(function(r){
     var p=proj_(String(r.project_id));
