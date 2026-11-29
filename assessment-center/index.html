@@ -1767,6 +1767,7 @@ function r1() {
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("resetPred").onclick = () => {
     state.jobProposal=null;state.jobCandidateProposal=null;
+    state.predicted=predictProfile(state.title,state.dept);
     state.required=Object.fromEntries(Object.entries(state.predicted.codes).map(([k,v])=>[k,v.level]));
     state.manual=new Set(state.customCompetencies.map(c=>c.code));
     state.designInit=false;drawProfile();renderJobDocumentPreview();
