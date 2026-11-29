@@ -103,6 +103,7 @@ td.heat { padding: 6px 4px; } td.heat b { display: block; font-size: 1rem; } td.
 .hero { position: relative; overflow: hidden; background: var(--accent); color: #fff; border-radius: 18px; padding: 16px 22px 24px; margin-bottom: 14px; border-bottom: 5px solid var(--btn); }
 .hero::before { content: ""; position: absolute; inset-inline-end: -70px; inset-block-start: -70px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(224,176,0,.32), transparent 70%); }
 .hero-top { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.koliverastein-logo { display:block;width:120px;height:120px;object-fit:contain;background:#fff;border-radius:10px;padding:5px;flex-shrink:0; } @media(max-width:600px){.koliverastein-logo{width:88px;height:88px;}}
 .hero-in { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; }
 .hero-text { flex: 1 1 260px; min-width: 0; }
 .hero h1 { font-family: "Space Grotesk", "Cairo", system-ui, sans-serif; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.1; margin: 0 0 12px; color: #fff; }
@@ -362,7 +363,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="hero-top"><span class="badge" id="tBadge"></span><button class="lang" id="langBtn"></button></div>
+    <div class="hero-top"><img class="koliverastein-logo" src="./assets/koliverastein-watermark.svg" alt="Koliverastein"><button class="lang" id="langBtn"></button></div>
     <div class="hero-in">
       <div class="hero-text"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
       <div class="hero-art" id="heroArt"></div>
@@ -375,7 +376,7 @@ html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
   </div>
 </div>
 
-<script src="./job-document.js"></script>
+<script src="./job-document.js?v=2.3"></script>
 <script src="./exercise-generator.js"></script>
 <script>
 // ============ LANGUAGE ============
@@ -422,7 +423,7 @@ en: {
   agrLine: (a, n, b, m) => `Assessor agreement: ${a}% of ${n} paired ratings for this candidate are within 1 point (all candidates: ${b}% of ${m}).`, agrNone: "No paired ratings yet. Agreement needs two assessors rating the same exercise.",
   cohortTitle: "All candidates", csvBtn: "Download CSV", beT: "Backend (Google Sheet)", beUrl: "Web app URL", beCode: "Access code", beConn: "Connect", beOk: (r)=>`Connected as ${r}`, beFail: "Could not connect. Check the URL and code.", beOff: "Not connected: using this page's own storage.", beViewer: "Read-only access: saving is disabled.", trT: "Suggested training resources", trK: ["Workshop","On-the-job assignment","Self-study"], trNote: "Suggested topics only. Match them to the Winners training catalog; no external courses or links are cited.", trAll: "No development gaps: no training resources needed.", radarT: "Profile vs required", kpiCands: "Candidates", kpiRatings: "Ratings", kpiReady: "Ready", kpiAgree: "Assessor agreement", washT: "Wash-up heatmap (final rating, gap vs required)", rank: "Overall", calT: "Assessor calibration", assessor: "Assessor", nRat: "Ratings", mean: "Mean", vsAll: "vs group", lenient: "Lenient", harsh: "Harsh", okCal: "In range", calNote: "Leniency = assessor mean minus group mean. Beyond ±0.5 discuss in the wash-up. Needs overlapping ratings to be meaningful.", fbT: "Feedback comments (draft)", fbStr: (n)=>`Strong evidence on ${n}: meets or exceeds the required level.`, fbDev: (n,a,b)=>`${n}: observed at level ${a}, role needs ${b}. Focus on the next-level behaviours below.`, fbNone: "No ratings yet.", docBtn: "Download Word report", docTitle: "Assessment Center Report", docNote: "Draft. Ratings are assessor judgments; decisions need HR review. Not a standalone hiring decision.", csvCopied: "Copied as CSV text",
   company: "Company / client", projTitle: "Saved assessments", projNote: "Saved in this page's shared storage for people who have access. Use sample names until data protection is reviewed.", projName: "Project name", save: "Save", load: "Load", saved: "Saved", loaded: "Loaded", noProj: "Nothing saved yet.", saveErr: "Could not complete this action here.", noDb: "Saving is not available in this view.",
-  badge: "WINNERS · ASSESSMENT CENTER", aboutSum: "About the platform",
+  aboutSum: "About the platform",
   agTitle: "Assessment day agenda", agNote: "Times are typical values. With several candidates, exercises run in rotation, so adjust the order and times. Adjust breaks to your local schedule.", agStart: "Start time (HH:MM)", agTime: "Time", agActivity: "Activity",
   agWelcome: "Welcome, briefing and consent", agBreak: "Break (prayer and refreshments)", agLunch: "Lunch break", agWash: "Assessor wash-up", perCand: "per candidate",
   ckTitle: "Good-practice checklist", ckNote: "Based on the international guidelines for assessment center operations. Tick each item when it is done.", ckDone: (a, b) => `${a} of ${b} done`,
@@ -478,7 +479,7 @@ ar: {
   agrLine: (a, n, b, m) => `اتفاق المقيّمين: ${a}% من ${n} تقييمًا مزدوجًا لهذا المرشح ضمن فارق نقطة واحدة (كل المرشحين: ${b}% من ${m}).`, agrNone: "لا توجد تقييمات مزدوجة بعد. قياس الاتفاق يحتاج مقيّمين اثنين على التمرين نفسه.",
   cohortTitle: "كل المرشحين", csvBtn: "تنزيل CSV", beT: "الخلفية (Google Sheet)", beUrl: "رابط تطبيق الويب", beCode: "كود الدخول", beConn: "اتصال", beOk: (r)=>`متصل بدور: ${r}`, beFail: "تعذّر الاتصال. راجع الرابط والكود.", beOff: "غير متصل: يُستخدم تخزين الصفحة نفسها.", beViewer: "صلاحية قراءة فقط: الحفظ معطّل.", trT: "الموارد التدريبية المقترحة", trK: ["ورشة عمل","مهمة عملية","دراسة ذاتية"], trNote: "مواضيع مقترحة فقط. تُطابَق مع كتالوج تدريب Winners، ولا نستشهد بدورات أو روابط خارجية.", trAll: "لا فجوات تطويرية: لا حاجة لموارد تدريبية.", radarT: "الملف مقابل المطلوب", kpiCands: "المرشحون", kpiRatings: "التقييمات", kpiReady: "جاهز", kpiAgree: "اتفاق المقيّمين", washT: "خريطة حرارية للـ Wash-up (التقييم النهائي والفجوة عن المطلوب)", rank: "الإجمالي", calT: "معايرة المقيّمين", assessor: "المقيّم", nRat: "التقييمات", mean: "المتوسط", vsAll: "مقابل المجموعة", lenient: "متساهل", harsh: "متشدد", okCal: "ضمن النطاق", calNote: "التساهل = متوسط المقيّم ناقص متوسط المجموعة. ما زاد عن ±0.5 يُناقَش في الـ Wash-up. ولا يكون له معنى إلا مع تقييمات متداخلة.", fbT: "تعليقات التغذية الراجعة (مسودة)", fbStr: (n)=>`دليل قوي في ${n}: يحقق المستوى المطلوب أو يتجاوزه.`, fbDev: (n,a,b)=>`${n}: لوحظ عند المستوى ${a} والوظيفة تحتاج ${b}. ركّز على سلوكيات المستوى التالي أدناه.`, fbNone: "لا توجد تقييمات بعد.", docBtn: "تنزيل تقرير Word", docTitle: "تقرير مركز التقييم", docNote: "مسودة. التقييمات حكم المقيّمين، والقرار يحتاج مراجعة الموارد البشرية، ولا يُعتمد وحده للتعيين.", csvCopied: "تم النسخ كنص CSV",
   company: "الشركة / العميل", projTitle: "التقييمات المحفوظة", projNote: "تُحفظ في التخزين المشترك لهذه الصفحة لمن لديهم صلاحية. استخدم أسماء نموذجية حتى تتم مراجعة حماية البيانات.", projName: "اسم المشروع", save: "حفظ", load: "تحميل", saved: "تم الحفظ", loaded: "تم التحميل", noProj: "لا يوجد شيء محفوظ بعد.", saveErr: "تعذر تنفيذ هذا الإجراء هنا.", noDb: "الحفظ غير متاح في هذا العرض.",
-  badge: "WINNERS · مركز التقييم", aboutSum: "عن المنصة",
+  aboutSum: "عن المنصة",
   agTitle: "جدول يوم التقييم", agNote: "الأوقات قيم نموذجية. مع عدة مرشحين تعمل التمارين بالتناوب، فعدّل الترتيب والأوقات. عدّل فترات الراحة حسب جدولك المحلي.", agStart: "وقت البدء (ساعة:دقيقة)", agTime: "الوقت", agActivity: "النشاط",
   agWelcome: "الترحيب والشرح والموافقة", agBreak: "استراحة (صلاة ومرطبات)", agLunch: "استراحة الغداء", agWash: "جلسة دمج المقيّمين", perCand: "لكل مرشح",
   ckTitle: "قائمة الممارسات الجيدة", ckNote: "مبنية على الإرشادات الدولية لتشغيل مراكز التقييم. ضع علامة عند إنجاز كل بند.", ckDone: (a, b) => `تم ${a} من ${b}`,
@@ -1675,7 +1676,7 @@ function suggestRating(hitsArr) {
 // ============ RENDER ============
 function applyStatic() {
   const h = document.documentElement; h.lang = state.lang; h.dir = state.lang === "ar" ? "rtl" : "ltr";
-  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tBadge").textContent = t("badge"); $("tAbout").textContent = t("aboutSum"); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang");
+  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang");
   document.title = t("title");
 }
 function renderStepper() {
@@ -1740,9 +1741,12 @@ function r1() {
     ${navHtml()}`;
   drawProfile();
   $("jobDocKind").value=state.jobSourceKind||"JD";
-  $("jobDocKind").onchange=()=>{state.jobSourceKind=$("jobDocKind").value;};
+  if(state.jobFileName) $("jobDocMessage").textContent=(state.lang==="ar"?"الملف: ":"File: ")+state.jobFileName;
+  if(!state.jobFileName&&state.jobSourceText)$("jobPaste").value=state.jobSourceText;
+  $("jobDocKind").onchange=()=>{state.jobSourceKind=$("jobDocKind").value;state.jobCandidateProposal=null;renderJobDocumentPreview();drawProfile();};
   $("jobUpload").onchange=async()=>{
     const file=$("jobUpload").files?.[0];if(!file)return;
+    state.jobCandidateProposal=null;state.jobReading=true;renderJobDocumentPreview();drawProfile();$("analyzeJob").disabled=true;
     $("jobDocMessage").textContent=state.lang==="ar"?"جاري قراءة الملف...":"Reading document...";
     try{
       state.jobSourceText=await window.AssessmentJobTools.readFile(file);
@@ -1754,9 +1758,9 @@ function r1() {
       const ar=state.lang==="ar";
       const notes={no_readable_text:ar?"الملف مفيهوش نص قابل للقراءة. الصق النص هنا.":"No selectable text found. Please paste the job text.",invalid_file_size:ar?"الملف أكبر من 10 ميجابايت.":"File exceeds 10 MB.",unsupported_file:ar?"الصيغ المسموحة: PDF وDOCX وTXT.":"Use PDF, DOCX or TXT.",dependency_unavailable:ar?"تعذّر تحميل قارئ الملف. جرّب لصق النص.":"Could not load the file reader. Please paste the text."};
       $("jobDocMessage").textContent=notes[err.message]||(ar?"تعذّرت القراءة، جرّب لصق النص.":"Could not read file. Paste text instead.");
-    }
+    }finally{state.jobReading=false;$("analyzeJob").disabled=false;drawProfile();}
   };
-  $("jobPaste").oninput=()=>{if($("jobPaste").value.trim()){state.jobSourceText="";state.jobFileName="";}};
+  $("jobPaste").oninput=()=>{state.jobSourceText=$("jobPaste").value;state.jobFileName="";state.jobCandidateProposal=null;renderJobDocumentPreview();drawProfile();};
   $("analyzeJob").onclick=reviewJobDocument;
   renderJobDocumentPreview();
   $("company").oninput = () => { state.company = $("company").value; };
@@ -1770,12 +1774,14 @@ function r1() {
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("toggleProfileView").onclick=()=>{state.showAllProfile=!state.showAllProfile;drawProfile();};
   $("resetPred").onclick = () => {
+    if(exerciseLocked())return;
     state.jobProposal=null;state.jobCandidateProposal=null;
     state.predicted=predictProfile(state.title,state.dept);
     state.required=Object.fromEntries(Object.entries(state.predicted.codes).map(([k,v])=>[k,v.level]));
     state.manual=new Set(state.customCompetencies.map(c=>c.code));
-    state.designInit=false;drawProfile();renderJobDocumentPreview();
+    state.designInit=false;state.exerciseDesign=null;drawProfile();renderJobDocumentPreview();
   };
+  if(exerciseLocked())for(const id of ["dept","jobTitle","jobDocKind","jobUpload","jobPaste","analyzeJob","resetPred"])$(id).disabled=true;
 }
 function drawProfile() {
   const p = state.predicted;
@@ -1791,10 +1797,11 @@ function drawProfile() {
     (showProjectOnly?"Show full competency library":"Show project competencies only");
   $("toggleProfileView").style.display=state.jobProposal?.applied?"":"none";
   $("profBody").innerHTML = visible.map(c => `<tr><td>${c.code}</td><td>${esc(nm(c.code))}${state.jobProposal?.applied&&state.jobProposal.mappings.some(m=>m.code===c.code)?` <span class="tag">JD/JA</span>`:""}${c.custom?` <span class="tag manual">${state.lang==="ar"?"مضافة":"Custom"}</span>`:""}</td>
-    <td><select data-req="${c.code}" aria-label="${esc(nm(c.code))}">${[1,2,3,4,5].map(v => `<option ${state.required[c.code] === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+    <td><select data-req="${c.code}" ${exerciseLocked()?"disabled":""} aria-label="${esc(nm(c.code))}">${[1,2,3,4,5].map(v => `<option ${state.required[c.code] === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
     <td>${state.manual.has(c.code) ? `<span class="tag manual">${esc(t("manual"))}</span>` : `<span class="tag">${esc(t("predicted"))}</span>`}</td>
-    <td class="q-ind">${esc(state.jobProposal?.applied?state.jobProposal.mappings.find(m=>m.code===c.code)?.reason||(p.codes[c.code]?.why||""):(p.codes[c.code]?.why||""))}</td></tr>`).join("");
+    <td class="q-ind">${esc(state.jobProposal?.applied?(state.lang==="ar"?state.jobProposal.mappings.find(m=>m.code===c.code)?.reasonAr:state.jobProposal.mappings.find(m=>m.code===c.code)?.reason)||(p.codes[c.code]?.why||""):(p.codes[c.code]?.why||""))}</td></tr>`).join("");
   $("profBody").querySelectorAll("[data-req]").forEach(s => s.onchange = () => {
+    if(exerciseLocked())return;
     const code = s.dataset.req, v = Number(s.value); state.required[code] = v;
     const custom=state.customCompetencies.find(c=>c.code===code);
     if(custom){
@@ -1804,11 +1811,11 @@ function drawProfile() {
       state.manual.add(code);
     } else if (v === state.predicted.codes[code].level) state.manual.delete(code); else state.manual.add(code);
     if(state.jobProposal?.applied){const item=state.jobProposal.mappings.find(m=>m.code===code);
-      if(item){item.level=v;item.reason=state.lang==="ar"?"تم تعديل المستوى يدويًا":"Required level edited by reviewer";}
+      if(item){item.level=v;item.reason="Required level edited by reviewer";item.reasonAr="تم تعديل المستوى يدويًا";item.confidence="REVIEWER_EDITED";}
     }
-    state.indicatorPlan={};drawProfile();
+    state.indicatorPlan={};state.exerciseDesign=null;drawProfile();
   });
-  const nx = document.querySelector("[data-next]"); if (nx) nx.disabled = !state.title.trim();
+  const nx = document.querySelector("[data-next]"); if (nx) nx.disabled = !state.title.trim()||!!state.jobCandidateProposal||!!state.jobReading;
 }
 
 // JD/JA suggestions remain draft until a qualified reviewer approves the job mapping.
@@ -1817,45 +1824,46 @@ function reviewJobDocument(){
   const text=(state.jobSourceText||$("jobPaste")?.value||"").trim();
   if(!state.title.trim()){msg.textContent=state.lang==="ar"?"اكتب المسمى الوظيفي الأول.":"Enter job title first.";return;}
   if(text.length<60){msg.textContent=state.lang==="ar"?"أضف وصفًا وظيفيًا واضحًا، على الأقل عدة جمل عن المسؤوليات.":"Add several sentences describing the actual job duties.";return;}
-  if(state.approvedDecisions&&Object.keys(state.approvedDecisions).length){msg.textContent=state.lang==="ar"?"النتائج معتمدة؛ أنشئ مشروعًا جديدًا علشان تغيّر الكفاءات.":"Approved results exist. Create a new project.";return;}
+  if(exerciseLocked()){msg.textContent=state.lang==="ar"?"النتائج معتمدة؛ أنشئ مشروعًا جديدًا علشان تغيّر الكفاءات.":"Approved results exist. Create a new project.";return;}
   const dept=DEPTS.find(x=>x.id===state.dept);
   const analyzed=window.AssessmentJobTools.analyze(text,COMPS,state.required,dept?.key||[],state.title);
   if(!analyzed.mappings.length){
     state.jobCandidateProposal=null;
     msg.textContent=state.lang==="ar"?"مش لاقي تطابقات كفاية في النص. زوّد تفاصيل المسؤوليات أو ضيف كفاءة مخصصة في المرحلة الثانية.":"No useful matches. Add responsibilities or create a custom competency in Stage 2.";
-    renderJobDocumentPreview();return;
+    renderJobDocumentPreview();drawProfile();return;
   }
   state.jobCandidateProposal={kind:state.jobSourceKind||"JD",
     sourceName:(state.jobFileName|| (state.lang==="ar"?"نص ملصوق":"Pasted job text")).slice(0,200),
     mappings:analyzed.mappings.map(m=>({...m,selected:true}))};
   msg.textContent=state.lang==="ar"?"دي اقتراحات أولية من المستند؛ اختَر المناسب وراجع مستوياته.":"Draft suggestions only. Review the competencies and levels.";
-  renderJobDocumentPreview();
+  renderJobDocumentPreview();drawProfile();
 }
 function renderJobDocumentPreview(){
   const host=$("jobDocPreview");if(!host)return;
   const draft=state.jobCandidateProposal;
   if(!draft?.mappings?.length){
     host.innerHTML=state.jobProposal?.applied?
-      `<div class="okbox" style="margin-top:14px">${state.lang==="ar"?"تم تطبيق اقتراحات المستند على المشروع. تقدر تراجع الكفاءات والمستويات فوق، وتكمل توزيعها على التمارين.":"Job document suggestions applied as a draft. Review levels above and exercise mapping next."}</div>`:"";
+      `<div class="okbox" style="margin-top:14px">${state.lang==="ar"?"تم تطبيق اقتراحات المستند على المشروع. تقدر تراجع الكفاءات والمستويات في الجدول بالأسفل، وتكمل توزيعها على التمارين.":"Job document suggestions applied as a draft. Review levels in the table below and exercise mapping next."}</div>`:"";
     return;
   }
   const ar=state.lang==="ar";
   host.innerHTML=`<div style="margin-top:14px" class="table-wrap">
     <h3>${ar?"راجع الاقتراحات قبل التطبيق":"Review suggestions before applying"}</h3>
-    <table><thead><tr><th>${ar?"اختيار":"Use"}</th><th>${ar?"الكفاءة":"Competency"}</th><th>${ar?"المستوى المقترح":"Proposed level"}</th><th>${ar?"الدليل من النص":"Matched wording"}</th></tr></thead>
+    <table><thead><tr><th>${ar?"اختيار":"Use"}</th><th>${ar?"الكفاءة":"Competency"}</th><th>${ar?"المستوى المقترح":"Proposed level"}</th><th>${ar?"الدليل وسبب المستوى":"Evidence & level rationale"}</th></tr></thead>
     <tbody>${draft.mappings.map((m,i)=>`<tr><td><input type="checkbox" data-job-use="${i}" ${m.selected?"checked":""}></td>
       <td>${esc(nm(m.code))} <small>${esc(m.code)}</small></td>
       <td><select data-job-level="${i}">${[1,2,3,4,5].map(v=>`<option value="${v}" ${v===m.level?"selected":""}>${v}</option>`).join("")}</select></td>
-      <td>${esc((m.hits||[]).join("، "))}</td></tr>`).join("")}</tbody></table></div>
+      <td><b>${esc(ar?(m.reasonAr||m.reason):m.reason)}</b><p class="q-ind">${esc(m.evidence||"")}</p><small>${esc((m.hits||[]).join("، "))}</small></td></tr>`).join("")}</tbody></table></div>
     <div class="row" style="margin-top:12px"><button class="primary" id="applyJobSuggestions">${ar?"تطبيق الكفاءات والمستويات المختارة":"Apply selected competency levels"}</button>
-      <span id="jobApplyMessage" class="q-ind"></span></div>
+      <button class="ghost" id="cancelJobSuggestions">${ar?"إلغاء الاقتراحات":"Discard suggestions"}</button><span id="jobApplyMessage" class="q-ind"></span></div>
     <p class="q-ind">${ar?"التطبيق يغيّر مسودة المشروع، لكنه لا يُعتبر اعتمادًا وظيفيًا أو قرار تعيين.":"Applying changes the project draft, not a validated job analysis or hiring decision."}</p>`;
   host.querySelectorAll("[data-job-use]").forEach(x=>x.onchange=()=>{
     draft.mappings[Number(x.dataset.jobUse)].selected=x.checked;
   });
   host.querySelectorAll("[data-job-level]").forEach(x=>x.onchange=()=>{
-    draft.mappings[Number(x.dataset.jobLevel)].level=Number(x.value);
+    const m=draft.mappings[Number(x.dataset.jobLevel)];m.level=Number(x.value);m.confidence="REVIEWER_EDITED";m.reason="Required level edited by reviewer";m.reasonAr="تم تعديل المستوى يدويًا";
   });
+  $("cancelJobSuggestions").onclick=()=>{state.jobCandidateProposal=null;renderJobDocumentPreview();drawProfile();$("jobDocMessage").textContent=ar?"تم إلغاء الاقتراحات غير المطبقة.":"Unapplied suggestions discarded.";};
   $("applyJobSuggestions").onclick=()=>{
     const chosen=draft.mappings.filter(m=>m.selected);
     const msg=$("jobApplyMessage");
@@ -1865,16 +1873,15 @@ function renderJobDocumentPreview(){
     }
     const customSelected=(state.customCompetencies||[]).filter(c=>state.selComps.has(c.code)).map(c=>c.code);
     state.selComps=new Set(chosen.map(x=>x.code).concat(customSelected));
-    state.manual=new Set(customSelected);
+    state.manual=new Set(customSelected.concat(chosen.filter(m=>m.confidence==="REVIEWER_EDITED").map(m=>m.code)));
     for(const m of chosen){
       state.required[m.code]=m.level;
-      state.predicted.codes[m.code]={level:m.level,why:ar?"اقتراح مستند وظيفة – يحتاج اعتماد":"Job document draft – review required"};
+      state.predicted.codes[m.code]={level:m.level,why:ar?(m.reasonAr||m.reason):m.reason};
     }
     state.jobProposal={applied:true,kind:draft.kind,sourceName:draft.sourceName,
-      mappings:chosen.map(m=>({code:m.code,name:m.name,level:m.level,hits:m.hits,
-        reason:ar?"اقتراح مستند وظيفة – مراجعة مطلوبة":"Job document suggestion; pending expert review"}))};
+      mappings:chosen.map(m=>({code:m.code,name:m.name,level:m.level,hits:m.hits,levelSignal:m.levelSignal||"",confidence:m.confidence||"REVIEW_REQUIRED",reason:m.reason||"",reasonAr:m.reasonAr||""}))};
     state.jobProfileVerified=false;state.showAllProfile=false;
-    state.jobSourceText="";state.indicatorPlan={};
+    state.indicatorPlan={};state.exerciseDesign=null;state.legacyExerciseDesign=false;
     state.designInit=true;autoMatrix();
     state.jobCandidateProposal=null;
     drawProfile();renderJobDocumentPreview();
@@ -2579,13 +2586,13 @@ async function acLoadCatalog() {
     });
     Object.keys(TRAIN).forEach(k=>delete TRAIN[k]);
     (data.training||[]).forEach(x=>{ if (COMP[x.code]) (TRAIN[x.code] ||= []).push([x.en,x.ar]); });
-    const preservedReq={...state.required},priorDesign=state.designInit,priorSel=new Set(state.selComps);
+    const preservedReq={...state.required},priorDesign=state.designInit,priorSel=new Set(state.selComps),priorManual=new Set(state.manual);
     installCustomCompetencies();
     state.catalogLoaded=true;
     applyPrediction();
-    if(state.jobProposal?.applied){
-      for(const m of state.jobProposal.mappings||[])if(COMP[m.code])state.required[m.code]=Number(m.level);
-      state.selComps=priorSel;state.designInit=priorDesign;
+    if(state.jobProposal?.applied||priorDesign||exerciseLocked()){
+      for(const [code,level] of Object.entries(preservedReq))if(COMP[code]&&Number.isInteger(Number(level)))state.required[code]=Number(level);
+      state.selComps=priorSel;state.designInit=priorDesign;state.manual=priorManual;
     }
     for(const c of state.customCompetencies||[])state.required[c.code]=Number(c.level);
     if($("profBody"))drawProfile();
@@ -2688,7 +2695,7 @@ function snapshotState() {
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
   installCustomCompetencies();
   state.predicted = predictProfile(state.title, state.dept);
 }
@@ -2705,6 +2712,7 @@ async function drawProjects() {
   } catch (_) { host.innerHTML = `<p class="q-ind">${esc(t("saveErr"))}</p>`; }
 }
 async function saveProject() {
+  if(state.jobCandidateProposal||state.jobReading){$("projMsg").textContent=state.lang==="ar"?"طبّق الاقتراحات أو ألغها قبل الحفظ.":"Apply or discard suggestions before saving.";return;}
   const db = await getDb(); if (!db) return;
   const name = ($("projName").value || "").trim() || `${state.company} · ${state.title}`;
   if(Object.keys(state.approvedDecisions||{}).length){
@@ -2821,6 +2829,7 @@ function feedbackLines(r) {
 // ============ WIRING ============
 function canLeave(n) {
   if (n >= 2 && !state.title.trim()) return t("needTitle");
+  if(n>=2&&(state.jobCandidateProposal||state.jobReading))return state.lang==="ar"?"طبّق الاقتراحات أو ألغها أولًا.":"Apply or discard job suggestions first.";
   if (n >= 3 && state.designInit && validateDesign().length) return validateDesign()[0];
   if(n>=4&&!state.legacyExerciseDesign&&!exerciseLocked()&&(!state.exerciseDesign?.reviewed||state.exerciseDesign.signature!==exerciseSignature()))return state.lang==="ar"?"راجع محتوى التمارين في مرحلة التصميم أولًا.":"Review exercise content in Design before assessment.";
   if (n >= 4 && (!state.candidates.length || !state.assessors.length) && state.stage >= 3) return t("needPeople");

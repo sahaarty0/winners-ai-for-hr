@@ -10,11 +10,11 @@ CC05:["innovation","creative","continuous improvement","الابتكار","ال�
 LC01:["coach","coaching","mentoring","mentor","develop team","train employees","تطوير الفريق","تدريب الموظفين","التوجيه","تطوير الموظفين"],
 LC02:["planning","plan","organizing","resources","scheduling","التخطيط","تخطيط","تنظيم العمل","الموارد","الجدولة"],
 LC03:["change management","transformation","lead change","إدارة التغيير","قيادة التغيير","التحول"],
-LC04:["decision making","decisions","decide","اتخاذ القرار","القرارات"],
+LC04:["decision making","decisions","decide","decision-making","make decisions","اتخاذ القرار","القرارات"],
 FC01:["business strategy","commercial","budget","profit","market","استراتيجية الأعمال","الميزانية","الربحية","السوق"],
-FC02:["communication","presentation","reporting","التواصل","العرض","التقارير"],
+FC02:["communication","presentation","reporting","prepare reports","reports","التواصل","العرض","التقارير"],
 FC03:["networking","partnerships","relationships","بناء العلاقات","الشراكات"],
-FC04:["data analysis","analyze","analytics","insights","تحليل البيانات","التحليل","المؤشرات"],
+FC04:["data analysis","analyze","analyse","analytics","insights","collect data","collect standard data","analyzing data","analysing data","تحليل البيانات","التحليل","المؤشرات"],
 FC05:["adapt","flexible","changing priorities","التكيف","المرونة"],
 FC06:["problem solving","root cause","resolve issues","حل المشكلات","الأسباب الجذرية"],
 FC07:["influence","persuasion","negotiation","التأثير","الإقناع","التفاوض"],
@@ -33,27 +33,47 @@ function hasTerm(source,raw){
  }
  return source.includes(term);
 }
+
+/* Local responsibility-scope rules. Results are drafts, not validated proficiency. */
+const SIGNALS=[
+ [5,["enterprise-wide","enterprise strategy","organization-wide","organisation-wide","board of directors","corporate strategy","strategic governance","long-term organizational strategy","across business units","على مستوى المؤسسة","استراتيجية المؤسسة","مجلس الادارة","حوكمة المؤسسة","على مستوى الشركة","استراتيجية الشركة","عبر قطاعات"]],
+ [4,["lead a team","lead the team","leads planning","lead planning","manage a team","manage the team","manage budgets","allocate resources","cross-functional","complex projects","approve","oversee","supervise","leads","manages","قيادة فريق","ادارة فريق","يدير","يشرف","اعتماد","تخصيص الموارد","عبر الادارات","مشروعات معقدة","فرق متعددة","قيادة التغيير"]],
+ [3,["independently","independent","non-routine","complex","analyze","data analysis","recommend","resolve","coordinate","investigate","develop","implement","بشكل مستقل","باستقلالية","غير روتينية","معقد","تحليل البيانات","يحلل","يوصي","يقترح","ينسق","يحقق","يطور","ينفذ","حل المشكلات"]],
+ [2,["routine","standard","defined procedures","established procedures","prepare","collect","maintain","record","update","assist","support","روتيني","روتينية","اجراءات محددة","اعداد","تجميع","تسجيل","تحديث","يساعد","يدعم","متابعة"]],
+ [1,["close supervision","direct supervision","under supervision","step-by-step","basic tasks","training only","under guidance","تحت اشراف مباشر","تحت الاشراف","تحت اشراف","بتوجيه مباشر","مهام اساسية","خطوة بخطوة"]]
+];
+const NEG=/(?:\b(?:no|not|never|without|cannot|can't|does not|do not|is not|are not)\b|(?:^|[\s،])(?:لا|ليس|ليست|غير|دون|بدون)(?:\s|$))/i;
+function clauses(text){return String(text||"").slice(0,100000).split(/[\r\n.!?;؛]+|\b(?:but|however|whereas)\b|ولكن|بينما|بل/gi).flatMap(s=>s.split(/,\s*(?=(?:no|not|without|does not|do not|never)\b)|،\s*(?=لا\s|ليس\s|غير\s|دون\s)/i)).map(norm).filter(Boolean);}
+function fallback(title){if(/(?:\b(?:trainee|intern)\b|متدرب)/.test(title))return 1;if(/(?:\b(?:junior|assistant|clerk)\b|مبتدئ|مساعد)/.test(title))return 2;return 3;}
+function directLevel(s){
+ const restricted=SIGNALS[4][1].find(t=>hasTerm(s,t));
+ if(restricted)return {level:1,signal:restricted};
+ for(const [level,terms] of SIGNALS.slice(0,4)){const hit=terms.find(t=>hasTerm(s,t));if(hit)return {level,signal:hit};}
+ return null;
+}
 function analyze(text,comps,baseLevels,deptCodes,jobTitle){
  const source=norm(String(text||"").slice(0,100000));
  if(source.length<60)return {mappings:[],totalMatches:0,notice:"DOCUMENT_TOO_SHORT"};
- const title=norm(jobTitle||"");
- const management=/(manager|director|head of|lead|supervisor|رئيس|مدير|قائد|مشرف)/.test(title);
- const executive=/(director|head of|chief|رئيس قطاع|مدير عام|المدير التنفيذي)/.test(title);
- const result=[];
+ const title=norm(jobTitle||""),segments=clauses(text),result=[];
  for(const c of comps||[]){
    if(!c||c.custom||!K[c.code])continue;
-   const hits=K[c.code].filter(x=>hasTerm(source,x));
-   if(!hits.length)continue;
-   const score=hits.length+((deptCodes||[]).includes(c.code)?1:0);
-   let level=Math.max(1,Math.min(5,Number(baseLevels?.[c.code])||3));
-   if(c.code.startsWith("LC")&&management)level=Math.max(level,4);
-   if(c.code.startsWith("LC")&&executive)level=Math.max(level,5);
-   if(executive&&["FC01","FC07","FC04"].includes(c.code))level=Math.max(level,4);
-   result.push({code:c.code,name:c.en||c.ar||c.code,level,score,hits:hits.slice(0,5),
-     reason:"Draft match from JD/JA: "+hits.slice(0,3).join(", ")+". Validate level against job analysis."});
+   const evidence=[];
+   for(const s of segments){
+     if(NEG.test(s))continue;
+     const hits=K[c.code].filter(x=>hasTerm(s,x));
+     if(!hits.length)continue;
+     const lev=directLevel(s);
+     evidence.push({hits,clause:s.slice(0,240),level:lev?.level||fallback(title),signal:lev?.signal||"",direct:!!lev});
+   }
+   if(!evidence.length)continue;
+   const explicit=evidence.filter(e=>e.direct),best=(explicit.length?explicit:evidence).slice().sort((a,b)=>b.level-a.level||b.hits.length-a.hits.length)[0];
+   const hits=[...new Set(evidence.flatMap(e=>e.hits))],level=best.level;
+   result.push({code:c.code,name:c.en||c.ar||c.code,level,score:hits.length+((deptCodes||[]).includes(c.code)?1:0),hits:hits.slice(0,5),evidence:best.clause,levelSignal:best.signal,confidence:best.direct?"DIRECT_RULE":"REVIEW_REQUIRED",
+     reason:best.direct?"JD/JA scope cue: "+best.signal+" → L"+level:"No explicit scope cue; provisional L"+level+"; reviewer must confirm.",
+     reasonAr:best.direct?"دلالة نطاق المسؤولية: "+best.signal+" ← المستوى "+level:"لا يوجد دليل صريح على نطاق المسؤولية؛ المستوى "+level+" مقترح ويحتاج مراجعة."});
  }
  result.sort((a,b)=>b.score-a.score||a.code.localeCompare(b.code));
- return {mappings:result.slice(0,8),totalMatches:result.length,notice:result.length?"DRAFT_MATCH":"NO_MATCH"};
+ return {mappings:result,totalMatches:result.length,notice:result.length?"DRAFT_MATCH":"NO_MATCH"};
 }
 const loading={};
 function loadScript(url,flag){

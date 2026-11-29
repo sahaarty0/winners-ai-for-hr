@@ -72,4 +72,33 @@ check('Backend saves unapproved proposals, not automatic approvals',()=>{
  assert.ok(backend.includes("job_competency_level_unapproved"));
  assert.ok(backend.includes('Job_Profile_Proposals'));
 });
+
+check('Scope levels change for identical job title independently of previous levels',()=>{
+ const low=tools.analyze('Collect standard data and prepare routine reporting under close supervision, then escalate any anomalies.',comps,{FC04:5},[],'Data Analyst');
+ const high=tools.analyze('Lead complex data analysis across business units and recommend strategic actions based on evidence.',comps,{FC04:1},[],'Data Analyst');
+ assert.equal(low.mappings.find(m=>m.code==='FC04').level,1);
+ assert.equal(high.mappings.find(m=>m.code==='FC04').level,5);
+});
+check('Negated responsibility does not create a competency',()=>{
+ const c=[{code:'LC04',en:'Decision Making'},...comps];
+ const a=tools.analyze('No authority for decision making. Independently conduct data analysis and review information quality.',c,{},[],'Analyst');
+ assert.equal(a.mappings.some(m=>m.code==='LC04'),false);
+ assert.equal(a.mappings.find(m=>m.code==='FC04').level,3);
+});
+check('Arabic responsibility scope changes level and includes rationale',()=>{
+ const a=tools.analyze('يقوم الموظف بتحليل البيانات تحت إشراف مباشر. يلتزم بالإجراءات المحددة في تنفيذ جميع المهام.',comps,{FC04:5},[],'محلل');
+ assert.equal(a.mappings.find(m=>m.code==='FC04').level,1);
+ assert.ok(a.mappings.find(m=>m.code==='FC04').reasonAr);
+});
+check('Applied selection survives refresh and unapplied drafts block progression',()=>{
+ assert.ok(html.includes('state.jobCandidateProposal||state.jobReading'));
+ assert.ok(html.includes('Object.entries(preservedReq)'));
+ assert.ok(html.includes('state.required[m.code]=m.level'));
+ assert.ok(html.includes('state.exerciseDesign=null;state.legacyExerciseDesign=false'));
+});
+check('Original Koliverastein header logo is visible and old badge removed',()=>{
+ assert.ok(html.includes('class="koliverastein-logo"'));
+ assert.ok(!html.includes('WINNERS · ASSESSMENT CENTER'));
+ assert.ok(!html.includes('WINNERS · مركز التقييم'));
+});
 console.log('Assessment Job Analysis and Custom Competency checks registered: '+n+' (plus asynchronous TXT test).');
