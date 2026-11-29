@@ -1786,6 +1786,77 @@ function drawProfile() {
   const nx = document.querySelector("[data-next]"); if (nx) nx.disabled = !state.title.trim();
 }
 
+// JD/JA suggestions remain draft until a qualified reviewer approves the job mapping.
+function reviewJobDocument(){
+  const msg=$("jobDocMessage");
+  const text=(state.jobSourceText||$("jobPaste")?.value||"").trim();
+  if(!state.title.trim()){msg.textContent=state.lang==="ar"?"اكتب المسمى الوظيفي الأول.":"Enter job title first.";return;}
+  if(text.length<60){msg.textContent=state.lang==="ar"?"أضف وصفًا وظيفيًا واضحًا، على الأقل عدة جمل عن المسؤوليات.":"Add several sentences describing the actual job duties.";return;}
+  if(state.approvedDecisions&&Object.keys(state.approvedDecisions).length){msg.textContent=state.lang==="ar"?"النتائج معتمدة؛ أنشئ مشروعًا جديدًا علشان تغيّر الكفاءات.":"Approved results exist. Create a new project.";return;}
+  const dept=DEPTS.find(x=>x.id===state.dept);
+  const analyzed=window.AssessmentJobTools.analyze(text,COMPS,state.required,dept?.key||[],state.title);
+  if(!analyzed.mappings.length){
+    state.jobCandidateProposal=null;
+    msg.textContent=state.lang==="ar"?"مش لاقي تطابقات كفاية في النص. زوّد تفاصيل المسؤوليات أو ضيف كفاءة مخصصة في المرحلة الثانية.":"No useful matches. Add responsibilities or create a custom competency in Stage 2.";
+    renderJobDocumentPreview();return;
+  }
+  state.jobCandidateProposal={kind:state.jobSourceKind||"JD",
+    sourceName:(state.jobFileName|| (state.lang==="ar"?"نص ملصوق":"Pasted job text")).slice(0,200),
+    mappings:analyzed.mappings.map(m=>({...m,selected:true}))};
+  msg.textContent=state.lang==="ar"?"دي اقتراحات أولية من المستند؛ اختَر المناسب وراجع مستوياته.":"Draft suggestions only. Review the competencies and levels.";
+  renderJobDocumentPreview();
+}
+function renderJobDocumentPreview(){
+  const host=$("jobDocPreview");if(!host)return;
+  const draft=state.jobCandidateProposal;
+  if(!draft?.mappings?.length){
+    host.innerHTML=state.jobProposal?.applied?
+      `<div class="okbox" style="margin-top:14px">${state.lang==="ar"?"تم تطبيق اقتراحات المستند على المشروع. تقدر تراجع الكفاءات والمستويات فوق، وتكمل توزيعها على التمارين.":"Job document suggestions applied as a draft. Review levels above and exercise mapping next."}</div>`:"";
+    return;
+  }
+  const ar=state.lang==="ar";
+  host.innerHTML=`<div style="margin-top:14px" class="table-wrap">
+    <h3>${ar?"راجع الاقتراحات قبل التطبيق":"Review suggestions before applying"}</h3>
+    <table><thead><tr><th>${ar?"اختيار":"Use"}</th><th>${ar?"الكفاءة":"Competency"}</th><th>${ar?"المستوى المقترح":"Proposed level"}</th><th>${ar?"الدليل من النص":"Matched wording"}</th></tr></thead>
+    <tbody>${draft.mappings.map((m,i)=>`<tr><td><input type="checkbox" data-job-use="${i}" ${m.selected?"checked":""}></td>
+      <td>${esc(nm(m.code))} <small>${esc(m.code)}</small></td>
+      <td><select data-job-level="${i}">${[1,2,3,4,5].map(v=>`<option value="${v}" ${v===m.level?"selected":""}>${v}</option>`).join("")}</select></td>
+      <td>${esc((m.hits||[]).join("، "))}</td></tr>`).join("")}</tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="applyJobSuggestions">${ar?"تطبيق الكفاءات والمستويات المختارة":"Apply selected competency levels"}</button>
+      <span id="jobApplyMessage" class="q-ind"></span></div>
+    <p class="q-ind">${ar?"التطبيق يغيّر مسودة المشروع، لكنه لا يُعتبر اعتمادًا وظيفيًا أو قرار تعيين.":"Applying changes the project draft, not a validated job analysis or hiring decision."}</p>`;
+  host.querySelectorAll("[data-job-use]").forEach(x=>x.onchange=()=>{
+    draft.mappings[Number(x.dataset.jobUse)].selected=x.checked;
+  });
+  host.querySelectorAll("[data-job-level]").forEach(x=>x.onchange=()=>{
+    draft.mappings[Number(x.dataset.jobLevel)].level=Number(x.value);
+  });
+  $("applyJobSuggestions").onclick=()=>{
+    const chosen=draft.mappings.filter(m=>m.selected);
+    const msg=$("jobApplyMessage");
+    if(!chosen.length){msg.textContent=ar?"اختَر كفاءة واحدة على الأقل.":"Select at least one competency.";return;}
+    if(Object.keys(state.ratings||{}).length||Object.keys(state.approvedDecisions||{}).length){
+      msg.textContent=ar?"فيه درجات محفوظة؛ ابدأ مشروع تقييم جديد قبل تغيير خريطة الكفاءات.":"Existing ratings must not be overwritten. Start a new project.";return;
+    }
+    const customSelected=(state.customCompetencies||[]).filter(c=>state.selComps.has(c.code)).map(c=>c.code);
+    state.selComps=new Set(chosen.map(x=>x.code).concat(customSelected));
+    state.manual=new Set(customSelected);
+    for(const m of chosen){
+      state.required[m.code]=m.level;
+      state.predicted.codes[m.code]={level:m.level,why:ar?"اقتراح مستند وظيفة – يحتاج اعتماد":"Job document draft – review required"};
+    }
+    state.jobProposal={applied:true,kind:draft.kind,sourceName:draft.sourceName,
+      mappings:chosen.map(m=>({code:m.code,name:m.name,level:m.level,hits:m.hits,
+        reason:ar?"اقتراح مستند وظيفة – مراجعة مطلوبة":"Job document suggestion; pending expert review"}))};
+    state.jobProfileVerified=false;
+    state.jobSourceText="";state.indicatorPlan={};
+    state.designInit=true;autoMatrix();
+    state.jobCandidateProposal=null;
+    drawProfile();renderJobDocumentPreview();
+    $("jobDocMessage").textContent=ar?"تم تحديث الكفاءات والمستويات. كمل توزيعها على التمارين.":"Competencies and levels updated. Continue to exercise design.";
+  };
+}
+
 // ---- Stage 2
 function r2() {
   ensureDesign();
