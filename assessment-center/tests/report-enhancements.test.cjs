@@ -8,4 +8,9 @@ const m=t.metrics(q);assert.equal(m.jobs,10);assert.equal(m.people,10);assert.eq
 const dash=t.dashboard(q,false,x=>x,x=>x);assert.ok(dash.includes("Bell curve")&&dash.includes("Line")&&dash.includes("Pie"));assert.ok(t.dashboard(q,true,x=>x,x=>x).includes("المنحنى الجرسي"));
 assert.ok(h.includes('id="portfolioDashboard"')&&h.includes('id="portfolioPdf"')&&h.includes("w.print()"));assert.ok(!h.includes('id="portfolioCsv"'));
 assert.equal(t.metrics({projects:[]}).mean,null);assert.equal(t.distribution(t.metrics({projects:[]})).reference,false);
-console.log("PASS gap/surplus, IDP, 10-job dashboard metrics, charts and PDF wiring.");
+assert.equal((dash.match(/How to read/g)||[]).length,6);
+assert.equal((dash.match(/Current result/g)||[]).length,6);
+assert.equal((dash.match(/Management action/g)||[]).length,6);
+assert.ok(dash.includes("10 of 10 jobs have 100% coverage"));assert.ok(dash.includes("120 of 120 mapped slots scored"));
+assert.ok(h.includes('frame.srcdoc=markup')&&h.includes('const printTitle="Assessment Center"')&&h.includes("disable Headers and footers"));
+console.log("PASS gap/surplus, IDP, 10-job dashboard metrics, chart explanations and isolated PDF print wiring.");

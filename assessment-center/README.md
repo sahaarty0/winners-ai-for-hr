@@ -113,3 +113,6 @@ Reports and Integration display development gap = max(0, required - actual), and
 
 ### Copyright display
 Koliverastein uses the original SVG as a faint centered watermark only, not a header logo. Desktop 4.5% opacity and mobile 3.8%; it is non-interactive. PDF print view includes the same centered mark. Browser visual and print-dialog verification remain separate from source tests.
+
+### Release 2.6.1 — chart explanations and PDF title
+All six charts include a dynamic reading guide, actual result and management action in both languages. Job number key and denominators are shown; the histogram has a labeled count axis. Print uses isolated srcdoc and the title Assessment Center instead of the portfolio URL. Browser-generated headers/footers remain a user-agent setting; disable Headers and footers in the print dialog for a URL-free PDF. No scoring logic changed.
