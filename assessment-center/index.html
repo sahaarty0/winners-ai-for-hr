@@ -328,6 +328,35 @@ html[dir="ltr"] .stepper .step {text-align:left;}
   .step:hover,button.primary:hover,button.ghost:hover,.rate button:hover{transform:none;}
 }
 
+
+/* Koliverastein subtle watermark — centered inside the working area.
+   Decorative only: no impact on tables, text selection, buttons or form focus. */
+#stage::after {
+  content:"";
+  position:fixed;
+  z-index:30;
+  top:50%;
+  left:calc(50% + 140px);
+  transform:translate(-50%,-50%);
+  width:clamp(170px,21vw,270px);
+  aspect-ratio:754/751;
+  background: url("./assets/koliverastein-watermark.svg") center/contain no-repeat;
+  opacity:.032;
+  pointer-events:none;
+  user-select:none;
+}
+html[dir="rtl"] #stage::after {left:calc(50% - 140px);}
+@media(max-width:880px) {
+  #stage::after, html[dir="rtl"] #stage::after {
+    left:50%;
+    width:min(44vw,220px);
+    opacity:.027;
+  }
+}
+@media print {
+  #stage::after {display:none;}
+}
+
 </style>
 </head>
 <body>
