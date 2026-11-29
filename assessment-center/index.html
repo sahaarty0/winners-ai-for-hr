@@ -1449,7 +1449,7 @@ const state = {
   lang: "en", stage: 1, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
   candidates: [], assessors: [], sched: {}, cand: null, ex: null,
-  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", projectId: null, projectVersion:0, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
+  company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", showAllProfile:false, projectId: null, projectVersion:0, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
 };
 const t = (k, ...a) => { const v = T[state.lang][k]; return typeof v === "function" ? v(...a) : v; };
 const L = (o) => (o && (state.lang === "ar" ? o.ar : o.en)) || "";
@@ -1727,6 +1727,8 @@ function r1() {
       <div id="jobDocPreview"></div>
     </div>
     <div class="card"><p class="q-ind" id="predSummary"></p><p class="q-ind">${esc(t("predIntro"))}</p>
+      <div class="row" style="align-items:center;margin:8px 0 10px"><span id="profileViewCount" class="q-ind" style="flex:1"></span>
+        <button class="ghost" id="toggleProfileView"></button></div>
       <div class="table-wrap"><table><thead><tr><th>${esc(t("hCode"))}</th><th>${esc(t("hComp"))}</th><th>${esc(t("hReq"))}</th><th>${esc(t("hSrc"))}</th><th>${esc(t("hWhy"))}</th></tr></thead><tbody id="profBody"></tbody></table></div>
       <div class="nav"><span></span><button class="ghost" id="resetPred">${esc(t("resetAll"))}</button></div></div>
     <div class="card"><h2>${esc(t("projTitle"))}</h2><p class="q-ind">${esc(t("projNote"))}</p>
@@ -1765,6 +1767,7 @@ function r1() {
   }
   $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
+  $("toggleProfileView").onclick=()=>{state.showAllProfile=!state.showAllProfile;drawProfile();};
   $("resetPred").onclick = () => {
     state.jobProposal=null;state.jobCandidateProposal=null;
     state.predicted=predictProfile(state.title,state.dept);
@@ -1777,7 +1780,16 @@ function drawProfile() {
   const p = state.predicted;
   $("meta").innerHTML = state.title.trim() ? `<span class="tag">${esc(t("bandTag", p.band, p.label))}</span><span class="tag warn">${esc(t("ruleTag"))}</span>` : `<span class="tag warn">${esc(t("needTitle"))}</span>`;
   $("predSummary").textContent = t("predFor", state.title.trim(), deptName(state.dept), state.manual.size);
-  $("profBody").innerHTML = COMPS.map(c => `<tr><td>${c.code}</td><td>${esc(nm(c.code))}${state.jobProposal?.applied&&state.jobProposal.mappings.some(m=>m.code===c.code)?` <span class="tag">JD/JA</span>`:""}${c.custom?` <span class="tag manual">${state.lang==="ar"?"مضافة":"Custom"}</span>`:""}</td>
+  const showProjectOnly=state.jobProposal?.applied&&!state.showAllProfile;
+  const visible=showProjectOnly?COMPS.filter(c=>state.selComps.has(c.code)):COMPS;
+  $("profileViewCount").textContent=state.lang==="ar"?
+    (showProjectOnly?`كفاءات المشروع المقترحة: ${visible.length}`:`المكتبة المتاحة: ${COMPS.length} كفاءة`):
+    (showProjectOnly?`Proposed project competencies: ${visible.length}`:`Full library: ${COMPS.length} competencies`);
+  $("toggleProfileView").textContent=state.lang==="ar"?
+    (showProjectOnly?"عرض كل كفاءات المكتبة":"عرض كفاءات المشروع فقط"):
+    (showProjectOnly?"Show full competency library":"Show project competencies only");
+  $("toggleProfileView").style.display=state.jobProposal?.applied?"":"none";
+  $("profBody").innerHTML = visible.map(c => `<tr><td>${c.code}</td><td>${esc(nm(c.code))}${state.jobProposal?.applied&&state.jobProposal.mappings.some(m=>m.code===c.code)?` <span class="tag">JD/JA</span>`:""}${c.custom?` <span class="tag manual">${state.lang==="ar"?"مضافة":"Custom"}</span>`:""}</td>
     <td><select data-req="${c.code}" aria-label="${esc(nm(c.code))}">${[1,2,3,4,5].map(v => `<option ${state.required[c.code] === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
     <td>${state.manual.has(c.code) ? `<span class="tag manual">${esc(t("manual"))}</span>` : `<span class="tag">${esc(t("predicted"))}</span>`}</td>
     <td class="q-ind">${esc(state.jobProposal?.applied?state.jobProposal.mappings.find(m=>m.code===c.code)?.reason||(p.codes[c.code]?.why||""):(p.codes[c.code]?.why||""))}</td></tr>`).join("");
@@ -1860,7 +1872,7 @@ function renderJobDocumentPreview(){
     state.jobProposal={applied:true,kind:draft.kind,sourceName:draft.sourceName,
       mappings:chosen.map(m=>({code:m.code,name:m.name,level:m.level,hits:m.hits,
         reason:ar?"اقتراح مستند وظيفة – مراجعة مطلوبة":"Job document suggestion; pending expert review"}))};
-    state.jobProfileVerified=false;
+    state.jobProfileVerified=false;state.showAllProfile=false;
     state.jobSourceText="";state.indicatorPlan={};
     state.designInit=true;autoMatrix();
     state.jobCandidateProposal=null;
