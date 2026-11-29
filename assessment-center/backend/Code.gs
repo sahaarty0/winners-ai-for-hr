@@ -1,87 +1,308 @@
 /**
- * Winners Assessment Center - Google Sheets backend (Apps Script web app).
- * Setup: open the Google Sheet > Extensions > Apps Script > paste this file >
- * run setup() once (authorise) > Deploy > New deployment > Web app:
- *   Execute as: Me   |   Who has access: Anyone
- * Copy the web app URL into the page (Backend box). Codes live in the "Access" sheet (SHA-256).
- * Roles: admin (read/write/delete), assessor (read/write), viewer (read only).
- * NOTE: access codes are shared secrets over HTTPS, not full user authentication.
- * Do not store real candidate data until data-protection (Egypt PDPL 151/2020) review is done.
+ * Winners Assessment Center - Google Workspace Backend v2 (2026-11-29)
+ * SECURITY: deploy only after configuring Script Property ASSESSMENT_GOOGLE_CLIENT_ID.
+ * The Google ID token is verified by Google for every request. Legacy access codes are disabled.
+ * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
+ * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
+var AC_VERSION = '2.0.0';
 var CHUNK = 40000, MAXCH = 5;
-
-function sha_(s) {
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
-    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
-}
-function sheet_(name, headers) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(headers); }
+var AC_HEADERS = {
+  'Projects':['project_id','name','company','saved_at','data_1','data_2','data_3','data_4','data_5','revision','status','updated_by','updated_at'],
+  'Access':['code_sha256','role','name','status','created_at','email','scope','last_seen_at','idp'],
+  'Audit_Log':['timestamp','action','entity','entity_id','actor','notes','request_id','before_hash','after_hash','context'],
+  'Project_Access':['project_id','user_email','project_role','status','granted_by','granted_at','expires_at'],
+  'Assessor_Assignments':['project_id','candidate_id','exercise_id','assessor_id','assessor_email','status','assigned_by','assigned_at'],
+  'Observations':['observation_id','project_id','candidate_id','exercise_id','competency_code','assessor_id','assessor_email','evidence','status','recorded_at'],
+  'Ratings':['rating_id','project_id','candidate_id','exercise_id','competency_code','assessor_id','assessor_email','rating','observation_id','recorded_at'],
+  'Decisions':['decision_id','project_id','candidate_id','decision','ratings_json','reason','approved_by','approved_at','evidence_count','mapping_version','status'],
+  'Project_Versions':['version_id','project_id','revision','changed_at','changed_by','sha256','data_1','data_2','data_3','data_4','data_5'],
+  'Exercise_Competencies':['project_id','exercise_id','competency_code','approved','approved_by','updated_at'],
+  'Validation_Results':['test_id','stage','test_name','expected_result','observed_result','status','tested_by','tested_at'],
+  'System_Config':['key','value','status','owner','notes'],
+  'Assessor_Calibration':['session_id','assessor_email','training_date','exercise','agreement_metric','result','reviewed_by','status']
+};
+function sheet_(name) {
+  var ss=SpreadsheetApp.getActiveSpreadsheet(), sh=ss.getSheetByName(name);
+  if (!sh) {
+    if (!AC_HEADERS[name]) throw new Error('unknown_sheet');
+    sh=ss.insertSheet(name); sh.getRange(1,1,1,AC_HEADERS[name].length).setValues([AC_HEADERS[name]]);
+    sh.setFrozenRows(1);
+  }
   return sh;
 }
 function setup() {
-  sheet_('Projects', ['project_id', 'name', 'company', 'saved_at', 'data_1', 'data_2', 'data_3', 'data_4', 'data_5']);
-  sheet_('Audit_Log', ['timestamp', 'action', 'entity', 'entity_id', 'actor', 'notes']);
-  var acc = sheet_('Access', ['code_sha256', 'role', 'name', 'status', 'created_at']);
-  if (acc.getLastRow() < 2) {
-    var code = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-    acc.appendRow([sha_(code), 'admin', 'Admin', 'active', new Date()]);
-    Logger.log('FIRST ADMIN CODE (shown once, store it safely): ' + code);
+  Object.keys(AC_HEADERS).forEach(function(name) {
+    var sh=sheet_(name), headers=AC_HEADERS[name];
+    if (sh.getMaxColumns()<headers.length) sh.insertColumnsAfter(sh.getMaxColumns(),headers.length-sh.getMaxColumns());
+    sh.getRange(1,1,1,headers.length).setValues([headers]);
+  });
+  Logger.log('Backend schema ready. Set ASSESSMENT_GOOGLE_CLIENT_ID Script Property and provision Access.email.');
+}
+function safe_(value) {
+  if (value===null||value===undefined) return '';
+  if (typeof value==='number'||typeof value==='boolean'||Object.prototype.toString.call(value)==='[object Date]') return value;
+  var s=String(value);
+  return /^[=+\-@\t\r]/.test(s) ? "'"+s : s;
+}
+function rows_(name) {
+  var values=sheet_(name).getDataRange().getValues(), head=values[0]||[];
+  return values.slice(1).map(function(v,i) {
+    var item={_row:i+2};
+    head.forEach(function(h,k){item[h]=v[k]===undefined?'':v[k];});
+    return item;
+  }).filter(function(x){return Object.keys(x).some(function(k){return k!=='_row'&&String(x[k]).trim()!=='';});});
+}
+function append_(name,fields) {
+  var sh=sheet_(name), headers=AC_HEADERS[name];
+  if (!headers) throw new Error('unsupported_table');
+  sh.appendRow(headers.map(function(h){return safe_(fields[h]);}));
+}
+function now_(){return new Date().toISOString();}
+function hash_(v) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(v),Utilities.Charset.UTF_8)
+    .map(function(b){return ('0'+(b&255).toString(16)).slice(-2);}).join('');
+}
+function out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function fail_(error){return {ok:false,error:error};}
+function cleanId_(v){return /^[a-zA-Z0-9_-]{1,90}$/.test(String(v||''))?String(v):null;}
+function validMail_(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||''));}
+function getConfig_(key,defaultVal) {
+  var row=rows_('System_Config').filter(function(x){return x.key===key;})[0];
+  return row ? String(row.value) : defaultVal;
+}
+function auth_(token) {
+  var clientId=PropertiesService.getScriptProperties().getProperty('ASSESSMENT_GOOGLE_CLIENT_ID');
+  if (!clientId) throw new Error('google_login_not_configured');
+  if (!token||String(token).length<80||String(token).length>12000) throw new Error('login_required');
+  var response=UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(token),{muteHttpExceptions:true});
+  if (response.getResponseCode()!==200) throw new Error('invalid_login');
+  var p=JSON.parse(response.getContentText());
+  var email=String(p.email||'').trim().toLowerCase();
+  var issuer=p.iss==='accounts.google.com'||p.iss==='https://accounts.google.com';
+  var verified=p.email_verified===true||p.email_verified==='true';
+  if (!issuer||String(p.aud)!==String(clientId)||!verified||Number(p.exp)*1000<Date.now()||!validMail_(email)) throw new Error('invalid_login');
+  var person=rows_('Access').filter(function(r){
+    return String(r.email||'').trim().toLowerCase()===email && String(r.status||'').toLowerCase()==='active'
+      && ['admin','manager','assessor','viewer'].indexOf(String(r.role||''))>=0;
+  })[0];
+  if (!person) throw new Error('not_authorized');
+  return {email:email,role:String(person.role),name:String(person.name||email)};
+}
+function audit_(action,id,u,notes,before,after) {
+  append_('Audit_Log',{timestamp:now_(),action:action,entity:'assessment_project',entity_id:id,actor:u.email,
+    notes:notes||'',request_id:Utilities.getUuid(),before_hash:before||'',after_hash:after||'',context:AC_VERSION});
+}
+function mutate_(fn) {
+  var lock=LockService.getScriptLock();lock.waitLock(25000);
+  try {return fn();} finally {lock.releaseLock();}
+}
+function proj_(id){return rows_('Projects').filter(function(x){return String(x.project_id)===String(id);})[0]||null;}
+function projectGranted_(u,id,write) {
+  if (u.role==='admin') return true;
+  var p=proj_(id), own=Boolean(p&&String(p.updated_by||'').toLowerCase()===u.email);
+  if (u.role==='manager'&&own) return true;
+  var allowed=rows_('Project_Access').some(function(r){
+    return String(r.project_id)===id&&String(r.user_email).toLowerCase()===u.email&&String(r.status)==='active'
+      && (!r.expires_at||new Date(r.expires_at).getTime()>Date.now())
+      && (write?String(r.project_role)==='manager':['manager','viewer'].indexOf(String(r.project_role))>=0);
+  });
+  return allowed;
+}
+function snapshot_(p){return [p.data_1,p.data_2,p.data_3,p.data_4,p.data_5].join('');}
+function snapshotChunks_(v){var a=[];for(var i=0;i<MAXCH;i++)a.push(v.slice(i*CHUNK,(i+1)*CHUNK));return a;}
+function catalog_() {
+  return {ok:true,version:AC_VERSION,
+    competencies:rows_('Competencies').filter(function(x){return x.status==='active';})
+      .map(function(x){return {code:String(x.code),en:x.name_en,ar:x.name_ar,definition:x.definition_en,version:x.version};}),
+    indicators:rows_('Indicators').map(function(x){return {code:String(x.competency_code),level:Number(x.level),en:String(x.indicator_en||''),ar:String(x.indicator_ar||''),ar_review:String(x.arabic_review_status||'PENDING_SME_REVIEW')};}),
+    questions:rows_('Questions').map(function(x){return {id:String(x.question_id),code:String(x.competency_code),level:x.level,en:x.question_en,ar:x.question_ar,status:x.status};}),
+    training:rows_('Training_Resources').map(function(x){return {id:x.resource_id,code:String(x.competency_code),en:x.text_en,ar:x.text_ar,status:x.status};}),
+    jobs:rows_('Jobs').map(function(x){return {id:x.job_id,en:x.job_title_en,ar:x.job_title_ar,department:x.department,status:x.status,job_analysis_ref:x.job_analysis_ref||'',version:x.version||''};}),
+    jobMappings:rows_('Job_Competencies').map(function(x){return {job_id:x.job_id,code:x.competency_code,level:Number(x.required_level),weight:Number(x.weight)||0,status:x.status,approved_by:x.approved_by||'',job_analysis_ref:x.job_analysis_ref||''};}),
+    notice:'Arabic translations, questions and training resources require SME review; no validated job profile loaded unless mapped and approved.'};
+}
+function list_(u) {
+  var items=rows_('Projects').filter(function(p){return p.status!=='archived'&&projectGranted_(u,String(p.project_id),false);})
+    .map(function(p){return {id:String(p.project_id),name:String(p.name),company:String(p.company),savedAt:Number(p.saved_at)||0,revision:Number(p.revision)||0};});
+  return {ok:true,items:items};
+}
+function get_(u,id) {
+  if (!id||!projectGranted_(u,id,false)) return fail_('access_denied');
+  if (u.role==='assessor') return fail_('use_assigned_work');
+  var p=proj_(id);
+  if (!p||p.status==='archived') return fail_('not_found');
+  var snap=snapshot_(p), o;
+  try {o=JSON.parse(snap);}catch(_){return fail_('corrupt_project');}
+  // Never treat user-editable snapshot ratings as authenticated ratings.
+  o.ratings={};o.notes={};o.final={};
+  var latest={};rows_('Ratings').filter(function(r){return r.project_id===id;})
+    .forEach(function(r){var key=[r.candidate_id,r.exercise_id,r.competency_code,r.assessor_id].join('|');latest[key]=r;});
+  Object.keys(latest).forEach(function(k){var v=Number(latest[k].rating);if(v>=1&&v<=5&&String(latest[k].rating)!=='')o.ratings[k]=v;});
+  rows_('Observations').filter(function(r){return r.project_id===id&&r.status==='OBSERVED';})
+    .forEach(function(r){o.notes[[r.candidate_id,r.exercise_id,r.assessor_id].join('|')]=String(r.evidence||'');});
+  var decisions={};rows_('Decisions').filter(function(d){return d.project_id===id&&d.status==='approved';})
+    .forEach(function(d){decisions[d.candidate_id]={decision:d.decision,approved_by:d.approved_by,approved_at:d.approved_at};try{o.final=Object.assign(o.final,JSON.parse(d.ratings_json));}catch(_){}});
+  audit_('project_read',id,u,'project details opened','','');
+  return {ok:true,item:{id:id,name:p.name,company:p.company,savedAt:Number(p.saved_at),revision:Number(p.revision)||0,data:JSON.stringify(o),decisions:decisions}};
+}
+function assignmentRows_(id){return rows_('Assessor_Assignments').filter(function(r){return String(r.project_id)===id&&String(r.status)==='active';});}
+function storeAssignments_(u,id,o) {
+  var assignments=sheet_('Assessor_Assignments'),sc=sheet_('Exercise_Competencies');
+  // Old assignments are deactivated, preserving history in audit records.
+  assignmentRows_(id).forEach(function(r){assignments.getRange(r._row,6).setValue('replaced');});
+  rows_('Exercise_Competencies').filter(function(r){return String(r.project_id)===id&&String(r.approved)==='yes';})
+    .forEach(function(r){sc.getRange(r._row,4).setValue('replaced');});
+  var assessors=(o.assessors||[]).filter(function(a){return a&&a.id&&validMail_(a.email);});
+  var selected=(o.selComps||[]),exs=(o.selEx||[]);
+  Object.keys(o.matrix||{}).forEach(function(pair){
+    if (!o.matrix[pair]) return;var pts=pair.split('|');if(pts.length!==2||exs.indexOf(pts[0])<0||selected.indexOf(pts[1])<0)return;
+    append_('Exercise_Competencies',{project_id:id,exercise_id:pts[0],competency_code:pts[1],approved:'yes',approved_by:u.email,updated_at:now_()});
+  });
+  Object.keys(o.sched||{}).forEach(function(pair){
+    var pts=pair.split('|'),ass=assessors.filter(function(a){return a.id===o.sched[pair];})[0];
+    if(!ass||pts.length!==2)return;
+    append_('Assessor_Assignments',{project_id:id,candidate_id:pts[0],exercise_id:pts[1],assessor_id:ass.id,
+      assessor_email:String(ass.email).trim().toLowerCase(),status:'active',assigned_by:u.email,assigned_at:now_()});
+  });
+}
+function set_(u,b) {
+  if (['admin','manager'].indexOf(u.role)<0) return fail_('read_only');
+  var id=cleanId_(b.id), data=String(b.data||'');
+  if(!id||data.length>CHUNK*MAXCH||data.length<2)return fail_('invalid_project_data');
+  var obj;try{obj=JSON.parse(data);}catch(_){return fail_('invalid_json');}
+  if (!obj||typeof obj!=='object'||!Array.isArray(obj.candidates)||!Array.isArray(obj.assessors)
+    ||!Array.isArray(obj.selComps)||!Array.isArray(obj.selEx)||!obj.matrix)return fail_('invalid_project_schema');
+  if (obj.candidates.length>120||obj.assessors.length>60||obj.selComps.length>30) return fail_('too_many_items');
+  var p=proj_(id);
+  if(p&&!projectGranted_(u,id,true))return fail_('access_denied');
+  if(p&&p.status==='archived')return fail_('archived_project');
+  var expected=Number(b.expectedVersion||0),oldRev=p?Number(p.revision)||0:0;
+  if(p&&oldRev!==expected)return fail_('conflict_reload_project');
+  // Discard client-provided ratings and approvals. Only authenticated submissions count.
+  obj.notes={};obj.ratings={};obj.final={};delete obj.approvedDecisions;
+  data=JSON.stringify(obj);
+  if(data.length>CHUNK*MAXCH)return fail_('too_large');
+  var old=p?snapshot_(p):'',oldHash=old?hash_(old):'',parts=snapshotChunks_(data),updated=now_(),rev=oldRev+1;
+  if(p) {
+    append_('Project_Versions',{version_id:Utilities.getUuid(),project_id:id,revision:oldRev,changed_at:updated,changed_by:u.email,
+      sha256:oldHash,data_1:p.data_1,data_2:p.data_2,data_3:p.data_3,data_4:p.data_4,data_5:p.data_5});
+    sheet_('Projects').getRange(p._row,1,1,13).setValues([[id,safe_(b.name||p.name),safe_(b.company||p.company),Date.now()].concat(parts,[rev,'active',u.email,updated])]);
+  } else {
+    append_('Projects',{project_id:id,name:String(b.name||''),company:String(b.company||''),saved_at:Date.now(),
+      data_1:parts[0],data_2:parts[1],data_3:parts[2],data_4:parts[3],data_5:parts[4],revision:rev,status:'active',updated_by:u.email,updated_at:updated});
+    append_('Project_Access',{project_id:id,user_email:u.email,project_role:'manager',status:'active',granted_by:u.email,granted_at:updated});
+  }
+  storeAssignments_(u,id,obj);
+  audit_('project_saved',id,u,'revision '+rev,oldHash,hash_(data));
+  return {ok:true,id:id,revision:rev,savedAt:Date.now()};
+}
+function delete_(u,id) {
+  if(u.role!=='admin')return fail_('admin_only');
+  var p=proj_(id);if(!p)return fail_('not_found');
+  sheet_('Projects').getRange(p._row,11).setValue('archived');
+  audit_('project_archived',id,u,'soft archive','',hash_(snapshot_(p)));
+  return {ok:true};
+}
+function assigned_(u) {
+  if(u.role!=='assessor')return fail_('assessor_only');
+  var out=assignmentRows_().filter(function(r){return String(r.assessor_email).toLowerCase()===u.email;});
+  var comps=rows_('Exercise_Competencies').filter(function(x){return x.approved==='yes';});
+  return {ok:true,assignments:out.map(function(r){
+    var p=proj_(String(r.project_id));
+    return {project_id:String(r.project_id),project_name:p?p.name:'',
+      candidate_id:String(r.candidate_id),exercise_id:String(r.exercise_id),assessor_id:String(r.assessor_id),
+      competencies:comps.filter(function(c){return c.project_id===r.project_id&&c.exercise_id===r.exercise_id;}).map(function(c){return c.competency_code;})};
+  })};
+}
+function submitRating_(u,b) {
+  if(u.role!=='assessor')return fail_('assessor_only');
+  var id=cleanId_(b.project_id),cand=cleanId_(b.candidate_id),ex=cleanId_(b.exercise_id),code=cleanId_(b.competency_code);
+  if(!id||!cand||!ex||!code)return fail_('invalid_rating_key');
+  var assignment=assignmentRows_(id).filter(function(r){return r.candidate_id===cand&&r.exercise_id===ex&&String(r.assessor_email).toLowerCase()===u.email;})[0];
+  if(!assignment||!proj_(id)||proj_(id).status==='archived')return fail_('not_assigned');
+  var mapped=rows_('Exercise_Competencies').some(function(c){return c.project_id===id&&c.exercise_id===ex&&c.competency_code===code&&c.approved==='yes';});
+  if(!mapped)return fail_('competency_not_in_exercise');
+  var rating=b.rating===null||b.rating===''?null:Number(b.rating),evidence=String(b.evidence||'').trim();
+  if(rating!==null&&(!Number.isInteger(rating)||rating<1||rating>5))return fail_('invalid_rating');
+  if(evidence.length<(rating===null?10:25))return fail_('describe_observed_behavior');
+  var oid=Utilities.getUuid(),stamp=now_(),status=rating===null?'NOT_OBSERVED':'OBSERVED';
+  append_('Observations',{observation_id:oid,project_id:id,candidate_id:cand,exercise_id:ex,competency_code:code,
+    assessor_id:assignment.assessor_id,assessor_email:u.email,evidence:evidence,status:status,recorded_at:stamp});
+  append_('Ratings',{rating_id:Utilities.getUuid(),project_id:id,candidate_id:cand,exercise_id:ex,competency_code:code,
+    assessor_id:assignment.assessor_id,assessor_email:u.email,rating:rating===null?'':rating,observation_id:oid,recorded_at:stamp});
+  audit_('assessor_evidence_submitted',id,u,'candidate '+cand+'; exercise '+ex+'; competency '+code,'','');
+  return {ok:true,status:status};
+}
+function jobApproval_(o) {
+  var title=String(o.title||'').trim().toLowerCase(),dept=String(o.dept||'').trim().toLowerCase();
+  var jobs=rows_('Jobs');
+  var job=jobs.filter(function(j){return String(j.job_title_en||'').trim().toLowerCase()===title ||
+    String(j.job_title_ar||'').trim().toLowerCase()===title;})
+    .filter(function(j){return String(j.department||'').toLowerCase()===dept && ['approved','active'].indexOf(String(j.status||'').toLowerCase())>=0&&j.job_analysis_ref;})[0];
+  if(!job)return null;
+  var all=rows_('Job_Competencies').filter(function(m){return String(m.job_id)===String(job.job_id)&&String(m.status).toLowerCase()==='approved'
+    &&m.approved_by&&m.job_analysis_ref;});
+  return all.length?{job:job,mappings:all}:null;
+}
+function finalize_(u,b) {
+  if(['admin','manager'].indexOf(u.role)<0)return fail_('manager_only');
+  var id=cleanId_(b.project_id),cand=cleanId_(b.candidate_id);
+  if(!id||!cand||!projectGranted_(u,id,true))return fail_('access_denied');
+  var p=proj_(id);if(!p)return fail_('not_found');
+  var o;try{o=JSON.parse(snapshot_(p));}catch(_){return fail_('invalid_snapshot');}
+  if(!(o.candidates||[]).some(function(c){return c.id===cand;}))return fail_('candidate_not_found');
+  var job=jobApproval_(o);if(!job)return fail_('job_mapping_missing');
+  var selected=o.selComps||[],exs=o.selEx||[];
+  if(selected.length<1||exs.length<3)return fail_('assessment_design_incomplete');
+  var approved=job.mappings.map(function(m){return m.competency_code;});
+  if(selected.some(function(c){return approved.indexOf(c)<0;}))return fail_('job_competency_unapproved');
+  var checklist=['purpose','job','train','indep','consent','access','fair','data'];
+  if(checklist.some(function(k){return !o.checks||o.checks[k]!==true;}))return fail_('checklist_incomplete');
+  var matrix=o.matrix||{};
+  var countByEx={};
+  selected.forEach(function(c){var count=0;exs.forEach(function(ex){if(matrix[ex+'|'+c]){count++;countByEx[ex]=(countByEx[ex]||0)+1;}});if(count<2)countByEx._missing=true;});
+  if(countByEx._missing||exs.some(function(ex){return (countByEx[ex]||0)>5;}))return fail_('exercise_coverage_incomplete');
+  var latest={},ratingRows=rows_('Ratings').filter(function(r){return r.project_id===id&&r.candidate_id===cand;});
+  ratingRows.forEach(function(r){latest[[r.exercise_id,r.competency_code,r.assessor_email].join('|')]=r;});
+  var votes=Object.keys(latest).map(function(k){return latest[k];}).filter(function(r){return r.rating!==''&&Number(r.rating)>=1&&Number(r.rating)<=5;});
+  for(var i=0;i<selected.length;i++){
+    var code=selected[i],evs=exs.filter(function(ex){return matrix[ex+'|'+code];});
+    var scored=evs.filter(function(ex){return votes.some(function(v){return v.exercise_id===ex&&v.competency_code===code;});});
+    var assessorSet={};votes.filter(function(v){return v.competency_code===code&&evs.indexOf(v.exercise_id)>=0;})
+      .forEach(function(v){assessorSet[String(v.assessor_email)]=true;});
+    if(scored.length<evs.length||scored.length<2||Object.keys(assessorSet).length<2)return fail_('evidence_incomplete');
+  }
+  var finals=b.finalRatings||{};
+  if(selected.some(function(c){return !Number.isInteger(Number(finals[c]))||Number(finals[c])<1||Number(finals[c])>5;}))return fail_('final_ratings_incomplete');
+  var decision=String(b.decision||''),reason=String(b.reason||'').trim();
+  if(['Ready','Development','Not Ready'].indexOf(decision)<0||reason.length<20)return fail_('human_decision_required');
+  append_('Decisions',{decision_id:Utilities.getUuid(),project_id:id,candidate_id:cand,decision:decision,ratings_json:JSON.stringify(finals),
+    reason:reason,approved_by:u.email,approved_at:now_(),evidence_count:votes.length,mapping_version:job.job.version||'',
+    status:'approved'});
+  audit_('final_decision_approved',id,u,'candidate '+cand+'; decision '+decision,'',hash_(JSON.stringify(finals)));
+  return {ok:true,candidate_id:cand,decision:decision,approved_by:u.email};
+}
+function doPost(e){
+  try {
+    if(!e||!e.postData||!e.postData.contents)return out_(fail_('empty_request'));
+    var b=JSON.parse(e.postData.contents);
+    var u=auth_(b.id_token),act=String(b.action||'');
+    if(act==='ping')return out_({ok:true,role:u.role,name:u.name,email:u.email,backend:AC_VERSION});
+    if(act==='catalog')return out_(catalog_());
+    if(act==='list')return out_(list_(u));
+    if(act==='get')return out_(get_(u,cleanId_(b.id)));
+    if(act==='assigned')return out_(assigned_(u));
+    if(act==='set')return out_(mutate_(function(){return set_(u,b);}));
+    if(act==='delete')return out_(mutate_(function(){return delete_(u,cleanId_(b.id));}));
+    if(act==='submitRating')return out_(mutate_(function(){return submitRating_(u,b);}));
+    if(act==='finalize')return out_(mutate_(function(){return finalize_(u,b);}));
+    return out_(fail_('unsupported_action'));
+  }catch(err){
+    var msg=String(err&&err.message||'error');
+    var permitted=['google_login_not_configured','login_required','invalid_login','not_authorized','access_denied',
+      'conflict_reload_project','too_large','not_assigned','incomplete','read_only'];
+    return out_(fail_(permitted.indexOf(msg)>=0?msg:'request_failed'));
   }
 }
-/** Add a user: addUser_('assessor','Name') then read the code from the log. */
-function addUser_(role, name) {
-  var code = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-  sheet_('Access', []).appendRow([sha_(code), role, name, 'active', new Date()]);
-  Logger.log(name + ' (' + role + ') code: ' + code);
-}
-function who_(code) {
-  if (!code) return null;
-  var h = sha_(String(code)), rows = sheet_('Access', []).getDataRange().getValues();
-  for (var i = 1; i < rows.length; i++) if (rows[i][0] === h && rows[i][3] === 'active') return { role: rows[i][1], name: rows[i][2] };
-  return null;
-}
-function audit_(action, id, actor, notes) {
-  sheet_('Audit_Log', []).appendRow([new Date().toISOString(), action, 'project', id, actor, notes || '']);
-}
-function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-
-function doPost(e) {
-  var lock = LockService.getScriptLock();
-  try {
-    var b = JSON.parse(e.postData.contents), u = who_(b.code);
-    if (!u) return out_({ ok: false, error: 'access_denied' });
-    var sh = sheet_('Projects', []), rows = sh.getDataRange().getValues();
-    if (b.action === 'ping') return out_({ ok: true, role: u.role, name: u.name });
-    if (b.action === 'list') {
-      var items = [];
-      for (var i = 1; i < rows.length; i++) items.push({ id: rows[i][0], name: rows[i][1], company: rows[i][2], savedAt: Number(rows[i][3]) });
-      return out_({ ok: true, items: items });
-    }
-    if (b.action === 'get') {
-      for (var j = 1; j < rows.length; j++) if (rows[j][0] === b.id) return out_({ ok: true, item: { id: rows[j][0], name: rows[j][1], company: rows[j][2], savedAt: Number(rows[j][3]), data: rows[j].slice(4, 4 + MAXCH).join('') } });
-      return out_({ ok: false, error: 'not_found' });
-    }
-    if (u.role === 'viewer') return out_({ ok: false, error: 'read_only' });
-    lock.waitLock(20000);
-    if (b.action === 'set') {
-      var d = String(b.data || '');
-      if (d.length > CHUNK * MAXCH) return out_({ ok: false, error: 'too_large' });
-      var parts = []; for (var k = 0; k < MAXCH; k++) parts.push(d.slice(k * CHUNK, (k + 1) * CHUNK));
-      var row = [b.id, b.name || '', b.company || '', Date.now()].concat(parts), at = -1;
-      for (var m = 1; m < rows.length; m++) if (rows[m][0] === b.id) at = m + 1;
-      if (at > 0) sh.getRange(at, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
-      audit_('project_saved', b.id, u.name, u.role);
-      return out_({ ok: true });
-    }
-    if (b.action === 'delete') {
-      if (u.role !== 'admin') return out_({ ok: false, error: 'admin_only' });
-      for (var n = rows.length - 1; n >= 1; n--) if (rows[n][0] === b.id) { sh.deleteRow(n + 1); audit_('project_deleted', b.id, u.name, ''); return out_({ ok: true }); }
-      return out_({ ok: false, error: 'not_found' });
-    }
-    return out_({ ok: false, error: 'bad_action' });
-  } catch (err) {
-    return out_({ ok: false, error: 'server_error' });
-  } finally { try { lock.releaseLock(); } catch (_) {} }
-}
-function doGet() { return out_({ ok: true, service: 'winners-assessment-center' }); }
+function doGet(){return out_({ok:true,service:'Winners Assessment Center',version:AC_VERSION,login:'google_identity_required'});}
