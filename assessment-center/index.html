@@ -376,7 +376,7 @@ html[dir="rtl"] #stage::after {left:50%;}
   </header>
   <details class="about"><summary id="tAbout"></summary><p id="tNote"></p></details>
   <details class="about" id="briefBox"><summary id="tBrief"></summary><div id="briefBody"></div></details>
-  <section class="card" id="gate" hidden><h2 id="gTitle"></h2><p class="q-ind" id="gText"></p><div id="gGoogle" style="margin-top:10px"></div><p class="q-ind" id="gMsg"></p><div id="gAccess" style="margin-top:8px"></div></section>
+  <section class="card" id="gate" hidden><h2 id="gTitle"></h2><p class="q-ind" id="gText"></p><input id="gEmail" type="text" inputmode="email" autocomplete="email" dir="ltr" style="width:100%"><button class="primary" id="gReq" style="margin-top:8px;width:100%"></button><p class="q-ind" id="gReqMsg"></p><hr style="border:0;border-top:1px solid rgba(120,130,150,.35);margin:14px 0"><p class="q-ind" id="gOr"></p><div id="gGoogle" style="margin-top:6px"></div><p class="q-ind" id="gMsg"></p><div id="gAccess" style="margin-top:8px"></div></section>
   <div class="workspace-layout" id="workspaceLayout">
     <nav class="stepper" id="stepper" aria-label="Stages"></nav>
     <main id="stage"></main>
@@ -2677,12 +2677,39 @@ const acEl = n => { const g = $("g" + n); return (g && $("gate") && !$("gate").h
 function acGateShow() {
   $("gate").hidden = false; $("workspaceLayout").hidden = true;
   document.querySelectorAll(".about").forEach(d => d.hidden = true);
-  $("gTitle").textContent = ql("Sign in to continue", "سجّل الدخول للمتابعة");
-  $("gText").textContent = ql("Use your Google account. If this is your first visit, you will send an access request; once the administrator approves it, this page continues automatically.", "استخدم حساب Google الخاص بك. لو دي أول زيارة هترسل طلب وصول، وبمجرد موافقة المسؤول تكمل الصفحة تلقائيًا.");
+  $("gTitle").textContent = ql("Request access", "طلب الوصول");
+  $("gText").textContent = ql("Enter your email and request access. Once the administrator approves it, sign in with Google using the same email.", "اكتب إيميلك واطلب الوصول. بعد موافقة المسؤول سجّل الدخول بـ Google بنفس الإيميل.");
+  $("gEmail").placeholder = "name@company.com"; $("gReq").textContent = ql("Request access", "طلب الوصول");
+  $("gOr").textContent = ql("Already approved? Sign in with Google:", "تمت الموافقة عليك؟ سجّل الدخول بـ Google:");
+  $("gReq").onclick = acGateRequest;
   const go = () => { if (window.google && google.accounts && google.accounts.id) acBeginLogin(AC_DEF_URL, AC_DEF_CLIENT); else if (++acGateTries < 60) setTimeout(go, 250); else $("gMsg").textContent = ql("Could not load Google sign-in. Reload the page.", "تعذر تحميل تسجيل الدخول من Google. أعد تحميل الصفحة."); };
   go();
 }
-let acGateTries = 0;
+let acGateTries = 0, acGatePoll = null;
+async function acPublic(body) {
+  const r = await fetch(acCfg().url || AC_DEF_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || "request_failed"); return j;
+}
+function acGateState(st) {
+  const m = $("gReqMsg");
+  if (st === "active") { m.textContent = ql("Approved. Sign in with Google below using this email.", "تمت الموافقة. سجّل الدخول بـ Google بالأسفل بنفس هذا الإيميل."); if (acGatePoll) { clearInterval(acGatePoll); acGatePoll = null; } }
+  else if (st === "pending") m.textContent = ql("Request sent. Waiting for the administrator's approval; this page updates by itself.", "تم إرسال الطلب. في انتظار موافقة المسؤول، والصفحة بتتحدث تلقائيًا.");
+  else if (st === "denied") { m.textContent = ql("Access for this email was declined. Contact the administrator.", "تم رفض الوصول لهذا الإيميل. تواصل مع المسؤول."); if (acGatePoll) { clearInterval(acGatePoll); acGatePoll = null; } }
+}
+async function acGateRequest() {
+  const email = $("gEmail").value.trim().toLowerCase(), m = $("gReqMsg");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { m.textContent = ql("Enter a valid email.", "اكتب إيميل صحيح."); return; }
+  $("gReq").disabled = true; m.textContent = "...";
+  try {
+    const r = await acPublic({ action: "requestAccessPublic", email });
+    acGateState(r.state);
+    if (r.state === "pending") {
+      if (acGatePoll) clearInterval(acGatePoll);
+      acGatePoll = setInterval(async () => { try { acGateState((await acPublic({ action: "accessStatus", email })).state); } catch (_) {} }, 8000);
+    }
+  } catch (e) { m.textContent = ql("Could not send the request: ", "تعذر إرسال الطلب: ") + (e.message === "too_many_requests" ? ql("too many pending requests, try later.", "عدد الطلبات كبير حاليًا، حاول لاحقًا.") : e.message); }
+  $("gReq").disabled = false;
+}
 function acGateHide() { if (!$("gate")) return; $("gate").hidden = true; $("workspaceLayout").hidden = false; document.querySelectorAll(".about").forEach(d => d.hidden = false); }
 const acCfg = () => { try { return { url: localStorage.getItem("ac_backend_url") || "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
 let acRole = "", acIdToken = "", acCatalog = null;
@@ -2801,16 +2828,16 @@ async function acBeginLogin(u, cid) {
   }
   try {localStorage.setItem("ac_backend_url",url);localStorage.setItem("ac_google_client_id",clientId);localStorage.removeItem("ac_access_code");}catch(_){}
   if (!(window.google && google.accounts && google.accounts.id)) {
-    acEl("Msg").textContent = "لم يتم تحميل نافذة تسجيل الدخول. افتح الصفحة من المتصفح وأعد المحاولة.";return;
+    acEl("Msg").textContent = ql("Google sign-in did not load. Open the page in a browser and retry.", "لم يتم تحميل نافذة تسجيل الدخول. افتح الصفحة من المتصفح وأعد المحاولة.");return;
   }
   google.accounts.id.initialize({client_id:clientId,callback:async function(response){
     acIdToken=response.credential||"";
     try { await acFinishLogin(await acCall({action:"ping"})); }
-    catch(err) {acRole="";acIdToken="";acEl("Msg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
+    catch(err) {acRole="";acIdToken="";acEl("Msg").textContent=ql("Sign-in failed: ","تعذر الدخول: ")+(err.message==="google_login_not_configured"?ql("the administrator must finish the Google setup","يحتاج مسؤول النظام لإكمال إعداد Google"):ql("check the account permission or connection settings","راجع صلاحية الحساب أو إعدادات الربط"));}
   }});
   acEl("Google").innerHTML="";
   google.accounts.id.renderButton(acEl("Google"),{theme:"outline",size:"large",text:"signin_with",shape:"rectangular"});
-  acEl("Msg").textContent="اضغط زر Google لتسجيل الدخول بحسابك المعتمد.";
+  acEl("Msg").textContent=ql("","");
 }
 
 function assessorPackHtml(a){
