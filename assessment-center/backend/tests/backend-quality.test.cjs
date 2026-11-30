@@ -238,6 +238,13 @@ check('Development decision approved with critical deficit, subsequent reassessm
  const page=call('admin','portfolio',{offset:0,limit:10});const p=page.projects.find(x=>x.id==='quality-v3');assert.ok(p);assert.equal(p.candidates[0].quality.score,2);assert.equal(p.candidates[0].followup[0].reassessment.actual,3);
 });
 
+check('V3 second assessor assignment is independent and portfolio measures paired agreement',()=>{
+ const obj={...qobj,candidates:[{id:'c1',name:'QA Pair'}],coSched:{'c1|cbi':'a2'}};
+ assert.equal(call('admin','set',{id:'quality-pair',name:'Pair',data:JSON.stringify(obj)}).ok,true);
+ assert.ok(call('a2','assigned').assignments.some(a=>a.project_id==='quality-pair'&&a.exercise_id==='cbi'));
+ for(const [u,ex,v] of [['a1','cbi',2],['a2','cbi',3]])assert.equal(call(u,'submitRating',{project_id:'quality-pair',candidate_id:'c1',exercise_id:ex,competency_code:'CC01',rating:v,evidence:observation+' '+ex}).ok,true);
+ const p=call('admin','portfolio',{offset:0,limit:10}).projects.find(x=>x.id==='quality-pair');assert.ok(p);assert.equal(p.agreement.pairs,1);assert.equal(p.agreement.exact,0);assert.equal(p.agreement.within1,1);assert.equal(p.agreement.cohorts.length,0);
+});
 check('Capacity 100 active projects with 20 candidates, paged report and job 101 rejected',()=>{
  db.Projects.slice(1).forEach(r=>r[10]='archived');
  const c=Array.from({length:20},(_,i)=>({id:'c'+i,name:'QA '+i}));

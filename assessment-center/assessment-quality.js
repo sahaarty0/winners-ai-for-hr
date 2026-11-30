@@ -22,13 +22,13 @@ function weighted(codes,required,ratings,p){
  const critical=Object.entries(p.critical||{}).filter(([c,v])=>scored.includes(c)&&ratings[c]<v).map(([c])=>c);
  return {score:coverage?sum/coverage:null,attainment:coverage?100*attained/coverage:null,coverage,complete:scored.length===codes.length,critical,missing:codes.filter(c=>!scored.includes(c))};
 }
-function schedule(candidates,exercises,assignments,roomCount,start,groupSize=5,dayEnd=1020){
+function schedule(candidates,exercises,assignments,roomCount,start,groupSize=5,dayEnd=1020,coSched={}){
  const rooms=Array(Math.max(1,Math.min(20,roomCount||1))).fill(start),as={},cs={},out=[],errors=[];
  if(!Number.isFinite(start)||start<0||start>=dayEnd||dayEnd>1440)return {sessions:[],errors:["invalid_daily_window"],end:start};
  const fit=(t,min)=>{let day=Math.floor(t/1440),local=Math.max(start,t%1440);if(local<780&&local+min>720)local=780;if(local+min>dayEnd){day++;local=start;if(local<780&&local+min>720)local=780;}return day*1440+local;};
  const place=(ex,group)=>{
-  const aids=[...new Set(group.map(c=>assignments[c.id+"|"+ex.id]))];
-  if(aids.some(a=>!a)){errors.push("missing_assessor:"+ex.id);return;}
+  const aids=[...new Set(group.flatMap(c=>[assignments[c.id+"|"+ex.id],coSched[c.id+"|"+ex.id]].filter(Boolean)))];
+  if(group.some(c=>!assignments[c.id+"|"+ex.id])||!aids.length){errors.push("missing_assessor:"+ex.id);return;}
   const earliest=Math.max(start,...group.map(c=>cs[c.id]||start),...aids.map(a=>as[a]||start));
   if(ex.min>Math.max(Math.max(0,720-start),Math.max(0,dayEnd-Math.max(start,780)))){errors.push("exercise_exceeds_day:"+ex.id);return;}
   const room=rooms.map((v,i)=>({i,t:fit(Math.max(v,earliest),ex.min)})).sort((a,b)=>a.t-b.t||a.i-b.i)[0],end=room.t+ex.min;

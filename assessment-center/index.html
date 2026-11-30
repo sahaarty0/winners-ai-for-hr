@@ -379,8 +379,8 @@ html[dir="rtl"] #stage::after {left:50%;}
 
 <script src="./job-document.js?v=2.4.1"></script>
 <script src="./exercise-generator.js"></script>
-<script src="./report-enhancements.js?v=3.0.2"></script>
-<script src="./assessment-quality.js?v=3.0.2"></script>
+<script src="./report-enhancements.js?v=3.0.3"></script>
+<script src="./assessment-quality.js?v=3.0.3"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -1456,7 +1456,7 @@ const exName = (id) => { const e = EX.find(x => x.id === id); return e ? L(e) : 
 const state = {
   lang: "en", stage: 1, schemaVersion:3, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
-  candidates: [], assessors: [], sched: {}, cand: null, ex: null,
+  candidates: [], assessors: [], sched: {}, coSched:{}, cand: null, ex: null,
   company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", showAllProfile:false, projectId: null, projectVersion:0, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
 };
 const t = (k, ...a) => { const v = T[state.lang][k]; return typeof v === "function" ? v(...a) : v; };
@@ -1625,6 +1625,8 @@ function ensurePeople() {
     state.assessors = [1,2,3].map(n => ({ id: uid("a"), name: t("aName", n) }));
   }
   const exs = EX.filter(e => state.selEx.has(e.id));
+  state.coSched||={};
+  for(const k of Object.keys(state.coSched)){const [c,e]=k.split("|");if(!state.candidates.some(x=>x.id===c)||!exs.some(x=>x.id===e)||!state.assessors.some(a=>a.id===state.coSched[k])||state.coSched[k]===state.sched[k])delete state.coSched[k];}
   state.candidates.forEach((c, ci) => exs.forEach((e, ei) => {
     const k = c.id + "|" + e.id;
     if (!state.sched[k] || !state.assessors.some(a => a.id === state.sched[k])) state.sched[k] = state.assessors[(ci + ei) % state.assessors.length]?.id;
@@ -1743,7 +1745,7 @@ function qualityPanel(){
   const el=qPanel(ql("Resource scheduling & assessor calibration","جدولة الموارد ومعايرة المقيمين"),'<p>'+ql("Candidate Google accounts are optional until candidate portal release. Schedule uses assigned assessors, rooms, 10-minute buffers, 12–13 lunch and a 17:00 daily end; group sessions require 4–6 participants.","حسابات جوجل للمرشحين اختيارية حتى فتح البوابة. الجدولة تراعي المقيم والقاعات وفاصل 10 دقائق واستراحة 12–13 ونهاية يوم 17:00؛ المجموعة 4–6 مشاركين.")+'</p>'+state.candidates.map(c=>'<label>'+esc(c.name)+'</label><input type="email" data-qemail="'+esc(c.id)+'" value="'+esc(c.email||"")+'" placeholder="Google email"'+disabled+'>').join("")+'<label>'+ql("Rooms","القاعات")+'</label><input id="qRooms" type="number" min="1" max="20" value="'+(q?.roomCount||2)+'"'+disabled+'><button class="ghost" id="qSchedule">'+ql("Calculate conflict-free schedule","احسب الجدول دون تعارض")+'</button><div id="qScheduleOut"></div><h3>'+ql("Calibration practice","تدريب المعايرة")+'</h3><p>'+ql("Compare at least five independently rated practice examples with SME reference ratings. This is descriptive, not reliability certification.","قارن 5 حالات تدريبية مستقلة على الأقل بتقديرات مرجعية لخبير. هذا وصف وليس اعتماد ثبات.")+'</p><label>'+ql("Assessor practice ratings (comma separated)","درجات المقيم (بفواصل)")+'</label><input id="qCalActual" placeholder="3,4,2,5,3"><label>'+ql("SME reference ratings","درجات الخبير المرجعية")+'</label><input id="qCalRef" placeholder="3,3,2,4,3"><button class="ghost" id="qCal">'+ql("Calculate agreement","احسب الاتفاق")+'</button><p id="qCalOut"></p><div id="qGovernance"></div>');
   el.querySelectorAll("[data-qemail]").forEach(x=>x.onchange=()=>{state.candidates.find(c=>c.id===x.dataset.qemail).email=x.value.trim().toLowerCase();});
   $("qRooms").onchange=()=>{if(q)q.roomCount=Math.max(1,Math.min(20,Number($("qRooms").value)||1));};
-  $("qSchedule").onclick=()=>{const a=window.ACQuality.schedule(state.candidates,EX.filter(e=>state.selEx.has(e.id)),state.sched,Number($("qRooms").value),parseT(state.startTime));$("qScheduleOut").innerHTML='<p>'+esc(a.errors.join(" · ")||ql("No room, assessor or candidate overlaps in this proposed schedule.","لا يوجد تعارض في القاعات أو المقيمين أو المرشحين بالجدول المقترح."))+'</p><div class="table-wrap"><table><thead><tr><th>Day / Time</th><th>Exercise</th><th>Candidate</th><th>Assessor</th><th>Room</th></tr></thead><tbody>'+a.sessions.map(x=>'<tr><td>D'+(1+Math.floor(x.start/1440))+' '+fmtT(x.start)+'–D'+(1+Math.floor(x.end/1440))+' '+fmtT(x.end)+'</td><td>'+esc(exName(x.ex))+'</td><td>'+esc(x.candidates.map(id=>state.candidates.find(c=>c.id===id)?.name||id).join(", "))+'</td><td>'+esc(x.assessors.map(id=>state.assessors.find(c=>c.id===id)?.name||id).join(", "))+'</td><td>'+x.room+'</td></tr>').join("")+'</tbody></table></div>';};
+  $("qSchedule").onclick=()=>{const a=window.ACQuality.schedule(state.candidates,EX.filter(e=>state.selEx.has(e.id)),state.sched,Number($("qRooms").value),parseT(state.startTime),5,1020,state.coSched||{});$("qScheduleOut").innerHTML='<p>'+esc(a.errors.join(" · ")||ql("No room, assessor or candidate overlaps in this proposed schedule.","لا يوجد تعارض في القاعات أو المقيمين أو المرشحين بالجدول المقترح."))+'</p><div class="table-wrap"><table><thead><tr><th>Day / Time</th><th>Exercise</th><th>Candidate</th><th>Assessor</th><th>Room</th></tr></thead><tbody>'+a.sessions.map(x=>'<tr><td>D'+(1+Math.floor(x.start/1440))+' '+fmtT(x.start)+'–D'+(1+Math.floor(x.end/1440))+' '+fmtT(x.end)+'</td><td>'+esc(exName(x.ex))+'</td><td>'+esc(x.candidates.map(id=>state.candidates.find(c=>c.id===id)?.name||id).join(", "))+'</td><td>'+esc(x.assessors.map(id=>state.assessors.find(c=>c.id===id)?.name||id).join(", "))+'</td><td>'+x.room+'</td></tr>').join("")+'</tbody></table></div>';};
   $("qCal").onclick=()=>{const parse=v=>v.split(/[,،]/).map(s=>Number(s.trim())),m=window.ACQuality.calibration(parse($("qCalActual").value),parse($("qCalRef").value));$("qCalOut").textContent=m?"n="+m.n+" · Exact "+(100*m.exact).toFixed(0)+"% · Within 1 "+(100*m.within1).toFixed(0)+"% · MAE "+m.mae.toFixed(2):ql("Enter at least five valid matched ratings.","أدخل 5 درجات متطابقة العدد وصحيحة على الأقل.");};
   qGovernance(["calibration","conflict","accommodation","consent","retention_review","validation"]);return;
  }
@@ -1820,7 +1822,7 @@ function r1() {
       <div id="projList"></div></div>
     ${navHtml()}`;
   drawProfile();
-  $("newProj").onclick=()=>{if(!confirm(ql("Start a new project? Unsaved changes in the current project will be lost.","ابدأ مشروعًا جديدًا؟ ستُفقد التغييرات غير المحفوظة.")))return;const lang=state.lang;Object.assign(state,{lang,stage:1,maxStage:1,schemaVersion:3,dept:"sales",title:"",company:"Winners",projectId:null,projectVersion:0,approvedDecisions:{},quality:null,evidenceRecords:[],required:{},manual:new Set(),selComps:new Set(),selEx:new Set(["cbi","inbox","case","role","group"]),matrix:{},designInit:false,candidates:[],assessors:[],sched:{},cand:null,ex:null,asr:"",notes:{},ratings:{},final:{},checks:{},indicatorPlan:{},exerciseDesign:null,exerciseContext:"",legacyExerciseDesign:false,customCompetencies:[],jobProposal:null,jobCandidateProposal:null,jobReading:false,jobSourceText:"",jobFileName:"",jobSourceKind:"JD",showAllProfile:false,ai:{},qi:{},nextId:1});installCustomCompetencies();applyPrediction();render();};
+  $("newProj").onclick=()=>{if(!confirm(ql("Start a new project? Unsaved changes in the current project will be lost.","ابدأ مشروعًا جديدًا؟ ستُفقد التغييرات غير المحفوظة.")))return;const lang=state.lang;Object.assign(state,{lang,stage:1,maxStage:1,schemaVersion:3,dept:"sales",title:"",company:"Winners",projectId:null,projectVersion:0,approvedDecisions:{},quality:null,evidenceRecords:[],required:{},manual:new Set(),selComps:new Set(),selEx:new Set(["cbi","inbox","case","role","group"]),matrix:{},designInit:false,candidates:[],assessors:[],sched:{},coSched:{},cand:null,ex:null,asr:"",notes:{},ratings:{},final:{},checks:{},indicatorPlan:{},exerciseDesign:null,exerciseContext:"",legacyExerciseDesign:false,customCompetencies:[],jobProposal:null,jobCandidateProposal:null,jobReading:false,jobSourceText:"",jobFileName:"",jobSourceKind:"JD",showAllProfile:false,ai:{},qi:{},nextId:1});installCustomCompetencies();applyPrediction();render();};
   $("jobDocKind").value=state.jobSourceKind||"JD";
   if(state.jobFileName) $("jobDocMessage").textContent=(state.lang==="ar"?"الملف: ":"File: ")+state.jobFileName;
   if(!state.jobFileName&&state.jobSourceText)$("jobPaste").value=state.jobSourceText;
@@ -2126,13 +2128,15 @@ function drawPeople(exs) {
     '<input type="email" data-aemail="' + esc(a.id) + '" value="' + esc(a.email || '') +
     '" placeholder="بريد المقيم في Google" aria-label="Assessor Google Email" style="margin:4px 0 10px">').join("");
   $("schedTable").innerHTML = `<thead><tr><th>${esc(t("candidates"))}</th>${exs.map(e => `<th>${esc(L(e))}</th>`).join("")}</tr></thead><tbody>
-    ${state.candidates.map(c => `<tr><td>${esc(c.name)}</td>${exs.map(e => `<td><select data-sched="${c.id}|${e.id}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${a.id}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
+    ${state.candidates.map(c => `<tr><td>${esc(c.name)}</td>${exs.map(e => `<td><select data-sched="${c.id}|${e.id}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${a.id}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select><label class="q-ind">${ql("Second assessor (optional)","مقيم ثانٍ (اختياري)")}</label><select data-cosched="${c.id}|${e.id}" aria-label="${ql("Second assessor","مقيم ثانٍ")}"><option value="">—</option>${state.assessors.filter(a=>a.id!==state.sched[c.id+"|"+e.id]).map(a=>`<option value="${a.id}" ${state.coSched?.[c.id+"|"+e.id]===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
   $("candList").querySelectorAll("[data-cname]").forEach(i => i.onchange = () => { state.candidates.find(c => c.id === i.dataset.cname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aname]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aemail]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aemail).email = i.value.trim().toLowerCase(); });
   $("candList").querySelectorAll("[data-delcname]").forEach(b => b.onclick = () => { if (state.candidates.length > 1) { state.candidates = state.candidates.filter(c => c.id !== b.dataset.delcname); ensurePeople(); drawPeople(exs); } });
   $("assList").querySelectorAll("[data-delaname]").forEach(b => b.onclick = () => { if (state.assessors.length > 1) { state.assessors = state.assessors.filter(a => a.id !== b.dataset.delaname); ensurePeople(); drawPeople(exs); } });
-  $("schedTable").querySelectorAll("[data-sched]").forEach(s => s.onchange = () => { state.sched[s.dataset.sched] = s.value; });
+  $("schedTable").querySelectorAll("[data-sched]").forEach(s => s.onchange = () => { state.sched[s.dataset.sched] = s.value; if(state.coSched[s.dataset.sched]===s.value)delete state.coSched[s.dataset.sched];drawPeople(exs); });
+  $("schedTable").querySelectorAll("[data-cosched]").forEach(s=>s.onchange=()=>{if(s.value)state.coSched[s.dataset.cosched]=s.value;else delete state.coSched[s.dataset.cosched];});
+  if(exerciseLocked())$("stage").querySelectorAll("#schedTable select,#candList input,#candList button,#assList input,#assList button,#addC,#addA,[data-qemail],#qRooms").forEach(x=>x.disabled=true);
   $("navHost").innerHTML = navHtml(t("next"), state.candidates.length > 0 && state.assessors.length > 0);
   if($("qualityPanel"))qualityPanel();
 }
@@ -2788,11 +2792,11 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: s.schemaVersion||3, quality:s.quality||null, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: s.schemaVersion||3, quality:s.quality||null, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, coSched:s.coSched||{}, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { schemaVersion:o.v||2,quality:o.quality||null,evidenceRecords:o.evidenceRecords||[], company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { schemaVersion:o.v||2,quality:o.quality||null,evidenceRecords:o.evidenceRecords||[], company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, coSched:o.coSched||{}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
   installCustomCompetencies();
   state.predicted = predictProfile(state.title, state.dept);
 }
@@ -3042,7 +3046,7 @@ function canLeave(n) {
   if(n>=2&&(state.jobCandidateProposal||state.jobReading))return state.lang==="ar"?"طبّق الاقتراحات أو ألغها أولًا.":"Apply or discard job suggestions first.";
   if (n >= 3 && state.designInit && validateDesign().length) return validateDesign()[0];
   if(n>=4&&!state.legacyExerciseDesign&&!exerciseLocked()&&(!state.exerciseDesign?.reviewed||state.exerciseDesign.signature!==exerciseSignature()))return state.lang==="ar"?"راجع محتوى التمارين في مرحلة التصميم أولًا.":"Review exercise content in Design before assessment.";
-  if(n>=4&&(state.schemaVersion||3)>=3&&state.stage>=3){const sch=window.ACQuality.schedule(state.candidates,EX.filter(e=>state.selEx.has(e.id)),state.sched,state.quality?.roomCount||2,parseT(state.startTime));if(sch.errors.length)return ql("Resolve schedule errors: ","عالج أخطاء الجدول: ")+sch.errors.join(" · ");}
+  if(n>=4&&(state.schemaVersion||3)>=3&&state.stage>=3){const sch=window.ACQuality.schedule(state.candidates,EX.filter(e=>state.selEx.has(e.id)),state.sched,state.quality?.roomCount||2,parseT(state.startTime),5,1020,state.coSched||{});if(sch.errors.length)return ql("Resolve schedule errors: ","عالج أخطاء الجدول: ")+sch.errors.join(" · ");}
   if (n >= 4 && (!state.candidates.length || !state.assessors.length) && state.stage >= 3) return t("needPeople");
   return null;
 }
