@@ -14,3 +14,16 @@ assert.equal((dash.match(/Management action/g)||[]).length,6);
 assert.ok(dash.includes("10 of 10 jobs have 100% coverage"));assert.ok(dash.includes("120 of 120 mapped slots scored"));
 assert.ok(h.includes('frame.srcdoc=markup')&&h.includes('const printTitle="Assessment Center"')&&h.includes("disable Headers and footers"));
 console.log("PASS gap/surplus, IDP, 10-job dashboard metrics, chart explanations and isolated PDF print wiring.");
+
+const idpSource=h.slice(h.indexOf("function actionableIDP("),h.indexOf("function portfolioDetails("));
+for(const lang of ["en","ar"]){
+ const render=new Function("state","window","pb","esc","nm",idpSource+";return actionableIDP;")({lang},w,(en,ar)=>lang==="ar"?ar:en,String,x=>x);
+ const html=render([{code:"FC04",required:4,actual:2},{code:"FC01",required:3,actual:4},{code:"FC02",required:3,actual:null}],"QA");
+ assert.equal(html.split('class="ac-idp-proposal"').length-1,3);
+ assert.equal(html.split('class="ac-idp"').length-1,1);
+ assert.ok(html.includes("<b>L2</b>")&&html.includes("<b>L4</b>"));
+ assert.ok(html.includes(lang==="ar"?"التنفيذ والمتابعة":"Implementation & follow-up"));
+ assert.ok(!html.includes("FC01")&&!html.includes("FC02"));
+}
+assert.equal(h.split(".ac-idp-proposal{border-inline-start:3px solid #B08500;background:#FBF3DC").length-1,2);
+console.log("PASS selective IDP highlights in English, Arabic and print CSS.");
