@@ -1818,7 +1818,7 @@ function r1() {
     <div class="card"><h2>${esc(t("projTitle"))}</h2><p class="q-ind">${esc(t("projNote"))}</p>
       <div class="row"><div class="grow"><label for="projName">${esc(t("projName"))}</label><input type="text" id="projName" autocomplete="off"></div><div><button class="primary" id="saveProj">${esc(t("save"))}</button> <button class="ghost" id="newProj">${state.lang==="ar"?"مشروع جديد":"New project"}</button></div></div>
       <p class="q-ind" id="projMsg"></p>
-      <details class="guide"><summary><b>${esc(t("beT"))}</b></summary><div class="row"><div class="grow"><label for="beUrl">${esc(t("beUrl"))}</label><input type="text" id="beUrl" dir="ltr" autocomplete="off"></div><div class="grow"><label for="beCode">${esc(t("beCode"))}</label><input type="text" id="beCode" dir="ltr" autocomplete="off" placeholder="Google Web Client ID"></div><div><button class="ghost" id="beConn">${esc(t("beConn"))}</button></div></div><p class="q-ind" id="beMsg">${esc(acRole ? t("beOk", acRole) : t("beOff"))}</p><div id="beGoogle" style="margin-top:8px"></div></details>
+      <details class="guide"><summary><b>${esc(t("beT"))}</b></summary><div class="row"><div class="grow"><label for="beUrl">${esc(t("beUrl"))}</label><input type="text" id="beUrl" dir="ltr" autocomplete="off"></div><div class="grow"><label for="beCode">${esc(t("beCode"))}</label><input type="text" id="beCode" dir="ltr" autocomplete="off" placeholder="Google Web Client ID"></div><div><button class="ghost" id="beConn">${esc(t("beConn"))}</button></div></div><p class="q-ind" id="beMsg">${esc(acRole ? t("beOk", acRole) : t("beOff"))}</p><div id="beGoogle" style="margin-top:8px"></div><div id="beAccess" style="margin-top:8px"></div></details>
       <div id="projList"></div></div>
     ${navHtml()}`;
   drawProfile();
@@ -1850,7 +1850,7 @@ function r1() {
   $("saveProj").onclick = saveProject; drawProjects();
   { const c = acCfg();
     $("beUrl").value = c.url || "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec";
-    $("beCode").value = c.clientId || "";
+    $("beCode").value = c.clientId || "190892211136-v4qbmhtk9tgf0bo0gpr9mtel4a4qqf7p.apps.googleusercontent.com";
     $("beConn").onclick = acBeginLogin;
   }
   $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
@@ -2697,6 +2697,33 @@ async function acLoadCatalog() {
     if($("profBody"))drawProfile();
   }
 }
+function acShowAccessState(r){
+  const box=$("beAccess"),msg=$("beMsg"),st=r.state||"none";
+  try{msg.closest("details").open=true;}catch(_){}
+  const who=esc(r.email||"");
+  if(st==="pending"){msg.textContent="";box.innerHTML='<div class="card"><b>طلبك قيد المراجعة</b><p class="q-ind">تم تسجيل طلب الوصول للحساب '+who+'. سيصلك الوصول بعد موافقة مسؤول النظام، ثم سجّل الدخول مرة أخرى.</p></div>';return;}
+  if(st==="rejected"||st==="revoked"){msg.textContent="";box.innerHTML='<div class="card"><b>لا يوجد وصول لهذا الحساب</b><p class="q-ind">'+who+' — '+(st==="rejected"?"تم رفض الطلب":"تم إيقاف الوصول")+'. تواصل مع مسؤول النظام.</p></div>';return;}
+  msg.textContent="";
+  box.innerHTML='<div class="card"><b>هذا الحساب غير مسجّل بعد</b><p class="q-ind">'+who+'</p><label for="reqName">الاسم</label><input type="text" id="reqName" maxlength="80" value="'+esc(r.name||"")+'"><label for="reqNote">جهة العمل / سبب الطلب (اختياري)</label><input type="text" id="reqNote" maxlength="200"><div style="margin-top:8px"><button class="ghost" id="reqSend">طلب الوصول</button></div><p class="q-ind" id="reqMsg"></p></div>';
+  $("reqSend").onclick=async()=>{
+    $("reqSend").disabled=true;
+    try{const x=await acCall({action:"requestAccess",name:$("reqName").value,note:$("reqNote").value});acShowAccessState({...r,state:x.state||"pending"});}
+    catch(e){$("reqSend").disabled=false;$("reqMsg").textContent=e.message==="too_many_requests"?"الطلبات المعلّقة كثيرة حاليًا، حاول لاحقًا.":"تعذر إرسال الطلب، حاول مرة أخرى.";}
+  };
+}
+async function acAdminPanel(){
+  const box=$("beAccess");if(!box)return;
+  let items=[];
+  try{items=(await acCall({action:"accessList"})).items||[];}catch(_){box.innerHTML="";return;}
+  const pending=items.filter(x=>x.status==="pending"),others=items.filter(x=>x.status!=="pending");
+  const roleSel=id=>'<select data-role="'+id+'"><option value="viewer">viewer</option><option value="assessor">assessor</option><option value="manager">manager</option><option value="candidate">candidate</option></select>';
+  box.innerHTML='<div class="card"><b>طلبات الوصول ('+pending.length+')</b>'+(pending.length?pending.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span></span>'+roleSel(i)+'<button class="ghost" data-ok="'+i+'">موافقة</button><button class="ghost" data-no="'+i+'">رفض</button></div>').join(""):'<p class="q-ind">لا توجد طلبات معلّقة.</p>')+
+    '<details><summary>المستخدمون الحاليون ('+others.length+')</summary>'+others.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span> — '+esc(x.role||"-")+' / '+esc(x.status)+'</span>'+(x.role!=="admin"&&x.status==="active"?'<button class="ghost" data-rv="'+i+'">إيقاف</button>':"")+'</div>').join("")+'</details><p class="q-ind" id="admMsg"></p></div>';
+  const decide=async(email,decision,role)=>{try{await acCall({action:"accessDecide",email,decision,role});acAdminPanel();}catch(e){$("admMsg").textContent="تعذر التنفيذ: "+e.message;}};
+  box.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ok;decide(pending[i].email,"approve",box.querySelector('[data-role="'+i+'"]').value);});
+  box.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>decide(pending[+b.dataset.no].email,"reject"));
+  box.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>decide(others[+b.dataset.rv].email,"revoke"));
+}
 async function acBeginLogin() {
   const url = $("beUrl").value.trim(), clientId = $("beCode").value.trim();
   if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(url) || !clientId.endsWith(".apps.googleusercontent.com")) {
@@ -2711,10 +2738,13 @@ async function acBeginLogin() {
     try {
       const result=await acCall({action:"ping"});
       acRole=result.role;
+      if(!acRole){acShowAccessState(result);return;}
+      if($("beAccess"))$("beAccess").innerHTML="";
       if(acRole!=="candidate")await acLoadCatalog();
       $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
       if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
       if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else await drawProjects();
+      if(acRole==="admin")acAdminPanel();
     } catch(err) {acRole="";acIdToken="";$("beMsg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
   }});
   $("beGoogle").innerHTML="";

@@ -1,6 +1,6 @@
 # Winners Assessment Center — Assessment & Development Platform
 
-**الإصدار: Backend v2.1.0 — 29 نوفمبر 2026**
+**الإصدار: Backend v3.1.0 — 1 ديسمبر 2026**
 
 منصة ثنائية اللغة لتصميم وتشغيل مراكز التقييم والتطوير. تم الحفاظ على المراحل الست الأصلية:
 **Job Profile → Design → People → Assessment → Integration → Reports**.
@@ -17,7 +17,7 @@
 ## ملفات العمل
 
 - `index.html` — واجهة المتدربين والمقيمين مع صلاحيات Google.
-- `backend/Code.gs` — Backend v2.1.0 لـGoogle Apps Script.
+- `backend/Code.gs` — Backend v3.1.0 لـGoogle Apps Script.
 - `job-document.js` — قراءة ملفات PDF وDOCX وTXT في المتصفح، واقتراحات غير معتمدة للكفاءات والمستويات.
 - `tests/job-analysis-custom.test.cjs` — اختبارات اقتراحات الوظائف وإضافة/حذف الكفاءات.
 - `backend/tests/backend-quality.test.cjs` — اختبارات قابلة لإعادة التشغيل.
@@ -79,7 +79,7 @@ node assessment-center/tests/job-analysis-custom.test.cjs
 
 ## الحالة المعتمدة
 
-**النسخة المصدرية وGoogle Sheets مطورتان. أما نشر Apps Script v2.1.0 وضبط Google OAuth واختبار التشغيل الحي ومراجعة الخبراء فلم تُنجز من هذه الجلسة.**
+**النسخة المصدرية وGoogle Sheets مطورتان. أما نشر Apps Script v3.1.0 وضبط Google OAuth واختبار التشغيل الحي ومراجعة الخبراء فلم تُنجز من هذه الجلسة.**
 
 هذا تحديث على المشروع الحالي وليس إنشاء مشروع جديد.
 
@@ -125,3 +125,9 @@ New UI projects require a reviewed policy and bilingual exercise-specific anchor
 
 ### v3.0.4 quality regression
 The new V3 ten-role isolated test covers 30 exercise sessions, 120 recorded ratings, approved mock job analysis, reviewed bilingual exercise anchors, calibration, weighted finalization and the consolidated report. Optional independent second-assessor assignments preserve separate observations; the portfolio reports matched exact/within-one agreement and QWK only for eligible same-role/same-exercise/same-competency assessor pairs with at least 10 observations and nonzero expected disagreement. No reliability result is imputed. A Chromium workflow tests actual navigation in all six stages, local PDF document creation and English/Arabic dashboards. This does not test production Google OAuth or organizational validity. New project creation preserves saved records; V3 drafts do not automatically become valid assessments.
+
+## التسجيل الذاتي وموافقة المسؤول (v3.1.0)
+- أي حساب Google يسجّل الدخول ثم يضغط **طلب الوصول**؛ يُسجَّل صف `pending` في تبويب `Access` بلا أي صلاحية.
+- المسؤول (admin) يوافق من لوحة "طلبات الوصول" داخل الأداة ويحدد الدور (viewer/assessor/manager/candidate) أو يرفض/يوقف. لا يمكن منح دور admin من الواجهة؛ يُمنح يدويًا في الشيت فقط.
+- الحساب المعلّق/المرفوض/الموقوف لا يقرأ أي بيانات؛ الطلبات المعلّقة محدودة بـ100؛ كل قرار يُسجَّل في `Audit_Log`.
+- بعد تحديث `Code.gs` في Apps Script: Deploy ← Manage deployments ← New version.

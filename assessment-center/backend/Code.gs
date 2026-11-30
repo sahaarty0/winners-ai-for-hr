@@ -5,7 +5,7 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '3.0.3';
+var AC_VERSION = '3.1.0';
 var AC_MAX_JOBS=100, AC_MAX_CANDIDATES=20;
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
@@ -77,7 +77,7 @@ function getConfig_(key,defaultVal) {
   var row=rows_('System_Config').filter(function(x){return x.key===key;})[0];
   return row ? String(row.value) : defaultVal;
 }
-function auth_(token) {
+function auth_(token,soft) {
   var clientId=PropertiesService.getScriptProperties().getProperty('ASSESSMENT_GOOGLE_CLIENT_ID');
   if (!clientId) throw new Error('google_login_not_configured');
   if (!token||String(token).length<80||String(token).length>12000) throw new Error('login_required');
@@ -88,12 +88,54 @@ function auth_(token) {
   var issuer=p.iss==='accounts.google.com'||p.iss==='https://accounts.google.com';
   var verified=p.email_verified===true||p.email_verified==='true';
   if (!issuer||String(p.aud)!==String(clientId)||!verified||Number(p.exp)*1000<Date.now()||!validMail_(email)) throw new Error('invalid_login');
-  var person=rows_('Access').filter(function(r){
-    return String(r.email||'').trim().toLowerCase()===email && String(r.status||'').toLowerCase()==='active'
-      && ['admin','manager','assessor','viewer','candidate'].indexOf(String(r.role||''))>=0;
+  var mine=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
+  var person=mine.filter(function(r){
+    return String(r.status||'').toLowerCase()==='active' && ['admin','manager','assessor','viewer','candidate'].indexOf(String(r.role||''))>=0;
   })[0];
-  if (!person) throw new Error('not_authorized');
-  return {email:email,role:String(person.role),name:String(person.name||email)};
+  if (person) return {email:email,role:String(person.role),name:String(person.name||email),state:'active'};
+  if (!soft) throw new Error('not_authorized');
+  var last=mine.length?String(mine[mine.length-1].status||'').toLowerCase():'';
+  var state=!mine.length?'none':(last==='pending'?'pending':(last==='rejected'?'rejected':'revoked'));
+  return {email:email,role:'',name:String(p.name||email).slice(0,80),state:state};
+}
+var AC_REQUESTABLE_ROLES = ['manager','assessor','viewer','candidate'];
+var AC_MAX_PENDING = 100;
+function requestAccess_(u,b) {
+  if (u.role) return {ok:true,state:'active',role:u.role};
+  if (u.state==='pending') return {ok:true,state:'pending'};
+  if (u.state!=='none') return fail_('access_denied');
+  var rows=rows_('Access');
+  if (rows.filter(function(r){return String(r.status||'').toLowerCase()==='pending';}).length>=AC_MAX_PENDING) return fail_('too_many_requests');
+  var name=String(b.name||u.name||u.email).replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||u.email;
+  var note=String(b.note||'').replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,200);
+  append_('Access',{code_sha256:'',role:'',name:name,status:'pending',created_at:now_(),email:u.email,scope:'',last_seen_at:'',idp:'google'});
+  audit_('access_requested','access',u,'name='+name+(note?'; note='+note:''),'','');
+  return {ok:true,state:'pending'};
+}
+function accessList_(u) {
+  if (u.role!=='admin') return fail_('access_denied');
+  var items=rows_('Access').filter(function(r){return String(r.email||'').trim()!=='';}).map(function(r){
+    return {email:String(r.email).toLowerCase(),name:String(r.name||''),role:String(r.role||''),status:String(r.status||'').toLowerCase(),created_at:String(r.created_at||'')};
+  });
+  return {ok:true,items:items.slice(-300)};
+}
+function accessDecide_(u,b) {
+  if (u.role!=='admin') return fail_('access_denied');
+  var email=String(b.email||'').trim().toLowerCase(), decision=String(b.decision||'');
+  if (!validMail_(email)||['approve','reject','revoke'].indexOf(decision)<0) return fail_('bad_request');
+  if (email===u.email) return fail_('access_denied');
+  var role=String(b.role||'');
+  if (decision==='approve'&&AC_REQUESTABLE_ROLES.indexOf(role)<0) return fail_('bad_request');
+  var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
+  var row=rows[rows.length-1];
+  if (!row) return fail_('not_found');
+  if (String(row.role)==='admin') return fail_('access_denied');
+  var H=AC_HEADERS.Access, sh=sheet_('Access'), prev=String(row.status||'')+'/'+String(row.role||'');
+  var status=decision==='approve'?'active':(decision==='reject'?'rejected':'revoked');
+  sh.getRange(row._row,H.indexOf('status')+1).setValue(status);
+  if (decision==='approve') sh.getRange(row._row,H.indexOf('role')+1).setValue(role);
+  audit_('access_'+decision,'access',u,email+' '+prev+' -> '+status+(decision==='approve'?'/'+role:''),'','');
+  return {ok:true,email:email,status:status,role:decision==='approve'?role:String(row.role||'')};
 }
 function audit_(action,id,u,notes,before,after) {
   append_('Audit_Log',{timestamp:now_(),action:action,entity:'assessment_project',entity_id:id,actor:u.email,
@@ -596,8 +638,12 @@ function doPost(e){
   try {
     if(!e||!e.postData||!e.postData.contents)return out_(fail_('empty_request'));
     var b=JSON.parse(e.postData.contents);
-    var u=auth_(b.id_token),act=String(b.action||'');
-    if(act==='ping')return out_({ok:true,role:u.role,name:u.name,email:u.email,backend:AC_VERSION,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES});
+    var u=auth_(b.id_token,true),act=String(b.action||'');
+    if(act==='ping')return out_({ok:true,role:u.role,state:u.state,name:u.name,email:u.email,backend:AC_VERSION,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES});
+    if(act==='requestAccess')return out_(mutate_(function(){return requestAccess_(u,b);}));
+    if(!u.role)throw new Error('not_authorized');
+    if(act==='accessList')return out_(accessList_(u));
+    if(act==='accessDecide')return out_(mutate_(function(){return accessDecide_(u,b);}));
     if(act==='candidateJobs')return out_(candidateJobs_(u));
     if(act==='candidateSubmit')return out_(mutate_(function(){return candidateSubmit_(u,b);}));
     if(u.role==='candidate')return out_(fail_('access_denied'));
@@ -616,7 +662,7 @@ function doPost(e){
   }catch(err){
     var msg=String(err&&err.message||'error');
     var permitted=['google_login_not_configured','login_required','invalid_login','not_authorized','access_denied',
-      'conflict_reload_project','too_large','not_assigned','incomplete','read_only'];
+      'too_many_requests','bad_request','not_found','conflict_reload_project','too_large','not_assigned','incomplete','read_only'];
     return out_(fail_(permitted.indexOf(msg)>=0?msg:'request_failed'));
   }
 }
