@@ -162,7 +162,7 @@ function inviteMail_(email,role,lang) {
   } catch(e) { return false; }
 }
 // Run once from the Apps Script editor to grant the "send email" permission.
-function authorizeMail_() { MailApp.getRemainingDailyQuota(); }
+function authorizeMail() { MailApp.getRemainingDailyQuota(); }
 function accessDecide_(u,b) {
   if (u.role!=='admin') return fail_('access_denied');
   var email=String(b.email||'').trim().toLowerCase(), decision=String(b.decision||'');
