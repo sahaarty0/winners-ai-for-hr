@@ -2708,22 +2708,42 @@ function briefHtml(){
   const ul=(a)=>'<ul style="margin:4px 0;padding-inline-start:20px">'+a.map(x=>'<li>'+x+'</li>').join("")+'</ul>';
   return ar
    ? h("ما هي الأداة")+'<p>منصة لتصميم وإدارة مراكز التقييم (Assessment Center) على أساس الكفاءات: تحويل الوصف الوظيفي إلى ملف كفاءات، وتصميم التمارين، وتسجيل ملاحظات المقيّمين بشكل مستقل، وصولًا إلى تقرير وخطة تطوير فردية (IDP).</p>'
-     +h("ماذا تفيد أخصائي الموارد البشرية")+ul(["توفير وقت التصميم: مكتبة 21 كفاءة و525 مؤشرًا سلوكيًا، وتمارين ودليل مقيّم جاهز للمراجعة.","تقليل التحيّز: تقييم مستقل لكل مقيّم، ومقياس ثابت من 1 إلى 5 مربوط بمؤشرات سلوكية، ولا قرار نهائي قبل اكتمال الأدلة.","قرار قابل للدفاع عنه: موافقات مسجّلة وسجل تدقيق (Audit Log) ونسخ محفوظة للمشروع.","مخرجات عملية: فجوات الكفاءات مقابل المطلوب، وتوصيات تطوير، وتقارير مجمّعة."])
+     +h("ماذا تفيد أخصائي الموارد البشرية")+ul(["توفير وقت التصميم: مكتبة كفاءات بمؤشرات سلوكية غير محدودة، وتمارين ودليل مقيّم جاهز للمراجعة.","تقليل التحيّز: تقييم مستقل لكل مقيّم، ومقياس ثابت من 1 إلى 5 مربوط بمؤشرات سلوكية، ولا قرار نهائي قبل اكتمال الأدلة.","قرار قابل للدفاع عنه: موافقات مسجّلة وسجل تدقيق (Audit Log) ونسخ محفوظة للمشروع.","مخرجات عملية: فجوات الكفاءات مقابل المطلوب، وتوصيات تطوير، وتقارير مجمّعة."])
      +h("المرجعية المهنية")+'<p>صمّم المنهجية <b>د. سعيد الصحرتي</b>، الحاصل على شهادات مهنية من <b>SHRM</b> و<b>ATD (CPTD)</b> و<b>AIHR</b>، وهي متوافقة مع منهجيات هذه الجهات: ممارسات الموارد البشرية المبنية على الكفاءات (SHRM)، وإطار قدرات تطوير المواهب (ATD)، ومنهج الكفاءات وتحليلات الموارد البشرية (AIHR)، إلى جانب إرشادات <b>International Taskforce</b> لتشغيل مراكز التقييم (ملاحظة ثم تسجيل ثم تصنيف ثم تقييم).</p><p class="q-ind">التوافق المنهجي من تصميم المؤلف المعتمد؛ والأداة نفسها منتج مستقل من Winners وليست منتجًا رسميًا أو معتمدًا من هذه الجهات.</p>'
      +h("حدود الاستخدام")+ul(["الأداة تنظّم العملية ولا تحلّ محل حكم المقيّم أو مراجعة الخبير.","الترجمة العربية للمؤشرات آلية وتحتاج مراجعة متخصصين قبل الاستخدام الرسمي.","ربط الكفاءات بالوظائف اقتراحات للمراجعة حتى تُعتمد خريطة الوظائف لكل جهة."])
    : h("What it is")+'<p>A platform to design and run competency-based Assessment Centers: turn a job description into a competency profile, design exercises, record assessor observations independently, and produce a report and an Individual Development Plan (IDP).</p>'
-     +h("What it gives an HR professional")+ul(["Faster design: a library of 21 competencies and 525 behavioral indicators, with exercises and assessor guides ready for review.","Less bias: independent assessor ratings, a fixed 1–5 scale tied to behavioral indicators, and no final decision before the evidence is complete.","Defensible decisions: recorded approvals, an Audit Log and saved project versions.","Practical outputs: competency gaps against the required level, development recommendations and consolidated reports."])
+     +h("What it gives an HR professional")+ul(["Faster design: a library of competencies with unlimited behavioral indicators, plus exercises and assessor guides ready for review.","Less bias: independent assessor ratings, a fixed 1–5 scale tied to behavioral indicators, and no final decision before the evidence is complete.","Defensible decisions: recorded approvals, an Audit Log and saved project versions.","Practical outputs: competency gaps against the required level, development recommendations and consolidated reports."])
      +h("Professional reference")+'<p>The methodology was designed by <b>Dr. Saied El Saharty</b>, who holds professional certifications from <b>SHRM</b>, <b>ATD (CPTD)</b> and <b>AIHR</b>, and is aligned with these bodies\' approaches: competency-based HR practice (SHRM), the talent development capability model (ATD) and the competency and HR analytics approach (AIHR), together with the <b>International Taskforce</b> guidelines for assessment center operations (observe, record, classify, evaluate).</p><p class="q-ind">The methodological alignment is the certified author\'s design. The tool itself is an independent Winners product, not an official or endorsed product of these bodies.</p>'
      +h("Limits")+ul(["The tool structures the process; it does not replace assessor judgment or expert review.","Arabic indicator wording is machine-translated and needs specialist review before formal use.","Job-to-competency mapping is a set of suggestions for review until each organization approves its job map."]);
+}
+let acPollTimer=null;
+async function acFinishLogin(result){
+  acRole=result.role;
+  if(!acRole){acShowAccessState(result);return;}
+  if(acPollTimer){clearInterval(acPollTimer);acPollTimer=null;}
+  if($("beAccess"))$("beAccess").innerHTML="";
+  if(acRole!=="candidate"&&acRole!=="line_manager")await acLoadCatalog();
+  $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
+  if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
+  if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else if(acRole==="line_manager")await acManagerPortal(); else await drawProjects();
+  if(acRole==="admin")acAdminPanel();
+}
+function acWatchApproval(){
+  if(acPollTimer)clearInterval(acPollTimer);
+  let n=0;
+  acPollTimer=setInterval(async()=>{
+    if(++n>110||!acIdToken){clearInterval(acPollTimer);acPollTimer=null;return;}
+    try{const r=await acCall({action:"ping"});if(r.role){await acFinishLogin(r);}else if(r.state==="rejected"||r.state==="revoked"){clearInterval(acPollTimer);acPollTimer=null;acShowAccessState(r);}}catch(_){}
+  },8000);
 }
 function acShowAccessState(r){
   const box=$("beAccess"),msg=$("beMsg"),st=r.state||"none";
   try{msg.closest("details").open=true;}catch(_){}
   const who=esc(r.email||"");
-  if(st==="pending"){msg.textContent="";box.innerHTML='<div class="card"><b>طلبك قيد المراجعة</b><p class="q-ind">تم تسجيل طلب الوصول للحساب '+who+'. سيصلك الوصول بعد موافقة مسؤول النظام، ثم سجّل الدخول مرة أخرى.</p></div>';return;}
+  if(st==="pending"){msg.textContent="";box.innerHTML='<div class="card"><b>'+ql("Request sent — waiting for approval","تم إرسال طلبك — في انتظار الموافقة")+'</b><p class="q-ind">'+ql("Your request for "+(who||"this account")+" was sent to the administrator. Keep this page open: it continues automatically as soon as you are approved.","تم إرسال طلب الحساب "+who+" إلى مسؤول النظام. اترك هذه الصفحة مفتوحة، وستكمل تلقائيًا بمجرد الموافقة.")+'</p></div>';acWatchApproval();return;}
   if(st==="rejected"||st==="revoked"){msg.textContent="";box.innerHTML='<div class="card"><b>لا يوجد وصول لهذا الحساب</b><p class="q-ind">'+who+' — '+(st==="rejected"?"تم رفض الطلب":"تم إيقاف الوصول")+'. تواصل مع مسؤول النظام.</p></div>';return;}
   msg.textContent="";
-  box.innerHTML='<div class="card"><b>هذا الحساب غير مسجّل بعد</b><p class="q-ind">'+who+'</p><label for="reqName">الاسم</label><input type="text" id="reqName" maxlength="80" value="'+esc(r.name||"")+'"><label for="reqNote">جهة العمل / سبب الطلب (اختياري)</label><input type="text" id="reqNote" maxlength="200"><div style="margin-top:8px"><button class="ghost" id="reqSend">طلب الوصول</button></div><p class="q-ind" id="reqMsg"></p></div>';
+  box.innerHTML='<div class="card"><b>'+ql("Welcome — request access","أهلًا بك — اطلب الوصول")+'</b><p class="q-ind" dir="ltr">'+who+'</p><p class="q-ind">'+ql("Confirm your name and send the request. After the administrator approves it, this page continues automatically.","أكّد اسمك وأرسل الطلب. بعد موافقة المسؤول تكمل هذه الصفحة تلقائيًا.")+'</p><label for="reqName">'+ql("Name","الاسم")+'</label><input type="text" id="reqName" maxlength="80" value="'+esc(r.name||"")+'"><label for="reqNote">'+ql("Company / reason (optional)","جهة العمل / سبب الطلب (اختياري)")+'</label><input type="text" id="reqNote" maxlength="200"><div style="margin-top:8px"><button class="primary" id="reqSend">'+ql("Request access","طلب الوصول")+'</button></div><p class="q-ind" id="reqMsg"></p></div>';
   $("reqSend").onclick=async()=>{
     $("reqSend").disabled=true;
     try{const x=await acCall({action:"requestAccess",name:$("reqName").value,note:$("reqNote").value});acShowAccessState({...r,state:x.state||"pending"});}
@@ -2754,17 +2774,8 @@ async function acBeginLogin() {
   }
   google.accounts.id.initialize({client_id:clientId,callback:async function(response){
     acIdToken=response.credential||"";
-    try {
-      const result=await acCall({action:"ping"});
-      acRole=result.role;
-      if(!acRole){acShowAccessState(result);return;}
-      if($("beAccess"))$("beAccess").innerHTML="";
-      if(acRole!=="candidate"&&acRole!=="line_manager")await acLoadCatalog();
-      $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
-      if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
-      if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else if(acRole==="line_manager")await acManagerPortal(); else await drawProjects();
-      if(acRole==="admin")acAdminPanel();
-    } catch(err) {acRole="";acIdToken="";$("beMsg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
+    try { await acFinishLogin(await acCall({action:"ping"})); }
+    catch(err) {acRole="";acIdToken="";$("beMsg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
   }});
   $("beGoogle").innerHTML="";
   google.accounts.id.renderButton($("beGoogle"),{theme:"outline",size:"large",text:"signin_with",shape:"rectangular"});
