@@ -46,7 +46,7 @@ textarea { min-height: 120px; resize: vertical; }
 button.primary, button.ghost, button.lang { font: inherit; font-size: 0.9rem; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 button.primary { background: var(--btn); color: var(--btn-fg); border: 1px solid var(--btn); font-weight: 600; }
 button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
-button.lang { background: var(--surface); color: var(--fg); border: 1px solid var(--accent); }
+button.lang, a.lang { font: inherit; font-size: 0.9rem; border-radius: 8px; padding: 8px 14px; cursor: pointer; background: var(--surface); color: var(--fg); border: 1px solid var(--accent); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 .nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
 .tag { display: inline-block; font-size: 0.76rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-inline-end: 6px; }
@@ -364,7 +364,7 @@ html[dir="rtl"] #stage::after {left:50%;}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="hero-top"><div class="row"><button class="lang" id="portfolioBtn">Consolidated Reports</button><button class="lang" id="langBtn"></button></div></div>
+    <div class="hero-top"><div class="row"><button class="lang" id="portfolioBtn">Consolidated Reports</button><a class="lang" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download style="text-decoration:none;display:inline-block;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.55)">Printable Forms</a><button class="lang" id="langBtn"></button></div></div>
     <div class="hero-in">
       <div class="hero-text"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
       <div class="hero-art" id="heroArt"></div>
@@ -1690,7 +1690,7 @@ function suggestRating(hitsArr) {
 // ============ RENDER ============
 function applyStatic() {
   const h = document.documentElement; h.lang = state.lang; h.dir = state.lang === "ar" ? "rtl" : "ltr";
-  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة (Brief)":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang"); $("portfolioBtn").textContent=state.lang==="ar"?"التقارير التجميعية":"Consolidated Reports";
+  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة (Brief)":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang"); $("portfolioBtn").textContent=state.lang==="ar"?"التقارير التجميعية":"Consolidated Reports"; $("formsBtn").textContent=state.lang==="ar"?"نماذج للطباعة":"Printable Forms";
   document.title = t("title");
 }
 function renderStepper() {
