@@ -169,6 +169,9 @@ body {
   box-shadow:inset 2px 2px 0 rgba(255,255,255,.98),inset -2px -3px 0 rgba(163,184,212,.14),
     0 6px 0 rgba(45,71,104,.10),0 17px 35px rgba(15,38,74,.11);
 }
+.side-tools{display:grid;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(120,130,150,.35)}
+.step-tool{display:block;text-align:start;font:inherit;font-weight:700;font-size:.88rem;padding:11px 14px;border-radius:12px;border:1px dashed var(--accent);background:var(--surface);color:var(--fg);cursor:pointer;text-decoration:none}
+.step-tool:hover{filter:brightness(.97)}
 .stepper::before {
   content:attr(data-heading);
   color:#435773;
@@ -365,7 +368,7 @@ html[dir="rtl"] #stage::after {left:50%;}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="hero-top"><div class="row"><button class="lang" id="portfolioBtn">Consolidated Reports</button><a class="lang" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download style="text-decoration:none;display:inline-block;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.55)">Printable Forms</a><button class="lang" id="langBtn"></button></div></div>
+    <div class="hero-top"><div class="row"><button class="lang" id="langBtn"></button></div></div>
     <div class="hero-in">
       <div class="hero-text"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
       <div class="hero-art" id="heroArt"></div>
@@ -373,6 +376,7 @@ html[dir="rtl"] #stage::after {left:50%;}
   </header>
   <details class="about"><summary id="tAbout"></summary><p id="tNote"></p></details>
   <details class="about" id="briefBox"><summary id="tBrief"></summary><div id="briefBody"></div></details>
+  <section class="card" id="gate" hidden><h2 id="gTitle"></h2><p class="q-ind" id="gText"></p><div id="gGoogle" style="margin-top:10px"></div><p class="q-ind" id="gMsg"></p><div id="gAccess" style="margin-top:8px"></div></section>
   <div class="workspace-layout" id="workspaceLayout">
     <nav class="stepper" id="stepper" aria-label="Stages"></nav>
     <main id="stage"></main>
@@ -1691,7 +1695,7 @@ function suggestRating(hitsArr) {
 // ============ RENDER ============
 function applyStatic() {
   const h = document.documentElement; h.lang = state.lang; h.dir = state.lang === "ar" ? "rtl" : "ltr";
-  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة (Brief)":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang"); $("portfolioBtn").textContent=state.lang==="ar"?"التقارير التجميعية":"Consolidated Reports"; $("formsBtn").textContent=state.lang==="ar"?"نماذج للطباعة":"Printable Forms";
+  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة (Brief)":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang");
   document.title = t("title");
 }
 function renderStepper() {
@@ -1705,7 +1709,8 @@ function renderStepper() {
   const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧"] : [1,2,3,4,5,6,7];
   const stages = T[state.lang].stages, mgrLocked = (state.maxStage || 1) < 5 || ["assessor","candidate","line_manager"].includes(acRole);
   const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[5]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
-  $("stepper").innerHTML = stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[6] : nums[i], label)).join("");
+  const tools = ["assessor","candidate","line_manager"].includes(acRole) ? "" : `<div class="side-tools"><button class="step-tool" id="portfolioBtn">${esc(state.lang === "ar" ? "التقارير التجميعية" : "Consolidated Reports")}</button><a class="step-tool" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download>${esc(state.lang === "ar" ? "نماذج للطباعة" : "Printable Forms")}</a></div>`;
+  $("stepper").innerHTML = stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[6] : nums[i], label)).join("") + tools;
 }
 function navHtml(nextLabel, canNext = true) {
   return `<div class="nav"><button class="ghost" data-prev ${state.stage === 1 ? "disabled" : ""}>${esc(t("back"))}</button>
@@ -1854,9 +1859,9 @@ function r1() {
   $("company").oninput = () => { state.company = $("company").value; };
   $("saveProj").onclick = saveProject; drawProjects();
   { const c = acCfg();
-    $("beUrl").value = c.url || "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec";
-    $("beCode").value = c.clientId || "190892211136-v4qbmhtk9tgf0bo0gpr9mtel4a4qqf7p.apps.googleusercontent.com";
-    $("beConn").onclick = acBeginLogin;
+    $("beUrl").value = c.url || AC_DEF_URL;
+    $("beCode").value = c.clientId || AC_DEF_CLIENT;
+    $("beConn").onclick = () => acBeginLogin();
   }
   $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
@@ -2666,6 +2671,19 @@ async function downloadCsv() {
 
 
 // ---- optional Google Sheet backend (Apps Script web app); same interface as the db capability
+const AC_DEF_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec", AC_DEF_CLIENT = "190892211136-v4qbmhtk9tgf0bo0gpr9mtel4a4qqf7p.apps.googleusercontent.com";
+const ACGATED = /^https?:$/.test(location.protocol) && !["localhost","127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("demo");
+const acEl = n => { const g = $("g" + n); return (g && $("gate") && !$("gate").hidden) ? g : $("be" + n); };
+function acGateShow() {
+  $("gate").hidden = false; $("workspaceLayout").hidden = true;
+  document.querySelectorAll(".about").forEach(d => d.hidden = true);
+  $("gTitle").textContent = ql("Sign in to continue", "سجّل الدخول للمتابعة");
+  $("gText").textContent = ql("Use your Google account. If this is your first visit, you will send an access request; once the administrator approves it, this page continues automatically.", "استخدم حساب Google الخاص بك. لو دي أول زيارة هترسل طلب وصول، وبمجرد موافقة المسؤول تكمل الصفحة تلقائيًا.");
+  const go = () => { if (window.google && google.accounts && google.accounts.id) acBeginLogin(AC_DEF_URL, AC_DEF_CLIENT); else if (++acGateTries < 60) setTimeout(go, 250); else $("gMsg").textContent = ql("Could not load Google sign-in. Reload the page.", "تعذر تحميل تسجيل الدخول من Google. أعد تحميل الصفحة."); };
+  go();
+}
+let acGateTries = 0;
+function acGateHide() { if (!$("gate")) return; $("gate").hidden = true; $("workspaceLayout").hidden = false; document.querySelectorAll(".about").forEach(d => d.hidden = false); }
 const acCfg = () => { try { return { url: localStorage.getItem("ac_backend_url") || "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
 let acRole = "", acIdToken = "", acCatalog = null;
 async function acCall(body) {
@@ -2721,12 +2739,14 @@ async function acFinishLogin(result){
   acRole=result.role;
   if(!acRole){acShowAccessState(result);return;}
   if(acPollTimer){clearInterval(acPollTimer);acPollTimer=null;}
+  acGateHide();
   if($("beAccess"))$("beAccess").innerHTML="";
   if(acRole!=="candidate"&&acRole!=="line_manager")await acLoadCatalog();
   $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
   if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
   if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else if(acRole==="line_manager")await acManagerPortal(); else await drawProjects();
   if(acRole==="admin")acAdminPanel();
+  if(new URLSearchParams(location.search).get("report")==="portfolio"&&["admin","manager","viewer"].includes(acRole))openPortfolio();
 }
 function acWatchApproval(){
   if(acPollTimer)clearInterval(acPollTimer);
@@ -2737,8 +2757,8 @@ function acWatchApproval(){
   },8000);
 }
 function acShowAccessState(r){
-  const box=$("beAccess"),msg=$("beMsg"),st=r.state||"none";
-  try{msg.closest("details").open=true;}catch(_){}
+  const box=acEl("Access"),msg=acEl("Msg"),st=r.state||"none";
+  try{if(msg.closest("details"))msg.closest("details").open=true;}catch(_){}
   const who=esc(r.email||"");
   if(st==="pending"){msg.textContent="";box.innerHTML='<div class="card"><b>'+ql("Request sent — waiting for approval","تم إرسال طلبك — في انتظار الموافقة")+'</b><p class="q-ind">'+ql("Your request for "+(who||"this account")+" was sent to the administrator. Keep this page open: it continues automatically as soon as you are approved.","تم إرسال طلب الحساب "+who+" إلى مسؤول النظام. اترك هذه الصفحة مفتوحة، وستكمل تلقائيًا بمجرد الموافقة.")+'</p></div>';acWatchApproval();return;}
   if(st==="rejected"||st==="revoked"){msg.textContent="";box.innerHTML='<div class="card"><b>لا يوجد وصول لهذا الحساب</b><p class="q-ind">'+who+' — '+(st==="rejected"?"تم رفض الطلب":"تم إيقاف الوصول")+'. تواصل مع مسؤول النظام.</p></div>';return;}
@@ -2763,23 +2783,23 @@ async function acAdminPanel(){
   box.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>decide(pending[+b.dataset.no].email,"reject"));
   box.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>decide(others[+b.dataset.rv].email,"revoke"));
 }
-async function acBeginLogin() {
-  const url = $("beUrl").value.trim(), clientId = $("beCode").value.trim();
+async function acBeginLogin(u, cid) {
+  const url = (u || $("beUrl").value).trim(), clientId = (cid || $("beCode").value).trim();
   if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(url) || !clientId.endsWith(".apps.googleusercontent.com")) {
-    $("beMsg").textContent = "تأكد من رابط Apps Script ومعرّف تسجيل الدخول من Google.";return;
+    acEl("Msg").textContent = "تأكد من رابط Apps Script ومعرّف تسجيل الدخول من Google.";return;
   }
   try {localStorage.setItem("ac_backend_url",url);localStorage.setItem("ac_google_client_id",clientId);localStorage.removeItem("ac_access_code");}catch(_){}
   if (!(window.google && google.accounts && google.accounts.id)) {
-    $("beMsg").textContent = "لم يتم تحميل نافذة تسجيل الدخول. افتح الصفحة من المتصفح وأعد المحاولة.";return;
+    acEl("Msg").textContent = "لم يتم تحميل نافذة تسجيل الدخول. افتح الصفحة من المتصفح وأعد المحاولة.";return;
   }
   google.accounts.id.initialize({client_id:clientId,callback:async function(response){
     acIdToken=response.credential||"";
     try { await acFinishLogin(await acCall({action:"ping"})); }
-    catch(err) {acRole="";acIdToken="";$("beMsg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
+    catch(err) {acRole="";acIdToken="";acEl("Msg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
   }});
-  $("beGoogle").innerHTML="";
-  google.accounts.id.renderButton($("beGoogle"),{theme:"outline",size:"large",text:"signin_with",shape:"rectangular"});
-  $("beMsg").textContent="اضغط زر Google لتسجيل الدخول بحسابك المعتمد.";
+  acEl("Google").innerHTML="";
+  google.accounts.id.renderButton(acEl("Google"),{theme:"outline",size:"large",text:"signin_with",shape:"rectangular"});
+  acEl("Msg").textContent="اضغط زر Google لتسجيل الدخول بحسابك المعتمد.";
 }
 
 function assessorPackHtml(a){
@@ -3174,13 +3194,13 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
   if (e.target.closest("[data-next]")) { go(state.stage + 1); return; }
   if (e.target.closest("[data-prev]")) { go(state.stage - 1); return; }
-  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(acRole==="line_manager")acManagerPortal(); else if(managerOpen)openManager(); else if(portfolioOpen)openPortfolio(); else render(); }
+  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if ($("gate") && !$("gate").hidden) { acGateShow(); return; } if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(acRole==="line_manager")acManagerPortal(); else if(managerOpen)openManager(); else if(portfolioOpen)openPortfolio(); else render(); }
 });
 
 try { const s = localStorage.getItem("ac_lang"); if (s === "ar" || s === "en") state.lang = s; } catch (_) {}
 state.title = T[state.lang].sampleTitle;
 applyPrediction(); applyStatic(); render();
-if(new URLSearchParams(window.location.search).get("report")==="portfolio")openPortfolio();
+if(ACGATED)acGateShow(); else if(new URLSearchParams(window.location.search).get("report")==="portfolio")openPortfolio();
 </script>
 </body>
 </html>

@@ -145,3 +145,6 @@ The new V3 ten-role isolated test covers 30 exercise sessions, 120 recorded rati
 - الشخص الجديد يسجّل الدخول بحساب Google (لا توجد كلمات مرور) ويرسل الطلب بزر واحد.
 - بعد الإرسال تبقى الصفحة مفتوحة وتتحقق كل 8 ثوانٍ؛ بمجرد موافقة المسؤول تكمل لوحدها إلى بوابة دوره دون تسجيل دخول ثانٍ.
 - جرّبناها بخادم وهمي في المتصفح؛ لم تُجرَّب بحساب Google حقيقي.
+
+## Sign-in gate (landing page)
+On the hosted site (https, non-localhost, without `?demo=1`) visitors see only a sign-in card (Google + request access). After the administrator approves, the page continues automatically and the tool opens. `file://`, localhost and `?demo=1` skip the gate. "Consolidated Reports" and "Printable Forms" now live in the stages sidebar (hidden for assessor/candidate/line_manager).
