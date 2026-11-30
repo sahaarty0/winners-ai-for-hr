@@ -5,7 +5,7 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '3.0.0';
+var AC_VERSION = '3.0.2';
 var AC_MAX_JOBS=100, AC_MAX_CANDIDATES=20;
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
@@ -320,6 +320,7 @@ function set_(u,b) {
   if(!p&&rows_('Projects').filter(function(x){return x.status!=='archived';}).length>=AC_MAX_JOBS)return fail_('job_limit_100');
   if(p&&!projectGranted_(u,id,true))return fail_('access_denied');
   if(p&&p.status==='archived')return fail_('archived_project');
+  if(p){var prev=JSON.parse(snapshot_(p));if(Number(prev.v||2)>=3&&Number(obj.v||2)<3)return fail_('schema_downgrade');}
   if(p&&rows_('Decisions').some(function(d){return d.project_id===id&&d.status==='approved';}))return fail_('finalized_project_locked');
   if(p&&(rows_('Ratings').some(function(r){return r.project_id===id;})||rows_('Candidate_Submissions').some(function(r){return r.project_id===id;}))){var prior=JSON.parse(snapshot_(p));if(JSON.stringify(prior.exerciseDesign||null)!==JSON.stringify(obj.exerciseDesign||null))return fail_('exercise_design_locked');if(prior.exerciseDesign&&['title','dept','selComps','selEx','required','matrix','indicatorPlan','quality','candidates','assessors','sched'].some(function(k){return JSON.stringify(prior[k]||null)!==JSON.stringify(obj[k]||null);}))return fail_('exercise_design_locked');}
   var expected=Number(b.expectedVersion||0),oldRev=p?Number(p.revision)||0:0;
@@ -514,9 +515,10 @@ function qualityError_(o){
  var q=o.quality;if(!q)return null;var codes=o.selComps||[],w=q.weights||{},cr=q.critical||{};
  if(q.version!==1||Object.keys(w).some(function(c){return codes.indexOf(c)<0;})||Object.keys(cr).some(function(c){return codes.indexOf(c)<0||!Number.isInteger(cr[c])||cr[c]<1||cr[c]>Number((o.required||{})[c]);}))return 'quality_policy_invalid';
  if(q.policyReviewed&&(codes.length!==Object.keys(w).length||codes.some(function(c){return !Number.isInteger(w[c])||w[c]<1;})||codes.reduce(function(s,c){return s+w[c];},0)!==100||String(q.jobRef||'').trim().length<5))return 'quality_policy_invalid';
+ if(q.policyReviewed&&q.scopeSignature!==JSON.stringify([String(o.title||'').trim(),o.dept,codes.slice().sort().map(function(c){return [c,(o.required||{})[c]];})]))return 'quality_policy_invalid';
  if(q.rubricReviewed){
   var valid=function(a){return Array.isArray(a)&&a.length===5&&a.every(function(x){return typeof x==='string'&&x.trim()&&x.length<=500;});};
-  if(!q.policyReviewed||q.reviewSignature!==qualitySignature_(o)||!q.exerciseRubrics||codes.some(function(c){return !valid((q.rubricRefs||{})[c]);}))return 'rubric_review_invalid';
+  if(!q.policyReviewed||q.reviewSignature!==qualitySignature_(o)||!o.exerciseDesign||q.exerciseSignature!==o.exerciseDesign.signature||!q.exerciseRubrics||codes.some(function(c){return !valid((q.rubricRefs||{})[c]);}))return 'rubric_review_invalid';
   var pairs=(o.selEx||[]).reduce(function(a,e){return a.concat(codes.filter(function(c){return (o.matrix||{})[e+'|'+c];}).map(function(c){return e+'|'+c;}));},[]);
   if(Object.keys(q.exerciseRubrics).length!==pairs.length||pairs.some(function(k){var p=q.exerciseRubrics[k];return !p||!valid(p.en)||!valid(p.ar);}))return 'rubric_review_invalid';
  }
@@ -576,6 +578,7 @@ function qualityEvent_(u,b){
  var status=String(b.status||'RECORDED');if(['RECORDED','APPROVED','OPEN','CLOSED','REVOKED'].indexOf(status)<0)return fail_('invalid_status');
  if(kind==='release'&&(!cid||!ex||(o.selEx||[]).indexOf(ex)<0||!o.exerciseDesign||!o.exerciseDesign.reviewed||!o.quality||!o.quality.rubricReviewed||qualityError_(o)||['APPROVED','REVOKED'].indexOf(status)<0))return fail_('release_not_ready');
  if(kind==='calibration'&&(!validMail_(b.assessor_email)||(o.assessors||[]).every(function(a){return String(a.email||'').toLowerCase()!==String(b.assessor_email).toLowerCase();})))return fail_('assessor_not_found');
+ if(kind==='calibration'&&status==='APPROVED'){var a=b.calibration_actual,r=b.calibration_reference;if(!Array.isArray(a)||!Array.isArray(r)||a.length<5||a.length>100||a.length!==r.length||a.concat(r).some(function(x){return !Number.isInteger(x)||x<1||x>5;}))return fail_('calibration_samples_required');var exact=a.filter(function(x,i){return x===r[i];}).length,within=a.filter(function(x,i){return Math.abs(x-r[i])<=1;}).length; text+=' | n='+a.length+'; exact='+exact+'/'+a.length+'; within1='+within+'/'+a.length+'; assessor='+a.join(',')+'; reference='+r.join(',');}
  if(['idp_review','reassessment','appeal','consent','accommodation'].indexOf(kind)>=0&&!cid)return fail_('candidate_required');
  if(['idp_review','reassessment'].indexOf(kind)>=0&&(!code||!Number.isInteger(Number(b.actual))||Number(b.actual)<1||Number(b.actual)>5))return fail_('reassessment_evidence_required');
  if(kind==='reassessment'&&!rows_('Decisions').some(function(d){return d.project_id===id&&d.candidate_id===cid&&d.status==='approved';}))return fail_('baseline_approval_required');

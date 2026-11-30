@@ -195,8 +195,8 @@ check('V3 job policy rejects invalid reviewed weights',()=>{
 const anchor=['L1 evidence','L2 evidence','L3 evidence','L4 evidence','L5 evidence'];
 const qpack={time:'30 minutes',sections:[{h:'For the candidate',items:['Read this candidate task.']},{h:'Materials (fictional index data)',items:['Data available to candidate.']},{h:'Assessor key',items:['SECRET ANSWER']},{h:'Rubric',items:['SECRET RUBRIC']}]};
 const qex=['cbi','role','case'],qmat=Object.fromEntries(qex.map(e=>[e+'|CC01',true]));
-const qpolicy={version:1,weights:{CC01:100},critical:{CC01:3},jobRef:'approved-document-ref',policyReviewed:true,rubricReviewed:true,rubricRefs:{CC01:anchor},reviewSignature:JSON.stringify([[['CC01',3]],qex.slice().sort(),qex.slice().sort().map(e=>e+'|CC01')]),exerciseRubrics:Object.fromEntries(qex.map(e=>[e+'|CC01',{en:anchor,ar:anchor}]))};
-const qobj={...dynBase,v:3,candidates:[{id:'c1',name:'QA Candidate',email:'candidate@example.test'}],matrix:qmat,quality:qpolicy,exerciseDesign:{...dynamic,context:'QA quality',reviewed:true,packs:Object.fromEntries(qex.map(e=>[e,{en:qpack,ar:qpack}]))}};
+const qpolicy={version:1,weights:{CC01:100},critical:{CC01:3},jobRef:'approved-document-ref',scopeSignature:JSON.stringify(['HR Manager','hr',[['CC01',3]]]),exerciseSignature:'QA-reviewed-signature',policyReviewed:true,rubricReviewed:true,rubricRefs:{CC01:anchor},reviewSignature:JSON.stringify([[['CC01',3]],qex.slice().sort(),qex.slice().sort().map(e=>e+'|CC01')]),exerciseRubrics:Object.fromEntries(qex.map(e=>[e+'|CC01',{en:anchor,ar:anchor}]))};
+const qobj={...dynBase,v:3,candidates:[{id:'c1',name:'QA Candidate',email:'candidate@example.test'}],matrix:qmat,quality:qpolicy,exerciseDesign:{...dynamic,context:'QA quality',signature:'QA-reviewed-signature',reviewed:true,packs:Object.fromEntries(qex.map(e=>[e,{en:qpack,ar:qpack}]))}};
 ids.candidate='candidate-'.repeat(12);emails[ids.candidate]='candidate@example.test';db.Access.push(['','candidate','Candidate','active','','candidate@example.test']);
 check('V3 reviewed policy and per-exercise rubrics persist',()=>assert.equal(call('admin','set',{id:'quality-v3',name:'V3',data:JSON.stringify(qobj)}).ok,true));
 check('Candidate cannot access catalog or project, no tasks before release',()=>{
@@ -224,7 +224,7 @@ check('V3 assessor sees per-exercise BARS and evidence remains independently ret
 const qdecision={...verdict,project_id:'quality-v3',decision:'Ready',finalRatings:{CC01:2}};
 check('Finalization requires calibration of participating assessors',()=>assert.equal(call('admin','finalize',qdecision).error,'assessor_calibration_required'));
 check('Calibration and unresolved conflict prevent Ready until conflict resolved',()=>{
- for(const e of ['a1@example.test','a2@example.test'])assert.equal(ev('calibration','QA reviewed practice calibration record',{assessor_email:e,status:'APPROVED'}).ok,true);
+ for(const e of ['a1@example.test','a2@example.test'])assert.equal(ev('calibration','QA reviewed practice calibration record',{assessor_email:e,status:'APPROVED',calibration_actual:[2,3,4,3,2],calibration_reference:[2,3,3,3,2]}).ok,true);
  assert.equal(ev('conflict','QA declared conflict pending review',{candidate_id:'c1',status:'OPEN'}).ok,true);
  assert.equal(call('admin','finalize',qdecision).error,'unresolved_conflict');
  assert.equal(ev('conflict','QA conflict reviewed and resolved',{candidate_id:'c1',status:'CLOSED'}).ok,true);
