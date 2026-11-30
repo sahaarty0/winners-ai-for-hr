@@ -371,6 +371,7 @@ html[dir="rtl"] #stage::after {left:50%;}
     </div>
   </header>
   <details class="about"><summary id="tAbout"></summary><p id="tNote"></p></details>
+  <details class="about" id="briefBox"><summary id="tBrief"></summary><div id="briefBody"></div></details>
   <div class="workspace-layout" id="workspaceLayout">
     <nav class="stepper" id="stepper" aria-label="Stages"></nav>
     <main id="stage"></main>
@@ -1689,7 +1690,7 @@ function suggestRating(hitsArr) {
 // ============ RENDER ============
 function applyStatic() {
   const h = document.documentElement; h.lang = state.lang; h.dir = state.lang === "ar" ? "rtl" : "ltr";
-  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang"); $("portfolioBtn").textContent=state.lang==="ar"?"التقارير التجميعية":"Consolidated Reports";
+  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة (Brief)":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang"); $("portfolioBtn").textContent=state.lang==="ar"?"التقارير التجميعية":"Consolidated Reports";
   document.title = t("title");
 }
 function renderStepper() {
@@ -2696,6 +2697,20 @@ async function acLoadCatalog() {
     for(const c of state.customCompetencies||[])state.required[c.code]=Number(c.level);
     if($("profBody"))drawProfile();
   }
+}
+function briefHtml(){
+  const ar=state.lang==="ar";
+  const h=(x)=>'<h3 style="margin:12px 0 4px">'+x+'</h3>';
+  const ul=(a)=>'<ul style="margin:4px 0;padding-inline-start:20px">'+a.map(x=>'<li>'+x+'</li>').join("")+'</ul>';
+  return ar
+   ? h("ما هي الأداة")+'<p>منصة لتصميم وإدارة مراكز التقييم (Assessment Center) على أساس الكفاءات: تحويل الوصف الوظيفي إلى ملف كفاءات، وتصميم التمارين، وتسجيل ملاحظات المقيّمين بشكل مستقل، وصولًا إلى تقرير وخطة تطوير فردية (IDP).</p>'
+     +h("ماذا تفيد أخصائي الموارد البشرية")+ul(["توفير وقت التصميم: مكتبة 21 كفاءة و525 مؤشرًا سلوكيًا، وتمارين ودليل مقيّم جاهز للمراجعة.","تقليل التحيّز: تقييم مستقل لكل مقيّم، ومقياس ثابت من 1 إلى 5 مربوط بمؤشرات سلوكية، ولا قرار نهائي قبل اكتمال الأدلة.","قرار قابل للدفاع عنه: موافقات مسجّلة وسجل تدقيق (Audit Log) ونسخ محفوظة للمشروع.","مخرجات عملية: فجوات الكفاءات مقابل المطلوب، وتوصيات تطوير، وتقارير مجمّعة."])
+     +h("المرجعية المهنية")+'<p>صُمّمت المنهجية بالاسترشاد بأفضل الممارسات المهنية المعروفة: إرشادات <b>International Taskforce</b> لتشغيل مراكز التقييم (ملاحظة ثم تسجيل ثم تصنيف ثم تقييم)، وممارسات الموارد البشرية المبنية على الكفاءات من <b>SHRM</b>، وإطار قدرات تطوير المواهب من <b>ATD (CPTD)</b>، ومنهج <b>AIHR</b> في الكفاءات وتحليلات الموارد البشرية.</p><p class="q-ind">هذه مرجعية تصميم فقط، وليست اعتمادًا أو شهادة أو تزكية من هذه الجهات.</p>'
+     +h("حدود الاستخدام")+ul(["الأداة تنظّم العملية ولا تحلّ محل حكم المقيّم أو مراجعة الخبير.","الترجمة العربية للمؤشرات آلية وتحتاج مراجعة متخصصين قبل الاستخدام الرسمي.","ربط الكفاءات بالوظائف اقتراحات للمراجعة حتى تُعتمد خريطة الوظائف لكل جهة."])
+   : h("What it is")+'<p>A platform to design and run competency-based Assessment Centers: turn a job description into a competency profile, design exercises, record assessor observations independently, and produce a report and an Individual Development Plan (IDP).</p>'
+     +h("What it gives an HR professional")+ul(["Faster design: a library of 21 competencies and 525 behavioral indicators, with exercises and assessor guides ready for review.","Less bias: independent assessor ratings, a fixed 1–5 scale tied to behavioral indicators, and no final decision before the evidence is complete.","Defensible decisions: recorded approvals, an Audit Log and saved project versions.","Practical outputs: competency gaps against the required level, development recommendations and consolidated reports."])
+     +h("Professional reference")+'<p>The methodology is designed with reference to recognized professional practice: the <b>International Taskforce</b> guidelines for assessment center operations (observe, record, classify, evaluate), competency-based HR practice from <b>SHRM</b>, the <b>ATD (CPTD)</b> talent development capability model, and <b>AIHR</b>\'s competency and HR analytics approach.</p><p class="q-ind">This is a design reference only. It is not an accreditation, certification or endorsement by these bodies.</p>'
+     +h("Limits")+ul(["The tool structures the process; it does not replace assessor judgment or expert review.","Arabic indicator wording is machine-translated and needs specialist review before formal use.","Job-to-competency mapping is a set of suggestions for review until each organization approves its job map."]);
 }
 function acShowAccessState(r){
   const box=$("beAccess"),msg=$("beMsg"),st=r.state||"none";
