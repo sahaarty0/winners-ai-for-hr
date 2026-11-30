@@ -1799,7 +1799,7 @@ function r1() {
       <p class="q-ind">${state.lang==="ar"?"ارفع ملف Word أو PDF، أو الصق نص الوظيفة. هنقترح كفاءات ومستويات مرتبطة بالمسؤوليات المكتوبة، وبعدها تراجعها وتعتمد الاختيار بنفسك.":"Upload a Word/PDF file or paste job duties. The tool suggests competencies and levels; you review and apply them yourself."}</p>
       <div class="row">
         <div class="grow"><label for="jobDocKind">${state.lang==="ar"?"نوع المستند":"Document type"}</label>
-          <select id="jobDocKind"><option value="JD">Job Description</option><option value="JA">Job Analysis</option></select></div>
+          <select id="jobDocKind"><option value="JD">${state.lang==="ar"?"وصف وظيفي":"Job Description"}</option><option value="JA">${state.lang==="ar"?"تحليل وظيفة":"Job Analysis"}</option></select></div>
         <div class="grow"><label for="jobUpload">${state.lang==="ar"?"ارفع الملف (PDF / DOCX / TXT)":"Upload PDF / DOCX / TXT"}</label>
           <input id="jobUpload" type="file" accept=".pdf,.docx,.txt,.md" style="width:100%"></div>
       </div>
@@ -2073,7 +2073,7 @@ function drawIndicatorPlanner(){
   const exs=EX.filter(e=>state.selEx.has(e.id)&&matrixCodes(e.id).length);
   host.innerHTML=exs.map(e=>{
     const codes=matrixCodes(e.id),total=exerciseIndicatorCount(e.id);
-    return `<details class="comp-card" data-exercise="${esc(e.id)}"><summary><b>${esc(L(e))}</b> · ${esc(total)} / 30 ${esc(t("indCount",total))}</summary>
+    return `<details class="comp-card" data-exercise="${esc(e.id)}"><summary><b>${esc(L(e))}</b> · ${esc(total)} / 30 ${state.lang==="ar"?"مؤشر":"indicators"}</summary>
       <p class="q-ind">${esc(t("indicatorCapHint"))}</p>
       ${codes.map(code=>{
         const picked=new Set(chosenIndicators(e.id,code).map(i=>i.key)),options=indicatorPool(code);
