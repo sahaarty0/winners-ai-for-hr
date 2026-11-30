@@ -20,7 +20,7 @@ const checks=[
  ['Three-column tablet navigation',html.includes('grid-template-columns:repeat(3,minmax(0,1fr))')],
  ['Two-column mobile navigation',html.includes('grid-template-columns:repeat(2,minmax(0,1fr))')],
  ['Assessor-only view can expand when sidebar is hidden',html.includes('.workspace-layout:has(> .stepper.hidden) > #stage {grid-column:1;}')],
- ['Language switch retains assessor portal',html.includes('if (acRole === "assessor") acAssessorPortal(); else if(portfolioOpen)openPortfolio(); else render();')],
+ ['Language switch retains assessor portal',html.includes('if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(portfolioOpen)openPortfolio(); else render();')],
  ['Keyboard navigation keeps focus styles',html.includes('button:focus-visible')],
  ['Reduced motion option available',html.includes('@media(prefers-reduced-motion:reduce)')]
 ];

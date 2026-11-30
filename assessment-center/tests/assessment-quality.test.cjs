@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),w={};
+new Function("window",fs.readFileSync(path.resolve(__dirname,"../assessment-quality.js"),"utf8"))(w);
+const q=w.ACQuality,codes=["A","B","C"],req={A:3,B:4,C:3};
+const policy={version:1,weights:q.equalWeights(codes),critical:{B:4},jobRef:"JA-001",policyReviewed:true};
+assert.equal(Object.values(policy.weights).reduce((a,b)=>a+b,0),100);assert.equal(q.policyErrors(policy,codes,req).length,0);
+assert.ok(q.policyErrors({...policy,weights:{A:1,B:1,C:1}},codes,req).length);
+const m=q.weighted(codes,req,{A:4,B:3,C:3},policy);assert.equal(m.coverage,100);assert.equal(m.critical[0],"B");assert.equal(m.complete,true);
+assert.equal(q.weighted(codes,req,{A:4},policy).complete,false);
+const candidates=Array.from({length:20},(_,i)=>({id:"c"+i})),exercises=[{id:"cbi",min:45},{id:"case",min:60},{id:"group",min:45}],assign=Object.fromEntries(candidates.flatMap((c,i)=>exercises.map(e=>[c.id+"|"+e.id,"a"+i%4])));
+const s=q.schedule(candidates,exercises,assign,4,540);assert.equal(s.errors.length,0);assert.equal(q.conflict(s.sessions),false);assert.equal(s.sessions.filter(x=>x.ex==="group").reduce((a,x)=>a+x.candidates.length,0),20);
+assert.ok(q.schedule(candidates.slice(0,3),[{id:"group",min:45}],assign,2,540).errors.length);
+assert.equal(q.calibration([3,4,2,5,3],[3,3,2,4,3]).within1,1);assert.equal(q.calibration([3],[3]),null);
+console.log("PASS stage 1 policy, stage 2 anchors, stage 3 schedule/calibration, stage 5 weighted/critical decision support.");
