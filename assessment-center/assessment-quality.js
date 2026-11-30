@@ -10,6 +10,10 @@ function policyErrors(p,codes,required){
  if(!p.policyReviewed)errors.push("policy_review");
  return errors;
 }
+function policySignature(codes,required,matrix,exerciseIds){
+ const c=codes.slice().sort(),e=exerciseIds.slice().sort();
+ return JSON.stringify([c.map(k=>[k,Number(required[k])]),e,e.flatMap(x=>c.filter(k=>matrix[x+"|"+k]).map(k=>x+"|"+k))]);
+}
 function weighted(codes,required,ratings,p){
  if(!p||policyErrors(p,codes,required).length)return null;
  const scored=codes.filter(c=>Number.isInteger(ratings[c])&&ratings[c]>=1&&ratings[c]<=5);
@@ -34,5 +38,5 @@ function schedule(candidates,exercises,assignments,roomCount,start,groupSize=5){
 function conflict(sessions){for(let i=0;i<sessions.length;i++)for(let j=i+1;j<sessions.length;j++){const a=sessions[i],b=sessions[j];if(a.start<b.end&&b.start<a.end&&(a.room===b.room||a.assessors.some(x=>b.assessors.includes(x))||a.candidates.some(x=>b.candidates.includes(x))))return true;}return false;}
 function bars(code,levels,ar){return [1,2,3,4,5].map(n=>({level:n,items:(levels?.[n]||[]).map(x=>ar?(x.ar||x.en):x.en).filter(Boolean)}));}
 function calibration(actual,reference){if(!Array.isArray(actual)||!Array.isArray(reference)||actual.length!==reference.length||actual.length<5||actual.concat(reference).some(x=>!Number.isInteger(x)||x<1||x>5))return null;return {n:actual.length,exact:actual.filter((x,i)=>x===reference[i]).length/actual.length,within1:actual.filter((x,i)=>Math.abs(x-reference[i])<=1).length/actual.length,mae:actual.reduce((s,x,i)=>s+Math.abs(x-reference[i]),0)/actual.length};}
-root.ACQuality={equalWeights,policyErrors,weighted,schedule,conflict,bars,calibration};
+root.ACQuality={equalWeights,policyErrors,policySignature,weighted,schedule,conflict,bars,calibration};
 })(typeof window!=="undefined"?window:globalThis);

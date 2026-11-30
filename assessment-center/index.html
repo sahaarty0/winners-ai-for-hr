@@ -380,7 +380,7 @@ html[dir="rtl"] #stage::after {left:50%;}
 <script src="./job-document.js?v=2.4.1"></script>
 <script src="./exercise-generator.js"></script>
 <script src="./report-enhancements.js?v=2.6.1"></script>
-<script src="./assessment-quality.js?v=3.0"></script>
+<script src="./assessment-quality.js?v=3.0.1"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -1715,22 +1715,26 @@ function qInit(){
  return state.quality;
 }
 function qInvalidate(){if(state.quality){state.quality.policyReviewed=false;state.quality.rubricReviewed=false;}}
+function qSignature(){return window.ACQuality.policySignature(qualityCodes(),state.required,state.matrix,[...state.selEx]);}
 function qPanel(title,body){const el=document.createElement("div");el.className="card";el.id="qualityPanel";el.innerHTML="<h2>"+esc(title)+"</h2>"+body;const host=$("stage"),nav=$("navHost");if(nav&&nav.parentElement===host)host.insertBefore(el,nav);else host.appendChild(el);return el;}
 function qLocked(){return exerciseLocked()||!!state.evidenceRecords?.length;}
 function qualityPanel(){
  const old=$("qualityPanel");if(old)old.remove();if(["assessor","candidate"].includes(acRole))return;
  const q=qPolicy(),codes=qualityCodes(),locked=qLocked(),disabled=locked?" disabled":"";
+ if(q&&!locked&&q.rubricReviewed&&q.reviewSignature!==qSignature())q.rubricReviewed=false;
  const input=(id,v,attr="")=>'<input id="'+id+'" value="'+esc(v??"")+'" '+attr+'>';
  if(state.stage===1||state.stage===2){
   if(!q){qPanel(ql("Assessment Quality Policy","سياسة جودة التقييم"),'<p>'+ql("Activate the reviewed weighting and scoring policy for a new assessment. Legacy results are unchanged.","فعّل سياسة الأوزان والتقييم للمشروع الجديد. النتائج السابقة لا تتغير.")+'</p><button class="primary" id="qActivate"'+disabled+'>'+ql("Configure quality policy","إعداد سياسة الجودة")+'</button>');$("qActivate").onclick=()=>{if(!qInit()){flash(ql("Select competencies in Design first.","اختر الكفاءات في التصميم أولًا."));return;}qualityPanel();};return;}
   const rows=codes.map(c=>'<tr><td>'+esc(nm(c))+'</td><td>'+esc(state.required[c])+'</td><td><input type="number" min="1" max="100" data-qweight="'+esc(c)+'" value="'+esc(q.weights[c]||0)+'"'+disabled+'></td><td><select data-qcritical="'+esc(c)+'"'+disabled+'><option value="0">—</option>'+[1,2,3,4,5].filter(v=>v<=state.required[c]).map(v=>'<option '+(q.critical[c]===v?"selected":"")+'>'+v+'</option>').join("")+'</select></td></tr>').join("");
   let rub="";
-  if(state.stage===2)rub='<h3>'+ql("BARS — level-specific behavioral anchors","معايير BARS — أوصاف سلوكية لكل مستوى")+'</h3><p class="q-ind">'+ql("Review/edit an observable anchor for each level. Exercise indicators remain separate; SME review must confirm equivalence and opportunity to demonstrate the behavior.","راجع أو عدّل مؤشرًا قابلًا للملاحظة لكل مستوى. مؤشرات التمرين منفصلة؛ يجب أن يراجع الخبير ملاءمة السلوك وإتاحة ملاحظته.")+'</p>'+codes.map(c=>'<details><summary>'+esc(nm(c))+'</summary>'+[1,2,3,4,5].map(v=>'<label>L'+v+'</label><textarea data-qanchor="'+esc(c+"|"+v)+'" rows="2" maxlength="1500"'+disabled+'>'+esc(q.rubricRefs[c]?.[v-1]||levelInds(c,v)[0]||"")+'</textarea>').join("")+'<p class="q-ind">'+esc(ql("Mapped exercises: ","التمارين المرتبطة: ")+EX.filter(e=>state.matrix[e.id+"|"+c]).map(e=>L(e)).join(" · "))+'</p></details>').join("")+'<button class="primary" id="qRubric"'+disabled+'>'+ql("Review and freeze anchors","مراجعة وتثبيت المعايير")+'</button>';
+  if(state.stage===2)rub='<h3>'+ql("BARS — level-specific behavioral anchors","معايير BARS — أوصاف سلوكية لكل مستوى")+'</h3><p class="q-ind">'+ql("Review/edit an observable anchor for each level. Exercise indicators remain separate; SME review must confirm equivalence and opportunity to demonstrate the behavior.","راجع أو عدّل مؤشرًا قابلًا للملاحظة لكل مستوى. مؤشرات التمرين منفصلة؛ يجب أن يراجع الخبير ملاءمة السلوك وإتاحة ملاحظته.")+'</p>'+codes.map(c=>'<details><summary>'+esc(nm(c))+'</summary>'+[1,2,3,4,5].map(v=>'<label>L'+v+'</label><textarea data-qanchor="'+esc(c+"|"+v)+'" rows="2" maxlength="500"'+disabled+'>'+esc(q.rubricRefs[c]?.[v-1]||levelInds(c,v)[0]||"")+'</textarea>').join("")+'<p class="q-ind">'+esc(ql("Mapped exercises: ","التمارين المرتبطة: ")+EX.filter(e=>state.matrix[e.id+"|"+c]).map(e=>L(e)).join(" · "))+'</p></details>').join("")+'<button class="primary" id="qRubric"'+disabled+'>'+ql("Review and freeze anchors","مراجعة وتثبيت المعايير")+'</button>';
+  if(state.stage===2)rub+='<h3>'+ql("Exercise-specific BARS — bilingual","معايير BARS الخاصة بكل تمرين باللغتين")+'</h3><p class="q-ind">'+ql("Defaults are competency anchors. Adapt to observable actions in each exercise before freezing.","النص الابتدائي من مؤشرات الكفاءة. خصّصه لسلوك يمكن ملاحظته في كل تمرين قبل التثبيت.")+'</p>'+EX.filter(e=>state.selEx.has(e.id)).flatMap(e=>codes.filter(c=>state.matrix[e.id+"|"+c]).map(c=>'<details><summary>'+esc(L(e)+" · "+nm(c))+'</summary>'+[1,2,3,4,5].map(v=>['en','ar'].map(lang=>'<label>L'+v+' · '+lang.toUpperCase()+'</label><textarea rows="2" maxlength="500" data-qpair="'+esc(e.id+"|"+c+"|"+lang+"|"+v)+'"'+disabled+'>'+esc(q.exerciseRubrics?.[e.id+"|"+c]?.[lang]?.[v-1]||(lang==="ar"?WIND_AR[c]?.[v]?.[0]:WIND[c]?.levels?.[v]?.[0])||"")+'</textarea>').join("")).join("")+'</details>')).join("");
   const el=qPanel(ql("Assessment Quality Policy","سياسة جودة التقييم"),'<label>'+ql("Approved job analysis reference","مرجع تحليل الوظيفة المعتمد")+'</label>'+input("qRef",q.jobRef,disabled+' maxlength="200"')+'<div class="table-wrap"><table><thead><tr><th>'+ql("Competency","الكفاءة")+'</th><th>'+ql("Required","المطلوب")+'</th><th>'+ql("Weight %","الوزن %")+'</th><th>'+ql("Critical minimum (optional)","الحد الحرج (اختياري)")+'</th></tr></thead><tbody>'+rows+'</tbody></table></div><button class="ghost" id="qEqual"'+disabled+'>'+ql("Propose equal weights","اقتراح أوزان متساوية")+'</button> <button class="primary" id="qApprove"'+disabled+'>'+ql("Review and approve policy","مراجعة واعتماد السياسة")+'</button><p id="qMsg" class="q-ind">'+esc(q.policyReviewed?ql("Policy reviewed","السياسة مراجعة"):ql("Draft — not approved","مسودة غير معتمدة"))+'</p>'+rub);
   $("qRef").oninput=()=>{q.jobRef=$("qRef").value.trim();qInvalidate();};el.querySelectorAll("[data-qweight]").forEach(x=>x.onchange=()=>{q.weights[x.dataset.qweight]=Number(x.value);qInvalidate();});el.querySelectorAll("[data-qcritical]").forEach(x=>x.onchange=()=>{const c=x.dataset.qcritical;if(Number(x.value))q.critical[c]=Number(x.value);else delete q.critical[c];qInvalidate();});
   $("qEqual").onclick=()=>{q.weights=window.ACQuality.equalWeights(codes);qInvalidate();qualityPanel();};
   $("qApprove").onclick=()=>{q.policyReviewed=true;const err=window.ACQuality.policyErrors(q,codes,state.required);if(err.length){q.policyReviewed=false;$("qMsg").textContent=err.join(" · ");return;}q.rubricReviewed=false;$("qMsg").textContent=ql("Reviewed; complete anchor review in Design.","تمت المراجعة؛ راجع المعايير في التصميم.");};
-  if($("qRubric"))$("qRubric").onclick=()=>{if(window.ACQuality.policyErrors(q,codes,state.required).length){$("qMsg").textContent=ql("Approve valid weights first.","اعتمد الأوزان الصحيحة أولًا.");return;}const refs={};el.querySelectorAll("[data-qanchor]").forEach(x=>{const [c,v]=x.dataset.qanchor.split("|");(refs[c]||=(Array(5).fill("")))[Number(v)-1]=x.value.trim();});if(codes.some(c=>!refs[c]||refs[c].some(x=>!x))){$("qMsg").textContent=ql("All five anchors required.","جميع المعايير الخمسة مطلوبة.");return;}q.rubricRefs=refs;q.rubricReviewed=true;$("qMsg").textContent=ql("Policy and anchors reviewed.","تمت مراجعة السياسة والمعايير.");};
+  el.querySelectorAll("[data-qanchor],[data-qpair]").forEach(x=>x.onchange=()=>{q.rubricReviewed=false;});
+  if($("qRubric"))$("qRubric").onclick=()=>{if(window.ACQuality.policyErrors(q,codes,state.required).length){$("qMsg").textContent=ql("Approve valid weights first.","اعتمد الأوزان الصحيحة أولًا.");return;}const refs={};el.querySelectorAll("[data-qanchor]").forEach(x=>{const [c,v]=x.dataset.qanchor.split("|");(refs[c]||=(Array(5).fill("")))[Number(v)-1]=x.value.trim();});if(codes.some(c=>!refs[c]||refs[c].some(x=>!x))){$("qMsg").textContent=ql("All five anchors required.","جميع المعايير الخمسة مطلوبة.");return;}const pairs={};el.querySelectorAll("[data-qpair]").forEach(x=>{const [e,c,lang,v]=x.dataset.qpair.split("|");((pairs[e+"|"+c]||={en:Array(5).fill(""),ar:Array(5).fill("")})[lang])[Number(v)-1]=x.value.trim();});if(Object.values(pairs).some(p=>p.en.some(x=>!x)||p.ar.some(x=>!x))){$("qMsg").textContent=ql("All mapped exercises need five anchors in both languages.","كل تمرين مرتبط يحتاج خمسة معايير باللغتين.");return;}q.rubricRefs=refs;q.exerciseRubrics=pairs;q.reviewSignature=qSignature();q.rubricReviewed=true;$("qMsg").textContent=ql("Policy and anchors reviewed.","تمت مراجعة السياسة والمعايير.");};
   return;
  }
  if(state.stage===3){
@@ -2055,6 +2059,7 @@ function drawDesign() {
     $("customCompetencyList")?.querySelectorAll("button").forEach(el=>el.disabled=true);
   }
   $("navHost").innerHTML = navHtml(t("next"),validateDesign().length===0);
+  if($("qualityPanel"))qualityPanel();
 }
 
 function drawIndicatorPlanner(){
@@ -2125,6 +2130,7 @@ function drawPeople(exs) {
   $("assList").querySelectorAll("[data-delaname]").forEach(b => b.onclick = () => { if (state.assessors.length > 1) { state.assessors = state.assessors.filter(a => a.id !== b.dataset.delaname); ensurePeople(); drawPeople(exs); } });
   $("schedTable").querySelectorAll("[data-sched]").forEach(s => s.onchange = () => { state.sched[s.dataset.sched] = s.value; });
   $("navHost").innerHTML = navHtml(t("next"), state.candidates.length > 0 && state.assessors.length > 0);
+  if($("qualityPanel"))qualityPanel();
 }
 
 // ============ EXERCISE PACKS (draft content, fictional company "Delta Co.", needs SME review) ============
@@ -2465,8 +2471,8 @@ function r4() {
     <div class="card" id="exCard"></div>
     <div id="navHost"></div>`;
   $("navHost").innerHTML = navHtml();
-  $("selCand").onchange = () => { state.cand = $("selCand").value; drawExercise(); };
-  $("selEx").onchange = () => { state.ex = $("selEx").value; drawExercise(); };
+  $("selCand").onchange = () => { state.cand = $("selCand").value; drawExercise(); qualityPanel(); };
+  $("selEx").onchange = () => { state.ex = $("selEx").value; drawExercise(); qualityPanel(); };
   $("selAs").onchange = () => { state.asr = $("selAs").value; drawExercise(); };
   drawExercise();
 }
@@ -2522,7 +2528,7 @@ function drawCards() {
         <button class="ghost" data-nq="${code}">${ar ? "السؤال التالي" : "Next question"}</button></details>` : ""}
       <div class="rate" role="group" aria-label="${esc(t("rating"))}">${[1,2,3,4,5].map(v => `<button data-rate="${code}|${v}" aria-pressed="${cur === v}" class="${v === sug && det.some(Boolean) ? "sug" : ""}">${v}</button>`).join("")}<button class="ghost" data-noobs="${code}">${ql("Not observed","لم تتم الملاحظة")}</button></div>
       <p class="q-ind">${esc(t("sug"))}: ${"—"}</p>
-      ${state.quality?.rubricRefs?.[code]?`<details><summary>BARS</summary><ol>${state.quality.rubricRefs[code].map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`:""}
+      ${state.quality?.exerciseRubrics?.[exId+"|"+code]?`<details><summary>BARS</summary><ol>${state.quality.exerciseRubrics[exId+"|"+code][state.lang].map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`:""}
       <details><summary>${esc(t("showInd"))} (${det.filter(Boolean).length}/${inds.length})</summary><ul class="ind-list">${inds.map((i, k) => `<li class="${det[k] || aiSet.has(k + 1) ? "hit" : ""}"><span>${esc(ar && i.ar ? i.ar : i.txt)}</span><span class="lv">L${i.lv}</span></li>`).join("")}</ul></details></div>`;
   }).join("");
   $("cards").querySelectorAll("[data-noobs]").forEach(b=>b.onclick=()=>{delete state.ratings[rkey(cand.id,exId,b.dataset.noobs,a)];keepScrollDraw();});
@@ -2568,7 +2574,7 @@ function r5() {
       <div class="grow"><label>سبب القرار</label><textarea id="decisionReason" placeholder="اكتب سبب القرار بناءً على السلوك الذي لاحظته"></textarea></div>
       <button class="primary" id="approveResult">اعتماد النتيجة</button></div><p id="approvalMsg" class="q-ind"></p></div>
     <div id="navHost">${navHtml()}</div>`;
-  $("selCand").onchange = () => { state.cand = $("selCand").value; drawIntegration(); };
+  $("selCand").onchange = () => { state.cand = $("selCand").value; drawIntegration(); qualityPanel(); };
   drawIntegration();
 }
 function drawIntegration() {
@@ -2727,7 +2733,7 @@ async function acAssessorPortal() {
   arr.forEach((a,i)=>{
     const renderChecklist=()=>{
       const list=((a.indicator_sets||{})[$("acom"+i).value]||[]).slice(0,5);
-      const anchors=a.rubric_refs?.[$("acom"+i).value]||[];
+      const anchors=a.exercise_rubrics?.[$("acom"+i).value]?.[state.lang]||a.rubric_refs?.[$("acom"+i).value]||[];
       $("aIndicators"+i).innerHTML='<b>السلوكيات المطلوب ملاحظتها ('+list.length+')</b>'
         +(list.length?'<ul>'+list.map(item=>'<li>'+esc(item.ar||item.en)+'</li>').join('')+'</ul>':
           '<p>قائمة المؤشرات غير متاحة. اطلب تحديث تكليف التقييم من المدير.</p>')+(anchors.length?'<h4>BARS</h4><ol>'+anchors.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>':"");
@@ -2758,7 +2764,7 @@ async function acFinalizeResult() {
       checklist_incomplete:"راجع قائمة الجودة والموافقات قبل الاعتماد.",
       final_ratings_incomplete:"حدّد الدرجة النهائية لكل كفاءة من الجدول.",
       human_decision_required:"اختَر القرار واكتب سببًا واضحًا له.",
-      critical_competency_below_minimum:"لا يمكن اعتماد الجاهزية مع وجود كفاءة حرجة أقل من الحد المعتمد.",quality_review_required:"راجع سياسة الجودة ومعايير التقييم أولًا.",
+      critical_competency_below_minimum:"لا يمكن اعتماد الجاهزية مع وجود كفاءة حرجة أقل من الحد المعتمد.",quality_review_required:"راجع سياسة الجودة ومعايير التقييم أولًا.",assessor_calibration_required:"راجع واعتمد سجل معايرة كل مقيم مشارك أولًا.",unresolved_conflict:"يوجد تعارض مصالح مفتوح؛ عالجه أولًا.",job_reference_mismatch:"مرجع تحليل الوظيفة لا يطابق المرجع المعتمد.",
       exercise_coverage_incomplete:"مصفوفة التمارين لا تغطي كل الكفاءات بالعدد المطلوب."};
     info.textContent=messages[e.message]||"لم يتم الاعتماد. تحقق من اكتمال التقييم والصلاحيات.";
   }
@@ -2778,7 +2784,7 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: 2, quality:s.quality||null, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: s.projectId&&!s.quality?2:3, quality:s.quality||null, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
@@ -2879,7 +2885,7 @@ function portfolioDetails(p,c,simulation){
  c.methods.map(m=>'<tr><td>'+esc(exName(m.id))+'</td><td>'+fmt(m.average)+'</td><td>'+m.rated+'/'+m.expected+'</td></tr>').join("")+'</tbody></table></div>'+
  '<div class="table-wrap"><table><thead><tr><th>'+pb("Competency","الكفاءة")+'</th><th>'+pb("Required","المطلوب")+'</th><th>'+pb("Actual","الفعلي")+'</th><th>'+pb("Development gap","فجوة التطوير")+'</th><th>'+pb("Surplus","التفوق")+'</th></tr></thead><tbody>'+
  c.rows.map(x=>'<tr><td>'+esc(x.code+' '+name(x))+'</td><td>'+esc(x.required??"—")+'</td><td>'+esc(x.actual??"—")+'</td><td>'+esc(window.ACReportTools.gap(x.required,x.actual).gap??"—")+'</td><td>'+esc(window.ACReportTools.gap(x.required,x.actual).surplus??"—")+'</td></tr>').join("")+'</tbody></table></div>'+
- '<p>'+(c.quality?esc(pb("Weighted score / 5: ","النتيجة المرجحة / 5: ")+(c.quality.score===null?"—":c.quality.score.toFixed(2))+" · "+pb("Coverage ","التغطية ")+c.quality.coverage+"% · "+pb("Critical gaps: ","الفجوات الحرجة: ")+c.quality.critical.join(", ")):"")+'</p><h3>'+pb("Strengths","نقاط القوة")+'</h3><p>'+esc(strengths.map(name).join(" · ")||"—")+'</p>'+
+ '<p>'+(c.quality?esc(pb("Weighted score / 5: ","النتيجة المرجحة / 5: ")+(c.quality.score===null?"—":c.quality.score.toFixed(2))+" · "+pb("Coverage ","التغطية ")+c.quality.coverage+"% · "+pb("Critical gaps: ","الفجوات الحرجة: ")+c.quality.critical.join(", ")):"")+'</p><p>'+(c.followup||[]).map(f=>esc(f.code+" · "+pb("Review","متابعة")+": "+(f.review?.status||"—")+" · "+pb("Reassessment","إعادة تقييم")+": "+(f.reassessment?.actual??"—"))).join("<br>")+'</p><h3>'+pb("Strengths","نقاط القوة")+'</h3><p>'+esc(strengths.map(name).join(" · ")||"—")+'</p>'+
  '<h3>'+pb("Development areas & IDP","فرص التطوير وخطة التنمية")+'</h3>'+
  actionableIDP(gaps,p.job)+
  '<p class="q-ind">'+pb("Targets are proposed; confirm baseline and feasibility with the manager before use.","المستهدفات مقترحة؛ راجع خط الأساس وقابلية التنفيذ مع المدير قبل التطبيق.")+'</p>'+ 
@@ -2948,7 +2954,7 @@ function r6() {
   $("stage").innerHTML = `<div class="card"><h2>${esc(t("s6"))}</h2>
     <div class="row"><div class="grow"><label for="selCand">${esc(t("lCand"))}</label><select id="selCand">${state.candidates.map(c => `<option value="${c.id}" ${c.id === state.cand ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
     <div id="rep"></div></div><div class="card" id="cohort"></div><div class="card"><button class="primary" id="portfolioFromReport">${state.lang==="ar"?"التقرير التجميعي للوظائف":"Consolidated assessment report"}</button></div><div id="navHost">${navHtml()}</div>`;
-  $("selCand").onchange = () => { state.cand = $("selCand").value; drawReport(); };
+  $("selCand").onchange = () => { state.cand = $("selCand").value; drawReport(); qualityPanel(); };
   drawReport(); drawCohort();
   $("portfolioFromReport").onclick=()=>openPortfolio();
 }
@@ -3027,7 +3033,7 @@ function feedbackLines(r) {
 // ============ WIRING ============
 function canLeave(n) {
   if(["candidate","assessor"].includes(acRole))return "Access restricted";
-  if(n>=4&&state.quality&&(window.ACQuality.policyErrors(state.quality,qualityCodes(),state.required).length||!state.quality.rubricReviewed))return ql("Review quality policy and anchors in Design.","راجع سياسة الجودة والمعايير في التصميم.");
+  if(n>=4&&(!state.projectId||state.quality)&&(!state.quality||window.ACQuality.policyErrors(state.quality,qualityCodes(),state.required).length||!state.quality.rubricReviewed||state.quality.reviewSignature!==qSignature()))return ql("Review quality policy and anchors in Design.","راجع سياسة الجودة والمعايير في التصميم.");
   if (n >= 2 && !state.title.trim()) return t("needTitle");
   if(n>=2&&(state.jobCandidateProposal||state.jobReading))return state.lang==="ar"?"طبّق الاقتراحات أو ألغها أولًا.":"Apply or discard job suggestions first.";
   if (n >= 3 && state.designInit && validateDesign().length) return validateDesign()[0];

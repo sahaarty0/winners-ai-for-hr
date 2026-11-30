@@ -187,6 +187,57 @@ check('Ten-job simulation through backend save, 120 ratings, finalization and co
   found++;
  }offset=page.nextOffset;}while(offset!==null);assert.equal(found,10);
 });
+
+check('V3 job policy rejects invalid reviewed weights',()=>{
+ const o={...dynBase,v:3,quality:{version:1,weights:{CC01:99},critical:{},jobRef:'approved-document-ref',policyReviewed:true}};
+ assert.equal(call('admin','set',{id:'qbad',data:JSON.stringify(o)}).error,'quality_policy_invalid');
+});
+const anchor=['L1 evidence','L2 evidence','L3 evidence','L4 evidence','L5 evidence'];
+const qpack={time:'30 minutes',sections:[{h:'For the candidate',items:['Read this candidate task.']},{h:'Materials (fictional index data)',items:['Data available to candidate.']},{h:'Assessor key',items:['SECRET ANSWER']},{h:'Rubric',items:['SECRET RUBRIC']}]};
+const qex=['cbi','role','case'],qmat=Object.fromEntries(qex.map(e=>[e+'|CC01',true]));
+const qpolicy={version:1,weights:{CC01:100},critical:{CC01:3},jobRef:'approved-document-ref',policyReviewed:true,rubricReviewed:true,rubricRefs:{CC01:anchor},reviewSignature:JSON.stringify([[['CC01',3]],qex.slice().sort(),qex.slice().sort().map(e=>e+'|CC01')]),exerciseRubrics:Object.fromEntries(qex.map(e=>[e+'|CC01',{en:anchor,ar:anchor}]))};
+const qobj={...dynBase,v:3,candidates:[{id:'c1',name:'QA Candidate',email:'candidate@example.test'}],matrix:qmat,quality:qpolicy,exerciseDesign:{...dynamic,context:'QA quality',reviewed:true,packs:Object.fromEntries(qex.map(e=>[e,{en:qpack,ar:qpack}]))}};
+ids.candidate='candidate-'.repeat(12);emails[ids.candidate]='candidate@example.test';db.Access.push(['','candidate','Candidate','active','','candidate@example.test']);
+check('V3 reviewed policy and per-exercise rubrics persist',()=>assert.equal(call('admin','set',{id:'quality-v3',name:'V3',data:JSON.stringify(qobj)}).ok,true));
+check('Candidate cannot access catalog or project, no tasks before release',()=>{
+ assert.equal(call('candidate','catalog').error,'access_denied');assert.equal(call('candidate','get',{id:'quality-v3'}).error,'access_denied');assert.equal(call('candidate','candidateJobs').projects.find(p=>p.id==='quality-v3').exercises.length,0);
+});
+const ev=(kind,detail,rest={})=>call('admin','qualityEvent',{project_id:'quality-v3',kind,detail,...rest});
+check('Release exposes candidate task and data, not confidential sections',()=>{
+ assert.equal(ev('release','QA approved task release',{candidate_id:'c1',exercise_id:'case',status:'APPROVED'}).ok,true);
+ const v=call('candidate','candidateJobs');const pack=v.projects.find(p=>p.id==='quality-v3').exercises[0].pack.en;assert.equal(pack.sections.length,2);assert.ok(!JSON.stringify(pack).includes('SECRET'));
+});
+check('Revocation hides release and prevents submission',()=>{
+ assert.equal(ev('release','QA revocation of task access',{candidate_id:'c1',exercise_id:'case',status:'REVOKED'}).ok,true);
+ assert.equal(call('candidate','candidateSubmit',{project_id:'quality-v3',candidate_id:'c1',exercise_id:'case',response:'A scripted response.'}).error,'submission_not_open');
+});
+check('Released candidate submits once; manager sees response; viewer without grant denied',()=>{
+ assert.equal(ev('release','QA task release after review',{candidate_id:'c1',exercise_id:'case',status:'APPROVED'}).ok,true);
+ const body={project_id:'quality-v3',candidate_id:'c1',exercise_id:'case',response:'A scripted candidate answer for quality assurance.'};
+ assert.equal(call('candidate','candidateSubmit',body).ok,true);assert.equal(call('candidate','candidateSubmit',body).error,'submission_not_open');assert.equal(call('admin','qualityEvents',{project_id:'quality-v3'}).submissions.length,1);assert.equal(call('viewer','qualityEvents',{project_id:'quality-v3'}).error,'access_denied');
+});
+check('V3 assessor sees per-exercise BARS and evidence remains independently retrievable',()=>{
+ const a=call('a1','assigned').assignments.find(a=>a.project_id==='quality-v3');assert.equal(a.exercise_rubrics.CC01.en.length,5);
+ for(const [user,ex] of [['a1','cbi'],['a2','role'],['a2','case']])assert.equal(call(user,'submitRating',{project_id:'quality-v3',candidate_id:'c1',exercise_id:ex,competency_code:'CC01',rating:2,evidence:observation+' '+ex}).ok,true);
+ const s=JSON.parse(call('admin','get',{id:'quality-v3'}).item.data);assert.equal(s.evidenceRecords.length,3);assert.ok(s.evidenceRecords.every(x=>x.observation_id&&x.competency_code));
+});
+const qdecision={...verdict,project_id:'quality-v3',decision:'Ready',finalRatings:{CC01:2}};
+check('Finalization requires calibration of participating assessors',()=>assert.equal(call('admin','finalize',qdecision).error,'assessor_calibration_required'));
+check('Calibration and unresolved conflict prevent Ready until conflict resolved',()=>{
+ for(const e of ['a1@example.test','a2@example.test'])assert.equal(ev('calibration','QA reviewed practice calibration record',{assessor_email:e,status:'APPROVED'}).ok,true);
+ assert.equal(ev('conflict','QA declared conflict pending review',{candidate_id:'c1',status:'OPEN'}).ok,true);
+ assert.equal(call('admin','finalize',qdecision).error,'unresolved_conflict');
+ assert.equal(ev('conflict','QA conflict reviewed and resolved',{candidate_id:'c1',status:'CLOSED'}).ok,true);
+ assert.equal(call('admin','finalize',qdecision).error,'critical_competency_below_minimum');
+});
+check('Development decision approved with critical deficit, subsequent reassessment does not rewrite it',()=>{
+ assert.equal(call('admin','finalize',{...qdecision,decision:'Development'}).ok,true);
+ assert.equal(ev('idp_review','QA completed agreed development actions',{candidate_id:'c1',competency_code:'CC01',actual:2,status:'CLOSED'}).ok,true);
+ assert.equal(ev('reassessment','QA independently observed target behavior',{candidate_id:'c1',competency_code:'CC01',actual:3,status:'APPROVED'}).ok,true);
+ const s=JSON.parse(call('admin','get',{id:'quality-v3'}).item.data);assert.equal(s.final['c1|CC01'],2);
+ const page=call('admin','portfolio',{offset:0,limit:10});const p=page.projects.find(x=>x.id==='quality-v3');assert.ok(p);assert.equal(p.candidates[0].quality.score,2);assert.equal(p.candidates[0].followup[0].reassessment.actual,3);
+});
+
 check('Capacity 100 active projects with 20 candidates, paged report and job 101 rejected',()=>{
  db.Projects.slice(1).forEach(r=>r[10]='archived');
  const c=Array.from({length:20},(_,i)=>({id:'c'+i,name:'QA '+i}));
