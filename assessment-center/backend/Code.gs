@@ -5,7 +5,7 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '3.1.0';
+var AC_VERSION = '3.2.0';
 var AC_MAX_JOBS=100, AC_MAX_CANDIDATES=20;
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
@@ -26,6 +26,7 @@ var AC_HEADERS = {
   'Assessor_Calibration':['session_id','assessor_email','training_date','exercise','agreement_metric','result','reviewed_by','status'],
   'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
   'Exercise_Packs':['project_id','revision','exercise_id','language','pack_json','mapping_json','status','reviewed_by','saved_at','generator_version'],
+  'Team_Access':['project_id','candidate_id','manager_email','view_mode','assessor_ids','status','granted_by','granted_at'],
   'Job_Profile_Proposals':['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
 function sheet_(name) {
@@ -90,7 +91,7 @@ function auth_(token,soft) {
   if (!issuer||String(p.aud)!==String(clientId)||!verified||Number(p.exp)*1000<Date.now()||!validMail_(email)) throw new Error('invalid_login');
   var mine=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
   var person=mine.filter(function(r){
-    return String(r.status||'').toLowerCase()==='active' && ['admin','manager','assessor','viewer','candidate'].indexOf(String(r.role||''))>=0;
+    return String(r.status||'').toLowerCase()==='active' && ['admin','manager','assessor','viewer','candidate','line_manager'].indexOf(String(r.role||''))>=0;
   })[0];
   if (person) return {email:email,role:String(person.role),name:String(person.name||email),state:'active'};
   if (!soft) throw new Error('not_authorized');
@@ -98,7 +99,7 @@ function auth_(token,soft) {
   var state=!mine.length?'none':(last==='pending'?'pending':(last==='rejected'?'rejected':'revoked'));
   return {email:email,role:'',name:String(p.name||email).slice(0,80),state:state};
 }
-var AC_REQUESTABLE_ROLES = ['manager','assessor','viewer','candidate'];
+var AC_REQUESTABLE_ROLES = ['manager','assessor','viewer','candidate','line_manager'];
 var AC_MAX_PENDING = 100;
 function requestAccess_(u,b) {
   if (u.role) return {ok:true,state:'active',role:u.role};
@@ -634,6 +635,70 @@ function qualityEvent_(u,b){
  audit_('quality_'+kind,id,u,'status '+status,'','');return {ok:true};
 }
 
+var AC_VIEW_MODES = ['final','selected','all'];
+function teamSet_(u,b) {
+  if(['admin','manager'].indexOf(u.role)<0)return fail_('read_only');
+  var id=cleanId_(b.project_id),cand=cleanId_(b.candidate_id);
+  if(!id||!cand||!projectGranted_(u,id,true))return fail_('access_denied');
+  var p=proj_(id);if(!p||p.status==='archived')return fail_('not_found');
+  var o;try{o=JSON.parse(snapshot_(p));}catch(_){return fail_('invalid_snapshot');}
+  if(!(o.candidates||[]).some(function(c){return c.id===cand;}))return fail_('candidate_not_found');
+  var mode=String(b.view_mode||'final');if(AC_VIEW_MODES.indexOf(mode)<0)return fail_('bad_request');
+  var emails=(Array.isArray(b.managers)?b.managers:[]).map(function(x){return String(x||'').trim().toLowerCase();}).filter(function(x){return x;});
+  if(emails.length>5||emails.some(function(x){return !validMail_(x)||x.length>120;}))return fail_('bad_request');
+  var uniq={};emails=emails.filter(function(x){if(uniq[x])return false;uniq[x]=true;return true;});
+  var ids=(Array.isArray(b.assessor_ids)?b.assessor_ids:[]).map(String);
+  var known={};(o.assessors||[]).forEach(function(a){known[String(a.id)]=true;});
+  if(mode==='selected'&&(!ids.length||ids.some(function(x){return !known[x];})))return fail_('bad_request');
+  if(mode!=='selected')ids=[];
+  var H=AC_HEADERS.Team_Access,sh=sheet_('Team_Access'),col=H.indexOf('status')+1;
+  rows_('Team_Access').forEach(function(r){
+    if(String(r.project_id)===id&&String(r.candidate_id)===cand&&String(r.status)==='active')sh.getRange(r._row,col).setValue('revoked');
+  });
+  emails.forEach(function(m){append_('Team_Access',{project_id:id,candidate_id:cand,manager_email:m,view_mode:mode,assessor_ids:ids.join(','),status:'active',granted_by:u.email,granted_at:now_()});});
+  audit_('team_set',id,u,'candidate '+cand+'; managers '+emails.length+'; mode '+mode,'','');
+  return {ok:true,managers:emails,view_mode:mode};
+}
+function teamGet_(u,b) {
+  if(['admin','manager'].indexOf(u.role)<0)return fail_('read_only');
+  var id=cleanId_(b.project_id);if(!id||!projectGranted_(u,id,false))return fail_('access_denied');
+  var items=rows_('Team_Access').filter(function(r){return String(r.project_id)===id&&String(r.status)==='active';})
+    .map(function(r){return {candidate_id:String(r.candidate_id),manager:String(r.manager_email),view_mode:String(r.view_mode),assessor_ids:String(r.assessor_ids||'').split(',').filter(String)};});
+  return {ok:true,items:items};
+}
+function teamResults_(u) {
+  if(['line_manager','admin'].indexOf(u.role)<0)return fail_('access_denied');
+  var grants=rows_('Team_Access').filter(function(r){return String(r.status)==='active'&&String(r.manager_email||'').trim().toLowerCase()===u.email;});
+  var byProject={};grants.forEach(function(g){(byProject[String(g.project_id)]=byProject[String(g.project_id)]||[]).push(g);});
+  var out=[];
+  Object.keys(byProject).forEach(function(id){
+    var p=proj_(id);if(!p||p.status==='archived')return;
+    var o;try{o=JSON.parse(snapshot_(p));}catch(_){return;}
+    var names={};(o.assessors||[]).forEach(function(a){names[String(a.id)]=String(a.name||'').slice(0,80);});
+    var assigns=assignmentRows_(id),allRatings=rows_('Ratings').filter(function(r){return r.project_id===id;});
+    var decisions=rows_('Decisions').filter(function(d){return d.project_id===id&&d.status==='approved';});
+    byProject[id].forEach(function(g){
+      var cand=(o.candidates||[]).filter(function(c){return c.id===String(g.candidate_id);})[0];if(!cand)return;
+      var mode=AC_VIEW_MODES.indexOf(String(g.view_mode))>=0?String(g.view_mode):'final';
+      var allowed={};String(g.assessor_ids||'').split(',').forEach(function(x){if(x)allowed[x]=true;});
+      var dec=decisions.filter(function(d){return d.candidate_id===cand.id;})[0],final=null;
+      if(dec){var rj={};try{rj=JSON.parse(dec.ratings_json);}catch(_){}final={decision:String(dec.decision),approved_at:String(dec.approved_at),ratings:rj};}
+      var latest={};
+      allRatings.filter(function(r){return r.candidate_id===cand.id&&assigns.some(function(a){return a.candidate_id===r.candidate_id&&a.exercise_id===r.exercise_id&&String(a.assessor_email)===String(r.assessor_email);});})
+        .forEach(function(r){latest[[r.exercise_id,r.competency_code,r.assessor_id].join('|')]=r;});
+      var ar=null;
+      if(mode!=='final'){
+        ar=Object.keys(latest).map(function(k){return latest[k];}).filter(function(r){
+          var v=Number(r.rating);return r.rating!==''&&v>=1&&v<=5&&(mode==='all'||allowed[String(r.assessor_id)]);
+        }).map(function(r){return {assessor:names[String(r.assessor_id)]||String(r.assessor_id),exercise:String(r.exercise_id),code:String(r.competency_code),rating:Number(r.rating)};});
+      }
+      var req={};(o.selComps||[]).forEach(function(c){if(o.required&&o.required[c]!==undefined)req[c]=Number(o.required[c]);});
+      out.push({project_id:id,project:String(p.name),job:String(o.title||''),candidate_id:cand.id,name:String(cand.name),view_mode:mode,required:req,final:final,assessor_ratings:ar});
+    });
+  });
+  audit_('team_read','team',u,'viewed '+out.length+' people','','');
+  return {ok:true,items:out};
+}
 function doPost(e){
   try {
     if(!e||!e.postData||!e.postData.contents)return out_(fail_('empty_request'));
@@ -647,6 +712,10 @@ function doPost(e){
     if(act==='candidateJobs')return out_(candidateJobs_(u));
     if(act==='candidateSubmit')return out_(mutate_(function(){return candidateSubmit_(u,b);}));
     if(u.role==='candidate')return out_(fail_('access_denied'));
+    if(act==='team')return out_(teamResults_(u));
+    if(u.role==='line_manager')return out_(fail_('access_denied'));
+    if(act==='teamSet')return out_(mutate_(function(){return teamSet_(u,b);}));
+    if(act==='teamGet')return out_(teamGet_(u,b));
     if(act==='qualityEvents')return out_(qualityEvents_(u,b));
     if(act==='qualityEvent')return out_(mutate_(function(){return qualityEvent_(u,b);}));
     if(act==='catalog')return out_(catalog_());

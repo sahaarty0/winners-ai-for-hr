@@ -206,6 +206,7 @@ body {
 .step:nth-child(4){--step-color:#875821;--step-light:#fff1d7;--step-edge:#e7c899}
 .step:nth-child(5){--step-color:#226b5e;--step-light:#e2f4eb;--step-edge:#afdbcc}
 .step:nth-child(6){--step-color:#3a5592;--step-light:#e7efff;--step-edge:#b5c7e8}
+.step:nth-child(7){--step-color:#8a3f5c;--step-light:#fbe9f0;--step-edge:#e3b8c9}
 .step .lbl {font-size:.91rem;line-height:1.4;font-weight:700;color:inherit;}
 .step .num {
   width:34px;height:34px;border-radius:12px;
@@ -1697,11 +1698,14 @@ function renderStepper() {
   $("stepper").classList.remove("hidden");
   $("stepper").setAttribute("data-heading", state.lang === "ar" ? "مراحل التقييم" : "ASSESSMENT STAGES");
   $("stepper").setAttribute("aria-label", state.lang === "ar" ? "مراحل التقييم" : "Assessment stages");
-  $("stepper").innerHTML = T[state.lang].stages.map((label, i) => {
-    const n = i + 1, num = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦"][i] : n;
+  const stepBtn = (n, num, label) => {
     const locked = n > (state.maxStage || 1);
     return `<button class="step ${(state.maxStage || 1) > n && state.stage !== n ? "done" : ""} ${locked ? "locked" : ""}" data-go="${n}" ${locked ? 'disabled aria-disabled="true"' : ''} ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
-  }).join("");
+  };
+  const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧"] : [1,2,3,4,5,6,7];
+  const stages = T[state.lang].stages, mgrLocked = (state.maxStage || 1) < 5 || ["assessor","candidate","line_manager"].includes(acRole);
+  const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[5]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
+  $("stepper").innerHTML = stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[6] : nums[i], label)).join("");
 }
 function navHtml(nextLabel, canNext = true) {
   return `<div class="nav"><button class="ghost" data-prev ${state.stage === 1 ? "disabled" : ""}>${esc(t("back"))}</button>
@@ -2731,7 +2735,7 @@ async function acAdminPanel(){
   let items=[];
   try{items=(await acCall({action:"accessList"})).items||[];}catch(_){box.innerHTML="";return;}
   const pending=items.filter(x=>x.status==="pending"),others=items.filter(x=>x.status!=="pending");
-  const roleSel=id=>'<select data-role="'+id+'"><option value="viewer">viewer</option><option value="assessor">assessor</option><option value="manager">manager</option><option value="candidate">candidate</option></select>';
+  const roleSel=id=>'<select data-role="'+id+'"><option value="viewer">viewer</option><option value="assessor">assessor</option><option value="manager">manager</option><option value="candidate">candidate</option><option value="line_manager">line_manager</option></select>';
   box.innerHTML='<div class="card"><b>طلبات الوصول ('+pending.length+')</b>'+(pending.length?pending.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span></span>'+roleSel(i)+'<button class="ghost" data-ok="'+i+'">موافقة</button><button class="ghost" data-no="'+i+'">رفض</button></div>').join(""):'<p class="q-ind">لا توجد طلبات معلّقة.</p>')+
     '<details><summary>المستخدمون الحاليون ('+others.length+')</summary>'+others.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span> — '+esc(x.role||"-")+' / '+esc(x.status)+'</span>'+(x.role!=="admin"&&x.status==="active"?'<button class="ghost" data-rv="'+i+'">إيقاف</button>':"")+'</div>').join("")+'</details><p class="q-ind" id="admMsg"></p></div>';
   const decide=async(email,decision,role)=>{try{await acCall({action:"accessDecide",email,decision,role});acAdminPanel();}catch(e){$("admMsg").textContent="تعذر التنفيذ: "+e.message;}};
@@ -2755,10 +2759,10 @@ async function acBeginLogin() {
       acRole=result.role;
       if(!acRole){acShowAccessState(result);return;}
       if($("beAccess"))$("beAccess").innerHTML="";
-      if(acRole!=="candidate")await acLoadCatalog();
+      if(acRole!=="candidate"&&acRole!=="line_manager")await acLoadCatalog();
       $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
       if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
-      if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else await drawProjects();
+      if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else if(acRole==="line_manager")await acManagerPortal(); else await drawProjects();
       if(acRole==="admin")acAdminPanel();
     } catch(err) {acRole="";acIdToken="";$("beMsg").textContent="تعذر الدخول: "+(err.message==="google_login_not_configured"?"يحتاج مسؤول النظام لإكمال إعداد Google": "راجع صلاحية الحساب أو إعدادات الربط");}
   }});
@@ -2976,6 +2980,52 @@ async function loadDashboard(){
   $("portfolioPdf").onclick=exportAllPortfolio;
  }catch(_){if(portfolioOpen&&seq===portfolioSeq)host.textContent=pb("Dashboard unavailable. Verify connection and reload.","لوحة المؤشرات غير متاحة. تحقق من الاتصال وأعد التحميل.");}
 }
+/* ---- Line manager: setup (admin/manager) and read-only results portal ---- */
+let managerOpen=false;
+const mgrT=(en,ar)=>state.lang==="ar"?ar:en;
+const MGR_MODES=[["final","نتيجة القرار المعتمد فقط","Approved decision only"],["selected","درجات مقيّمين محددين","Selected assessors' scores"],["all","درجات كل المقيّمين","All assessors' scores"]];
+async function openManager(){
+ if(!["admin","manager"].includes(acRole)){ $("stage").innerHTML='<div class="card"><h2>'+mgrT("Line Manager","المدير المباشر")+'</h2><p>'+mgrT("Sign in as an administrator or manager and open a saved project to assign line managers.","سجّل الدخول كمسؤول أو مدير وافتح مشروعًا محفوظًا لتحديد المديرين المباشرين.")+'</p><div class="row"><button class="ghost" id="mgrBack">'+mgrT("Back to assessment","العودة للتقييم")+'</button></div></div>'; $("mgrBack").onclick=()=>{managerOpen=false;render();}; managerOpen=true; return; }
+ managerOpen=true;$("stepper").classList.add("hidden");
+ const pid=state.projectId;
+ const head='<div class="card"><h2>'+mgrT("Line Manager access","صلاحيات المدير المباشر")+'</h2><p class="q-ind">'+mgrT("For each person, enter the direct manager and, optionally, the manager's manager (assigned manually). Choose what they see. Managers see only their people and never the evidence text.","لكل شخص اكتب بريد المدير المباشر، وبريد مدير المدير (اختياري، يحدده المسؤول يدويًا). اختر ما يراه. المدير يرى فريقه فقط ولا يرى نص الأدلة.")+'</p><div class="row"><button class="ghost" id="mgrBack">'+mgrT("Back to assessment","العودة للتقييم")+'</button></div><div id="mgrBody"></div></div>';
+ $("stage").innerHTML=head;$("mgrBack").onclick=()=>{managerOpen=false;render();};
+ const body=$("mgrBody");
+ if(!pid||!state.candidates.length){body.innerHTML='<p class="warnbox">'+mgrT("Save the project with its people first, then reopen this step.","احفظ المشروع بالأشخاص أولًا ثم افتح هذه الخطوة.")+'</p>';return;}
+ let cur=[];try{cur=(await acCall({action:"teamGet",project_id:pid})).items||[];}catch(e){body.innerHTML='<p class="warnbox">'+esc(mgrT("Could not load assignments: ","تعذر تحميل التعيينات: ")+e.message)+'</p>';return;}
+ body.innerHTML=state.candidates.map((c,i)=>{
+  const mine=cur.filter(x=>x.candidate_id===c.id),mode=(mine[0]&&mine[0].view_mode)||"final",sel=new Set((mine[0]&&mine[0].assessor_ids)||[]);
+  return '<div class="card" data-mc="'+i+'"><b>'+esc(c.name)+'</b>'+
+   '<label>'+mgrT("Direct manager email","بريد المدير المباشر")+'</label><input dir="ltr" inputmode="email" data-m1="'+i+'" maxlength="120" value="'+esc((mine[0]&&mine[0].manager)||"")+'">'+
+   '<label>'+mgrT("Manager's manager email (optional)","بريد مدير المدير (اختياري)")+'</label><input dir="ltr" inputmode="email" data-m2="'+i+'" maxlength="120" value="'+esc((mine[1]&&mine[1].manager)||"")+'">'+
+   '<label>'+mgrT("What the manager sees","ما يراه المدير")+'</label><select data-mm="'+i+'">'+MGR_MODES.map(m=>'<option value="'+m[0]+'"'+(m[0]===mode?" selected":"")+'>'+esc(state.lang==="ar"?m[1]:m[2])+'</option>').join("")+'</select>'+
+   '<div data-ma="'+i+'" '+(mode==="selected"?"":"hidden")+'>'+state.assessors.map(a=>'<label class="q-ind"><input type="checkbox" data-mx="'+i+'" value="'+esc(a.id)+'"'+(sel.has(a.id)?" checked":"")+'> '+esc(a.name||a.id)+'</label>').join(" ")+'</div>'+
+   '<div class="row"><button class="primary" data-msave="'+i+'">'+mgrT("Save","حفظ")+'</button><span class="q-ind" data-mmsg="'+i+'"></span></div></div>';}).join("");
+ body.querySelectorAll("[data-mm]").forEach(sl=>sl.onchange=()=>{body.querySelector('[data-ma="'+sl.dataset.mm+'"]').hidden=sl.value!=="selected";});
+ body.querySelectorAll("[data-msave]").forEach(b=>b.onclick=async()=>{
+  const i=b.dataset.msave,q=k=>body.querySelector('['+k+'="'+i+'"]'),msg=q("data-mmsg");
+  const managers=[q("data-m1").value,q("data-m2").value].map(x=>x.trim()).filter(Boolean),mode=q("data-mm").value;
+  const ids=[...body.querySelectorAll('[data-mx="'+i+'"]:checked')].map(x=>x.value);
+  b.disabled=true;msg.textContent="";
+  try{await acCall({action:"teamSet",project_id:pid,candidate_id:state.candidates[i].id,managers,view_mode:mode,assessor_ids:ids});msg.textContent=mgrT("Saved","تم الحفظ");}
+  catch(e){msg.textContent=({bad_request:mgrT("Check the emails and the selected assessors.","راجع البريد والمقيّمين المختارين."),candidate_not_found:mgrT("Save the project first.","احفظ المشروع أولًا.")})[e.message]||e.message;}
+  b.disabled=false;});
+}
+async function acManagerPortal(){
+ $("stepper").classList.add("hidden");
+ let items=[];
+ try{items=(await acCall({action:"team"})).items||[];}catch(e){$("stage").innerHTML='<div class="card"><p class="warnbox">'+esc(e.message)+'</p></div>';return;}
+ const decL={Ready:mgrT("Ready","جاهز"),Development:mgrT("Development needed","يحتاج تطوير"),"Not Ready":mgrT("Not ready","غير جاهز")};
+ $("stage").innerHTML='<div class="card"><h2>'+mgrT("My team results","نتائج فريقي")+'</h2><p class="q-ind">'+mgrT("Read-only. You see only the people assigned to you.","للقراءة فقط. تظهر لك الأشخاص المُعيَّنون لك فقط.")+'</p></div>'+
+ (items.length?items.map(it=>{
+  const fin=it.final,codes=Object.keys((fin&&fin.ratings)||it.required||{});
+  const ratings=(it.assessor_ratings||[]);
+  return '<div class="card"><h3>'+esc(it.name)+' <span class="q-ind">'+esc(it.job||it.project)+'</span></h3>'+
+   (fin?'<p><b>'+esc(decL[fin.decision]||fin.decision)+'</b> <span class="q-ind">'+esc(String(fin.approved_at||"").slice(0,10))+'</span></p>':'<p class="q-ind">'+mgrT("Final decision not approved yet.","القرار النهائي لم يُعتمد بعد.")+'</p>')+
+   (codes.length?'<div class="table-wrap"><table><thead><tr><th>'+mgrT("Competency","الكفاءة")+'</th><th>'+mgrT("Required","المطلوب")+'</th><th>'+mgrT("Final","النهائي")+'</th></tr></thead><tbody>'+codes.map(c=>'<tr><td>'+esc(nm(c))+'</td><td>'+esc(it.required&&it.required[c]!==undefined?it.required[c]:"-")+'</td><td>'+esc(fin&&fin.ratings&&fin.ratings[c]!==undefined?fin.ratings[c]:"-")+'</td></tr>').join("")+'</tbody></table></div>':"")+
+   (it.assessor_ratings?'<h3>'+mgrT("Assessor scores","درجات المقيّمين")+'</h3>'+(ratings.length?'<div class="table-wrap"><table><thead><tr><th>'+mgrT("Assessor","المقيّم")+'</th><th>'+mgrT("Exercise","التمرين")+'</th><th>'+mgrT("Competency","الكفاءة")+'</th><th>'+mgrT("Score","الدرجة")+'</th></tr></thead><tbody>'+ratings.map(r=>'<tr><td>'+esc(r.assessor)+'</td><td>'+esc(r.exercise)+'</td><td>'+esc(nm(r.code))+'</td><td>'+esc(r.rating)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="q-ind">'+mgrT("No scores available.","لا توجد درجات.")+'</p>'):"")+'</div>';}).join(""):'<div class="card"><p>'+mgrT("No one has been assigned to you yet.","لم يُعيَّن لك أحد بعد.")+'</p></div>');
+}
+
 function openPortfolio(){
  if(["assessor","candidate"].includes(acRole))return;
  portfolioOpen=true;$("stepper").classList.add("hidden");
@@ -3109,10 +3159,11 @@ function go(n) {
 }
 document.addEventListener("click", e => {
   if(e.target.closest("#portfolioBtn")){openPortfolio();return;}
+  if(e.target.closest("[data-mgr]")){openManager();return;}
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
   if (e.target.closest("[data-next]")) { go(state.stage + 1); return; }
   if (e.target.closest("[data-prev]")) { go(state.stage - 1); return; }
-  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(portfolioOpen)openPortfolio(); else render(); }
+  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(acRole==="line_manager")acManagerPortal(); else if(managerOpen)openManager(); else if(portfolioOpen)openPortfolio(); else render(); }
 });
 
 try { const s = localStorage.getItem("ac_lang"); if (s === "ar" || s === "en") state.lang = s; } catch (_) {}

@@ -1,6 +1,6 @@
 # Winners Assessment Center — Assessment & Development Platform
 
-**الإصدار: Backend v3.1.0 — 1 ديسمبر 2026**
+**الإصدار: Backend v3.2.0 — 1 ديسمبر 2026**
 
 منصة ثنائية اللغة لتصميم وتشغيل مراكز التقييم والتطوير. تم الحفاظ على المراحل الست الأصلية:
 **Job Profile → Design → People → Assessment → Integration → Reports**.
@@ -17,7 +17,7 @@
 ## ملفات العمل
 
 - `index.html` — واجهة المتدربين والمقيمين مع صلاحيات Google.
-- `backend/Code.gs` — Backend v3.1.0 لـGoogle Apps Script.
+- `backend/Code.gs` — Backend v3.2.0 لـGoogle Apps Script.
 - `job-document.js` — قراءة ملفات PDF وDOCX وTXT في المتصفح، واقتراحات غير معتمدة للكفاءات والمستويات.
 - `tests/job-analysis-custom.test.cjs` — اختبارات اقتراحات الوظائف وإضافة/حذف الكفاءات.
 - `backend/tests/backend-quality.test.cjs` — اختبارات قابلة لإعادة التشغيل.
@@ -131,3 +131,11 @@ The new V3 ten-role isolated test covers 30 exercise sessions, 120 recorded rati
 - المسؤول (admin) يوافق من لوحة "طلبات الوصول" داخل الأداة ويحدد الدور (viewer/assessor/manager/candidate) أو يرفض/يوقف. لا يمكن منح دور admin من الواجهة؛ يُمنح يدويًا في الشيت فقط.
 - الحساب المعلّق/المرفوض/الموقوف لا يقرأ أي بيانات؛ الطلبات المعلّقة محدودة بـ100؛ كل قرار يُسجَّل في `Audit_Log`.
 - بعد تحديث `Code.gs` في Apps Script: Deploy ← Manage deployments ← New version.
+
+## v3.2.0 — المدير المباشر (Line Manager)
+
+- خطوة جديدة في شريط المراحل «المدير المباشر» قبل «التقارير».
+- المسؤول أو المدير يحدد لكل شخص: المدير المباشر، ومدير المدير (يدويًا، اختياري)، وما يراه المدير: القرار المعتمد فقط، أو درجات مقيّمين محددين، أو درجات كل المقيّمين.
+- دور جديد `line_manager`: يطلب الوصول من الصفحة ويعتمده المسؤول. يرى فريقه فقط للقراءة، ولا يرى نص الأدلة، ولا يقدر ينفذ أي إجراء غير `team`.
+- التعيينات في ورقة `Team_Access` (منفصلة عن لقطة المشروع)، فتعديلها لا يتعارض مع قفل التصميم بعد بدء التقييم. القراءة والتعيين مسجلان في `Audit_Log`.
+- مختبرة بالمحاكاة (79 اختبارًا للـbackend ومسار المتصفح بخادم وهمي). لم تُختبر بعد على Apps Script الحي ولا بحساب Google حقيقي.
