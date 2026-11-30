@@ -5,7 +5,7 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '3.2.0';
+var AC_VERSION = '3.3.0';
 var AC_MAX_JOBS=100, AC_MAX_CANDIDATES=20;
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
@@ -120,6 +120,49 @@ function accessList_(u) {
   });
   return {ok:true,items:items.slice(-300)};
 }
+var AC_SITE_URL = 'https://sahaarty0.github.io/winners-ai-for-hr/assessment-center/';
+var AC_MAX_INVITES_PER_CALL = 20;
+function accessInvite_(u,b) {
+  if (u.role!=='admin') return fail_('access_denied');
+  var role=String(b.role||'');
+  if (AC_REQUESTABLE_ROLES.indexOf(role)<0) return fail_('bad_request');
+  var raw=String(b.emails||b.email||'').split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase();}).filter(Boolean);
+  var seen={}, list=raw.filter(function(x){if(seen[x])return false;seen[x]=1;return true;});
+  if (!list.length||list.length>AC_MAX_INVITES_PER_CALL) return fail_('bad_request');
+  for (var i=0;i<list.length;i++) if(!validMail_(list[i])) return fail_('bad_request');
+  var send=b.send!==false, lang=String(b.lang||'ar')==='en'?'en':'ar';
+  var H=AC_HEADERS.Access, sh=sheet_('Access'), results=[];
+  list.forEach(function(email){
+    if (email===u.email) {results.push({email:email,status:'skipped',reason:'self'});return;}
+    var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
+    var row=rows[rows.length-1];
+    if (row&&String(row.role)==='admin') {results.push({email:email,status:'skipped',reason:'admin'});return;}
+    if (row) {
+      sh.getRange(row._row,H.indexOf('status')+1).setValue('active');
+      sh.getRange(row._row,H.indexOf('role')+1).setValue(role);
+    } else {
+      append_('Access',{code_sha256:'',role:role,name:email,status:'active',created_at:now_(),email:email,scope:'',last_seen_at:'',idp:'google'});
+    }
+    audit_('access_invite','access',u,email+' -> active/'+role,'','');
+    var mailed=false;
+    if (send) mailed=inviteMail_(email,role,lang);
+    results.push({email:email,status:'active',role:role,mailed:mailed});
+  });
+  return {ok:true,results:results};
+}
+function inviteMail_(email,role,lang) {
+  try {
+    var ar=lang==='ar';
+    var subject=ar?'دعوة للدخول إلى Next-Gen: Assessment Center Tool':'Invitation: Next-Gen Assessment Center Tool';
+    var body=ar
+      ?'تمت الموافقة على وصولك إلى أداة Next-Gen: Assessment Center Tool (الدور: '+role+').\n\nافتح الرابط وسجّل الدخول بحساب Google بهذا الإيميل ('+email+'):\n'+AC_SITE_URL+'\n\nWinners Business Consultation & Training Services'
+      :'You have been granted access to the Next-Gen: Assessment Center Tool (role: '+role+').\n\nOpen the link and sign in with Google using this email ('+email+'):\n'+AC_SITE_URL+'\n\nWinners Business Consultation & Training Services';
+    MailApp.sendEmail({to:email,subject:subject,body:body,name:'Winners Business Consultation'});
+    return true;
+  } catch(e) { return false; }
+}
+// Run once from the Apps Script editor to grant the "send email" permission.
+function authorizeMail_() { MailApp.getRemainingDailyQuota(); }
 function accessDecide_(u,b) {
   if (u.role!=='admin') return fail_('access_denied');
   var email=String(b.email||'').trim().toLowerCase(), decision=String(b.decision||'');
@@ -709,6 +752,7 @@ function doPost(e){
     if(!u.role)throw new Error('not_authorized');
     if(act==='accessList')return out_(accessList_(u));
     if(act==='accessDecide')return out_(mutate_(function(){return accessDecide_(u,b);}));
+    if(act==='accessInvite')return out_(mutate_(function(){return accessInvite_(u,b);}));
     if(act==='candidateJobs')return out_(candidateJobs_(u));
     if(act==='candidateSubmit')return out_(mutate_(function(){return candidateSubmit_(u,b);}));
     if(u.role==='candidate')return out_(fail_('access_denied'));
