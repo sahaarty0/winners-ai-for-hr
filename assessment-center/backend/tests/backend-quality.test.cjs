@@ -262,4 +262,39 @@ check('Capacity 100 active projects with 20 candidates, paged report and job 101
  do{const page=call('admin','portfolio',{offset,limit:10});assert.equal(page.totalJobs,100);n+=page.projects.length;people+=page.projects.reduce((s,p)=>s+p.candidates.length,0);offset=page.nextOffset;}while(offset!==null);
  assert.equal(n,100);assert.equal(people,2000);
 });
+
+// ---- self-registration + admin approval
+ids.newbie='newbie-'.repeat(16);emails[ids.newbie]='newbie@example.test';
+ids.evil='evil-'.repeat(20);emails[ids.evil]='evil@example.test';
+check('Unknown Google user can sign in only to see state none',()=>{const r=call('newbie','ping');assert.equal(r.ok,true);assert.equal(r.role,'');assert.equal(r.state,'none');});
+check('Unapproved user cannot read data',()=>{['catalog','list','assigned','accessList'].forEach(a=>assert.equal(call('newbie',a).error,'not_authorized'));});
+check('Unapproved user cannot write or approve self',()=>{assert.equal(call('newbie','set',{id:'x',data:'{}'}).error,'not_authorized');assert.equal(call('newbie','accessDecide',{email:'newbie@example.test',decision:'approve',role:'admin'}).error,'not_authorized');});
+check('User requests access and row is pending with no role',()=>{
+  const r=call('newbie','requestAccess',{name:'  New <b>Tester</b>\n',note:'=HYPERLINK("x")'});assert.equal(r.state,'pending');
+  const row=db.Access.filter(x=>x[5]==='newbie@example.test');assert.equal(row.length,1);assert.equal(row[0][3],'pending');assert.equal(row[0][1],'');assert.ok(!/[<>\n]/.test(row[0][2]));});
+check('Pending user still gets no access and duplicate request does not add a row',()=>{
+  assert.equal(call('newbie','ping').state,'pending');assert.equal(call('newbie','catalog').error,'not_authorized');
+  call('newbie','requestAccess');assert.equal(db.Access.filter(x=>x[5]==='newbie@example.test').length,1);});
+check('Non-admin cannot list or decide',()=>{
+  assert.equal(call('viewer','accessList').error,'access_denied');assert.equal(call('a1','accessDecide',{email:'newbie@example.test',decision:'approve',role:'viewer'}).error,'access_denied');});
+check('Admin sees pending request without secrets',()=>{
+  const r=call('admin','accessList');const it=r.items.find(x=>x.email==='newbie@example.test');assert.equal(it.status,'pending');assert.ok(!('code_sha256' in it));});
+check('Admin cannot grant admin, bad roles, or touch own/admin rows',()=>{
+  assert.equal(call('admin','accessDecide',{email:'newbie@example.test',decision:'approve',role:'admin'}).error,'bad_request');
+  assert.equal(call('admin','accessDecide',{email:'newbie@example.test',decision:'approve',role:'x'}).error,'bad_request');
+  assert.equal(call('admin','accessDecide',{email:'owner@example.test',decision:'revoke'}).error,'access_denied');
+  assert.equal(call('admin','accessDecide',{email:'ghost@example.test',decision:'approve',role:'viewer'}).error,'not_found');});
+check('Admin approves as viewer, user can then read but not write',()=>{
+  assert.equal(call('admin','accessDecide',{email:'newbie@example.test',decision:'approve',role:'viewer'}).status,'active');
+  const r=call('newbie','ping');assert.equal(r.role,'viewer');assert.equal(call('newbie','catalog').ok!==false,true);assert.equal(call('newbie','set',{id:'p1',data:'{}'}).error,'read_only');});
+check('Admin revokes and access stops; revoked user cannot re-request',()=>{
+  assert.equal(call('admin','accessDecide',{email:'newbie@example.test',decision:'revoke'}).status,'revoked');
+  assert.equal(call('newbie','catalog').error,'not_authorized');assert.equal(call('newbie','requestAccess').error,'access_denied');assert.equal(call('newbie','ping').state,'revoked');});
+check('Rejected request stays rejected',()=>{
+  call('evil','requestAccess',{name:'Evil'});assert.equal(call('admin','accessDecide',{email:'evil@example.test',decision:'reject'}).status,'rejected');
+  assert.equal(call('evil','ping').state,'rejected');assert.equal(call('evil','list').error,'not_authorized');});
+check('Approve/reject/request are audited',()=>{const a=db.Audit_Log.map(r=>r[1]);['access_requested','access_approve','access_revoke','access_reject'].forEach(x=>assert.ok(a.includes(x),x));});
+check('Pending requests are capped',()=>{
+  for(let i=0;i<100;i++){const k='bulk'+i;ids[k]=k.padEnd(90,'z');emails[ids[k]]=k+'@example.test';call(k,'requestAccess');}
+  ids.over='over-'.repeat(20);emails[ids.over]='over@example.test';assert.equal(call('over','requestAccess').error,'too_many_requests');});
 console.log('Assessment Center backend mock checks completed: '+total+' tests.');
