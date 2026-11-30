@@ -63,6 +63,7 @@ const ctx={
   UrlFetchApp:{fetch:url=>{const email=emails[decodeURIComponent(url.split('id_token=')[1]||'')];return {
     getResponseCode:()=>email?200:400,getContentText:()=>JSON.stringify({email,aud:'test-client.apps.googleusercontent.com',iss:'https://accounts.google.com',email_verified:true,exp:Math.floor(Date.now()/1000)+3600})
   };}},
+  MailApp:{sendEmail:m=>{(ctx.__mail=ctx.__mail||[]).push(m);}},
   LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
   ContentService:{MimeType:{JSON:'application/json'},createTextOutput:text=>({text,setMimeType(){return this;}})}
 };
@@ -330,6 +331,16 @@ check('Manager\'s manager is assigned manually and sees the same person',()=>{
   assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test','mgr2@example.test'],view_mode:'final'}).ok,true);
   assert.equal(team('mgr1').items.length,1);assert.equal(team('mgr2').items.length,1);});
 check('Admin can read the assignments',()=>assert.equal(call('admin','teamGet',{project_id:'p1'}).items.length,2));
+check('Admin pre-approves by email and sends invitation (admin only, validated)',()=>{
+  assert.equal(call('viewer','accessInvite',{emails:'x@example.test',role:'viewer'}).error,'access_denied');
+  assert.equal(call('admin','accessInvite',{emails:'bad',role:'viewer'}).error,'bad_request');
+  assert.equal(call('admin','accessInvite',{emails:'x@example.test',role:'admin'}).error,'bad_request');
+  const r=call('admin','accessInvite',{emails:'inv1@example.test, inv2@example.test;owner@example.test',role:'assessor',lang:'ar'});
+  assert.equal(r.results.length,3);assert.equal(r.results[0].status,'active');assert.equal(r.results[0].mailed,true);assert.equal(r.results[2].status,'skipped');
+  assert.equal((ctx.__mail||[]).length,2);assert.ok(ctx.__mail[0].body.includes('https://sahaarty0.github.io/'));
+  const l=call('admin','accessList').items.find(x=>x.email==='inv1@example.test');assert.equal(l.status,'active');assert.equal(l.role,'assessor');
+  const r2=call('admin','accessInvite',{email:'inv3@example.test',role:'viewer',send:false});assert.equal(r2.results[0].mailed,false);assert.equal((ctx.__mail||[]).length,2);
+  assert.ok(db.Audit_Log.map(x=>x[1]).includes('access_invite'));});
 check('Removing a manager revokes access',()=>{
   assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr2@example.test'],view_mode:'final'}).ok,true);
   assert.equal(team('mgr1').items.length,0);assert.equal(team('mgr2').items.length,1);});
