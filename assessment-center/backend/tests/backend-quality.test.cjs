@@ -29,6 +29,7 @@ const H = {
   Indicator_Plans:['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
   Job_Profile_Proposals:['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
+H.Team_Access=['project_id','candidate_id','manager_email','view_mode','assessor_ids','status','granted_by','granted_at'];
 Object.entries(H).forEach(([name,h])=>db[name]=[h]);
 db.Access.push(['','admin','Admin','active','','owner@example.test'],
   ['','assessor','Assessor 1','active','','a1@example.test'],
@@ -297,4 +298,40 @@ check('Approve/reject/request are audited',()=>{const a=db.Audit_Log.map(r=>r[1]
 check('Pending requests are capped',()=>{
   for(let i=0;i<100;i++){const k='bulk'+i;ids[k]=k.padEnd(90,'z');emails[ids[k]]=k+'@example.test';call(k,'requestAccess');}
   ids.over='over-'.repeat(20);emails[ids.over]='over@example.test';assert.equal(call('over','requestAccess').error,'too_many_requests');});
+
+/* ---- Line manager (team results) ---- */
+['mgr1','mgr2','mgr3'].forEach(k=>{ids[k]=k.padEnd(90,'m');emails[ids[k]]=k+'@example.test';db.Access.push(['','line_manager',k,'active','',k+'@example.test']);});
+db.Projects.forEach(r=>{if(r[0]==='p1')r[10]='active';}); /* earlier tests archived p1; reactivate to test team access on its signed decision */
+const team=(user)=>call(user,'team');
+check('Line manager sees nothing before the admin assigns anyone',()=>assert.equal(team('mgr1').items.length,0));
+check('Viewer and assessor cannot assign managers',()=>{
+  assert.equal(call('viewer','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test']}).error,'read_only');
+  assert.equal(call('a1','team').error,'access_denied');});
+check('Admin assigns a direct manager (final result only)',()=>assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test'],view_mode:'final'}).ok,true));
+check('Manager sees the approved decision, no assessor ratings',()=>{
+  const it=team('mgr1').items;assert.equal(it.length,1);assert.equal(it[0].name,'Demo Person');
+  assert.equal(it[0].final.decision,'Development');assert.equal(it[0].assessor_ratings,null);});
+check('Manager without an assignment sees nobody',()=>assert.equal(team('mgr3').items.length,0));
+check('Line manager is limited to the team action',()=>{
+  ['list','catalog','teamSet','teamGet','finalize'].forEach(a=>assert.equal(call('mgr1',a,{project_id:'p1',candidate_id:'c1'}).error,'access_denied',a));});
+check('View mode "all" shows every assessor rating without evidence text',()=>{
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test'],view_mode:'all'}).ok,true);
+  const r=team('mgr1').items[0].assessor_ratings;assert.equal(r.length,2);
+  assert.deepEqual(r.map(x=>x.rating).sort(),[3,4]);r.forEach(x=>assert.equal(Object.prototype.hasOwnProperty.call(x,'evidence'),false));});
+check('View mode "selected" shows only the chosen assessors',()=>{
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test'],view_mode:'selected',assessor_ids:['a1']}).ok,true);
+  const r=team('mgr1').items[0].assessor_ratings;assert.equal(r.length,1);assert.equal(r[0].rating,3);});
+check('Invalid assessor, email or mode is rejected',()=>{
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test'],view_mode:'selected',assessor_ids:['ghost']}).error,'bad_request');
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['not-an-email'],view_mode:'final'}).error,'bad_request');
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test'],view_mode:'everything'}).error,'bad_request');
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'nobody',managers:['mgr1@example.test']}).error,'candidate_not_found');});
+check('Manager\'s manager is assigned manually and sees the same person',()=>{
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr1@example.test','mgr2@example.test'],view_mode:'final'}).ok,true);
+  assert.equal(team('mgr1').items.length,1);assert.equal(team('mgr2').items.length,1);});
+check('Admin can read the assignments',()=>assert.equal(call('admin','teamGet',{project_id:'p1'}).items.length,2));
+check('Removing a manager revokes access',()=>{
+  assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr2@example.test'],view_mode:'final'}).ok,true);
+  assert.equal(team('mgr1').items.length,0);assert.equal(team('mgr2').items.length,1);});
+check('Team assignment and reads are audited',()=>{const a=db.Audit_Log.map(r=>r[1]);assert.ok(a.includes('team_set'));assert.ok(a.includes('team_read'));});
 console.log('Assessment Center backend mock checks completed: '+total+' tests.');
