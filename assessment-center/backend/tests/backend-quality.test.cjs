@@ -341,6 +341,19 @@ check('Admin pre-approves by email and sends invitation (admin only, validated)'
   const l=call('admin','accessList').items.find(x=>x.email==='inv1@example.test');assert.equal(l.status,'active');assert.equal(l.role,'assessor');
   const r2=call('admin','accessInvite',{email:'inv3@example.test',role:'viewer',send:false});assert.equal(r2.results[0].mailed,false);assert.equal((ctx.__mail||[]).length,2);
   assert.ok(db.Audit_Log.map(x=>x[1]).includes('access_invite'));});
+check('Public email-only request: grants nothing, validated, deduped, status coarse',()=>{
+  const pub=(a,r)=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({action:a,...r})}}).text);
+  assert.equal(pub('requestAccessPublic',{email:'bad'}).error,'bad_request');
+  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'none');
+  db.Access.forEach((r,i)=>{if(i>0&&String(r[3])==='pending')r[3]='rejected';});
+  const r1=pub('requestAccessPublic',{email:'Pub1@Example.test',name:'<b>P</b>'});assert.equal(r1.state,'pending');
+  assert.equal(pub('requestAccessPublic',{email:'pub1@example.test'}).state,'pending');
+  assert.equal(db.Access.filter(r=>String(r[5]).toLowerCase()==='pub1@example.test').length,1);
+  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'pending');
+  assert.equal(call('admin','accessDecide',{email:'pub1@example.test',decision:'approve',role:'viewer'}).status,'active');
+  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'active');
+  assert.equal(pub('requestAccessPublic',{email:'owner@example.test'}).state,'active');
+  assert.ok(!JSON.stringify(call('admin','accessList')).includes('<b>'));});
 check('Removing a manager revokes access',()=>{
   assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr2@example.test'],view_mode:'final'}).ok,true);
   assert.equal(team('mgr1').items.length,0);assert.equal(team('mgr2').items.length,1);});

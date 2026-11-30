@@ -151,3 +151,6 @@ On the hosted site (https, non-localhost, without `?demo=1`) visitors see only a
 
 ## v3.3.0 — Pre-approval + invitation email
 Admin panel: "Invite users" takes up to 20 emails and a role, activates them immediately (`accessInvite`, audited as `access_invite`) and optionally emails the link via MailApp from the owner's account (daily quota applies). Mail failure never blocks the grant. First deploy needs a one-time authorization of the "send email" scope (run `authorizeMail` in the editor).
+
+## v3.4.0 — Email-first access request
+The landing gate has an email field with a "Request access" button (no Google sign-in needed first). Backend: unauthenticated `requestAccessPublic` / `accessStatus` (coarse state only). The request grants nothing: the admin still approves and the user must sign in with Google as that email. Pending cap (100) limits spam. The page polls and tells the user when approved.

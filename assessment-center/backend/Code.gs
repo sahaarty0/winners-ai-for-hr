@@ -5,7 +5,7 @@
  * Existing Projects, Competencies, Indicators, Questions and Training Resources are preserved.
  * Source code in GitHub is not automatically deployed to the bound Apps Script project.
  */
-var AC_VERSION = '3.3.0';
+var AC_VERSION = '3.4.0';
 var AC_MAX_JOBS=100, AC_MAX_CANDIDATES=20;
 var CHUNK = 40000, MAXCH = 5;
 var AC_HEADERS = {
@@ -101,6 +101,29 @@ function auth_(token,soft) {
 }
 var AC_REQUESTABLE_ROLES = ['manager','assessor','viewer','candidate','line_manager'];
 var AC_MAX_PENDING = 100;
+function cleanText_(v,n){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);}
+// Public (no Google token): an email-only access request. It grants nothing; the admin still approves and the person must still sign in with Google as that email.
+function requestAccessPublic_(b) {
+  var email=String(b.email||'').trim().toLowerCase();
+  if (!validMail_(email)||email.length>120) return fail_('bad_request');
+  var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
+  var last=rows.length?String(rows[rows.length-1].status||'').toLowerCase():'';
+  if (last==='active') return {ok:true,state:'active'};
+  if (last==='pending') return {ok:true,state:'pending'};
+  if (last==='rejected'||last==='revoked') return {ok:true,state:'denied'};
+  if (rows_('Access').filter(function(r){return String(r.status||'').toLowerCase()==='pending';}).length>=AC_MAX_PENDING) return fail_('too_many_requests');
+  var name=cleanText_(b.name,80)||email, note=cleanText_(b.note,200);
+  append_('Access',{code_sha256:'',role:'',name:name,status:'pending',created_at:now_(),email:email,scope:'',last_seen_at:'',idp:'google'});
+  audit_('access_requested','access',{email:email,role:''},'public; name='+name+(note?'; note='+note:''),'','');
+  return {ok:true,state:'pending'};
+}
+function accessStatusPublic_(b) {
+  var email=String(b.email||'').trim().toLowerCase();
+  if (!validMail_(email)) return fail_('bad_request');
+  var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
+  var last=rows.length?String(rows[rows.length-1].status||'').toLowerCase():'';
+  return {ok:true,state:last==='active'?'active':(last==='pending'?'pending':(last?'denied':'none'))};
+}
 function requestAccess_(u,b) {
   if (u.role) return {ok:true,state:'active',role:u.role};
   if (u.state==='pending') return {ok:true,state:'pending'};
@@ -746,6 +769,9 @@ function doPost(e){
   try {
     if(!e||!e.postData||!e.postData.contents)return out_(fail_('empty_request'));
     var b=JSON.parse(e.postData.contents);
+    var act0=String(b.action||'');
+    if(act0==='requestAccessPublic')return out_(mutate_(function(){return requestAccessPublic_(b);}));
+    if(act0==='accessStatus')return out_(accessStatusPublic_(b));
     var u=auth_(b.id_token,true),act=String(b.action||'');
     if(act==='ping')return out_({ok:true,role:u.role,state:u.state,name:u.name,email:u.email,backend:AC_VERSION,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES});
     if(act==='requestAccess')return out_(mutate_(function(){return requestAccess_(u,b);}));
