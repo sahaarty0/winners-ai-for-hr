@@ -162,7 +162,7 @@ check('Reject 21 candidates without modifying stored projects',()=>{
  assert.equal(call('admin','set',{id:'too-many',data:JSON.stringify({...snapshot,candidates:c})}).error,'candidate_limit_20');
 });
 
-check('Ten-job simulation through backend save, 120 ratings, finalization and consolidated report',()=>{
+check('V3 ten-job simulation through reviewed design, 120 ratings, calibration, weighted finalization and consolidated report',()=>{
  const q=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../qa/ten-job-report.json'),'utf8'));
  ids.a3='a3-'.repeat(40);emails[ids.a3]='a3@example.test';db.Access.push(['','assessor','Assessor 3','active','','a3@example.test']);
  for(const p of q.projects){
@@ -174,7 +174,12 @@ check('Ten-job simulation through backend save, 120 ratings, finalization and co
   }
   const sched=Object.fromEntries(c.evidence.map(e=>[c.id+'|'+e.id,e.assessor]));
   const o={...snapshot,title:p.job,dept:p.dept,company:'Synthetic QA',required,candidates:[{id:c.id,name:c.name}],assessors:['a1','a2','a3'].map(a=>({id:a,email:a+'@example.test'})),selComps:codes,selEx:exs,matrix,sched,ratings:{},notes:{},final:{}};
-  assert.equal(call('admin','set',{id:p.id,name:p.job,data:JSON.stringify(o)}).ok,true);
+  const a=[1,2,3,4,5].map(n=>'Synthetic QA observable behavior L'+n),signature='QA-reviewed-'+p.id,sorted=codes.slice().sort(),sortedEx=exs.slice().sort(),pairs=sortedEx.flatMap(ex=>sorted.filter(code=>matrix[ex+'|'+code]).map(code=>ex+'|'+code));
+  o.v=3;o.quality={version:1,weights:Object.fromEntries(codes.map((code,i)=>[code,Math.floor(100/codes.length)+(i<100%codes.length?1:0)])),critical:{},jobRef:'QA-only-analysis',scopeSignature:JSON.stringify([p.job,p.dept,sorted.map(code=>[code,required[code]])]),exerciseSignature:signature,policyReviewed:true,rubricReviewed:true,rubricRefs:Object.fromEntries(codes.map(code=>[code,a])),reviewSignature:JSON.stringify([sorted.map(code=>[code,required[code]]),sortedEx,pairs]),exerciseRubrics:Object.fromEntries(pairs.map(key=>[key,{en:a,ar:a}]))};
+  const pack={time:'Synthetic test slot',sections:[{h:'For the candidate',items:['Synthetic prompt']},{h:'Materials',items:['Synthetic material']},{h:'Assessor key',items:['Synthetic evidence key']},{h:'Rubric',items:a}]};
+  o.exerciseDesign={version:1,job:p.job,dept:p.dept,context:'Synthetic QA only',reviewed:true,signature,packs:Object.fromEntries(exs.map(ex=>[ex,{en:pack,ar:pack}])),mapping:Object.fromEntries(exs.map(ex=>[ex,codes.filter(code=>matrix[ex+'|'+code]).map(code=>({code,level:required[code],keys:[0,1,2,3].map(i=>required[code]+':'+i)}))]))};
+  const save=call('admin','set',{id:p.id,name:p.job,data:JSON.stringify(o)});assert.equal(save.ok,true,JSON.stringify(save));
+  for(const a of ['a1','a2','a3'])assert.equal(call('admin','qualityEvent',{project_id:p.id,kind:'calibration',status:'APPROVED',assessor_email:a+'@example.test',detail:'Synthetic QA reference comparison only',calibration_actual:[2,3,4,3,2],calibration_reference:[2,3,3,3,2]}).ok,true);
   const jobId='TEST-'+p.id;db.Jobs.push([jobId,p.job,p.jobAr,p.dept,'','test','approved','','QA-only-analysis','','','1']);
   for(const x of c.rows)db.Job_Competencies.push([jobId,x.code,x.required,1,'test','approved','QA reviewer','','1','QA-only-analysis']);
   for(const e of c.evidence)for(const rating of e.ratings)assert.equal(call(e.assessor,'submitRating',{project_id:p.id,candidate_id:c.id,exercise_id:e.id,competency_code:rating.code,rating:rating.rating,evidence:rating.evidence}).ok,true);
@@ -182,7 +187,7 @@ check('Ten-job simulation through backend save, 120 ratings, finalization and co
   assert.equal(call('admin','finalize',{project_id:p.id,candidate_id:c.id,decision:illustrative,reason:'Synthetic QA review decision in an isolated mock only.',finalRatings}).ok,true);
  }
  let offset=0,found=0;do{const page=call('admin','portfolio',{offset,limit:10});for(const p of page.projects.filter(p=>p.id.indexOf('QA-J')===0)){
-  const want=q.projects.find(x=>x.id===p.id).candidates[0],actual=p.candidates[0];assert.equal(actual.status,'Approved');assert.equal(actual.complete,actual.expected);
+  const want=q.projects.find(x=>x.id===p.id).candidates[0],actual=p.candidates[0];assert.equal(actual.status,'Approved');assert.equal(actual.complete,actual.expected);assert.equal(actual.quality.coverage,100);assert.ok(actual.quality.score>=1&&actual.quality.score<=5);
   for(const x of actual.rows){const y=want.rows.find(r=>r.code===x.code);assert.equal(x.actual,y.actual);assert.equal(x.gap,y.gap);}
   found++;
  }offset=page.nextOffset;}while(offset!==null);assert.equal(found,10);

@@ -379,7 +379,7 @@ html[dir="rtl"] #stage::after {left:50%;}
 
 <script src="./job-document.js?v=2.4.1"></script>
 <script src="./exercise-generator.js"></script>
-<script src="./report-enhancements.js?v=3.0.3"></script>
+<script src="./report-enhancements.js?v=3.0.4"></script>
 <script src="./assessment-quality.js?v=3.0.3"></script>
 <script>
 // ============ LANGUAGE ============
@@ -2502,7 +2502,7 @@ function drawExercise() {
   if (isCbi) $("method").onchange = () => { state.method = $("method").value; drawCards(); };
   if ($("copyPack")) $("copyPack").onclick = async () => { try { await navigator.clipboard.writeText(packText(exId)); $("packMsg").textContent = t("copied"); } catch (_) { $("packMsg").textContent = t("copyFail"); } };
   $("aiBtn").onclick = runAI;
-  if (acRole) { $("aiBtn").disabled = true; $("aiMsg").textContent = state.lang === "ar" ? "اقتراحات الذكاء الاصطناعي متوقفة لحماية بيانات المرشحين." : "AI suggestions are disabled for protected candidate data."; }
+  if (acRole || state.schemaVersion>=3) { $("aiBtn").disabled = true; $("aiMsg").textContent = state.lang === "ar" ? "اقتراحات الذكاء الاصطناعي متوقفة لحماية بيانات المرشحين." : "AI suggestions are disabled for protected candidate data."; }
   drawCards();
 }
 async function runAI() {
@@ -2604,7 +2604,7 @@ function drawIntegration() {
   $("intSum").textContent = rated ? t("meets", meet, comps.length) : t("notRated");
   const ag = agreement([cid]), agAll = agreement(state.candidates.map(c => c.id));
   $("agrLine").textContent = (ag.pairs || agAll.pairs ? t("agrLine", ag.pairs ? Math.round(100 * ag.within / ag.pairs) : "—", ag.pairs, agAll.pairs ? Math.round(100 * agAll.within / agAll.pairs) : "—", agAll.pairs) : t("agrNone")) + (state.lang === "ar" ? " — مؤشر وصفي، وليس اختبار ثبات." : " — Descriptive only, not a reliability test.");
-  $("intTable").querySelectorAll("[data-final]").forEach(s => s.onchange = () => { const k = cid + "|" + s.dataset.final; if (s.value) state.final[k] = Number(s.value); else delete state.final[k]; drawIntegration(); });
+  $("intTable").querySelectorAll("[data-final]").forEach(s => s.onchange = () => { const k = cid + "|" + s.dataset.final; if (s.value) state.final[k] = Number(s.value); else delete state.final[k]; drawIntegration(); if($("qualityPanel"))qualityPanel(); });
   $("approveResult").onclick = acFinalizeResult;
   $("approveResult").disabled = !!state.approvedDecisions[cid];
   if (state.approvedDecisions[cid]) $("approvalMsg").textContent = "هذه النتيجة معتمدة ومحفوظة. لا يمكن تعديلها من شاشة التقييم.";
@@ -2870,7 +2870,7 @@ async function exportAllPortfolio(){
  finally{if(btn)btn.disabled=false;}
 }
 function exportCurrentProjectPDF(){
- const candidates=state.candidates.map(c=>{const r=reportFor(c.id),rows=(r?.rows||[]).map(x=>({code:x.code,en:COMP[x.code]?.en||x.code,ar:COMP[x.code]?.ar||x.code,required:x.req,actual:x.fin,gap:x.gap,methods:Object.fromEntries(candRatings(c.id,x.code).map(z=>[z.ex,z.v]))}));const all=COMPS.filter(x=>state.selComps.has(x.code));for(const x of all)if(!rows.some(r=>r.code===x.code))rows.push({code:x.code,en:x.en,ar:x.ar,required:state.required[x.code],actual:null,gap:null,methods:{}});const methods=EX.filter(e=>state.selEx.has(e.id)).map(e=>{const vals=rows.map(x=>x.methods[e.id]).filter(v=>v!==undefined);return {id:e.id,average:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null,rated:vals.length,expected:matrixCodes(e.id).length};});return {id:c.id,name:c.name,status:state.approvedDecisions[c.id]?"Approved":"Pending",decision:state.approvedDecisions[c.id]?.decision||"Pending",rated:rows.filter(x=>x.actual!==null).length,total:rows.length,met:rows.filter(x=>x.gap!==null&&x.gap>=0).length,complete:methods.reduce((a,m)=>a+m.rated,0),expected:methods.reduce((a,m)=>a+m.expected,0),rows,methods};});
+ const candidates=state.candidates.map(c=>{const r=reportFor(c.id),rows=(r?.rows||[]).map(x=>({code:x.code,en:COMP[x.code]?.en||x.code,ar:COMP[x.code]?.ar||x.code,required:x.req,actual:x.fin,gap:x.gap,methods:Object.fromEntries(candRatings(c.id,x.code).map(z=>[z.ex,z.v]))}));const all=COMPS.filter(x=>state.selComps.has(x.code));for(const x of all)if(!rows.some(r=>r.code===x.code))rows.push({code:x.code,en:x.en,ar:x.ar,required:state.required[x.code],actual:null,gap:null,methods:{}});const methods=EX.filter(e=>state.selEx.has(e.id)).map(e=>{const vals=rows.map(x=>x.methods[e.id]).filter(v=>v!==undefined);return {id:e.id,average:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null,rated:vals.length,expected:matrixCodes(e.id).length};});const quality=window.ACQuality.weighted(rows.map(x=>x.code),state.required,Object.fromEntries(rows.filter(x=>x.actual!==null).map(x=>[x.code,x.actual])),state.quality);return {quality,id:c.id,name:c.name,status:state.approvedDecisions[c.id]?"Approved":"Pending",decision:state.approvedDecisions[c.id]?.decision||"Pending",rated:rows.filter(x=>x.actual!==null).length,total:rows.length,met:rows.filter(x=>x.gap!==null&&x.gap>=0).length,complete:methods.reduce((a,m)=>a+m.rated,0),expected:methods.reduce((a,m)=>a+m.expected,0),rows,methods};});
  exportPortfolioPDF({simulation:!!state.demoMode,totalJobs:1,projects:[{job:state.title,dept:state.dept,candidates}]});
 }
 
