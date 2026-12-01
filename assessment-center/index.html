@@ -1736,6 +1736,7 @@ function qInit(){
  if(!state.quality){state.schemaVersion=3;state.quality={version:1,weights:window.ACQuality.equalWeights(codes),critical:{},jobRef:"",policyReviewed:false,rubricReviewed:false,roomCount:2,rubricRefs:{}};}
  return state.quality;
 }
+function qPrune(){const q=state.quality;if(!q||qLocked())return;const keep=new Set(qualityCodes());for(const k of Object.keys(q.weights||{}))if(!keep.has(k))delete q.weights[k];for(const k of Object.keys(q.critical||{}))if(!keep.has(k))delete q.critical[k];}
 function qInvalidate(){if(state.quality){state.quality.policyReviewed=false;state.quality.rubricReviewed=false;}}
 function qSignature(){return window.ACQuality.policySignature(qualityCodes(),state.required,state.matrix,[...state.selEx]);}
 function qScope(){return JSON.stringify([state.title.trim(),state.dept,qualityCodes().slice().sort().map(c=>[c,state.required[c]])]);}
@@ -1916,7 +1917,8 @@ function r1() {
     $("reqDeptSel").onchange = () => apply(true);
     $("reqJobSel").onchange = () => { if (!$("reqJobSel").value) return; state.title = $("reqJobSel").value; $("jobTitle").value = state.title; state.jobProposal = null; state.jobCandidateProposal = null; applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
     fillJobs();
-    if (!state.title.trim()) apply(true);
+    const isSample = !state.title.trim() || Object.values(T).some(x => x.sampleTitle === state.title.trim());
+    if (isSample) { state.title = ""; apply(true); }
   }
   $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("jobTitle").oninput = () => { state.title = $("jobTitle").value;if($("reqJobSel")&&[...$("reqJobSel").options].some(o=>o.value===state.title))$("reqJobSel").value=state.title;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
@@ -2998,6 +3000,7 @@ async function saveProject() {
   if(state.jobCandidateProposal||state.jobReading){$("projMsg").textContent=state.lang==="ar"?"طبّق الاقتراحات أو ألغها قبل الحفظ.":"Apply or discard suggestions before saving.";return;}
   const db = await getDb(); if (!db) return;
   if(state.candidates.length>20){$("projMsg").textContent=state.lang==="ar"?"الحد الأقصى 20 مرشحًا لكل وظيفة.":"Maximum 20 candidates per job.";return;}
+  qPrune();
   const name = ($("projName").value || "").trim() || `${state.company} · ${state.title}`;
   if(Object.keys(state.approvedDecisions||{}).length){
     $("projMsg").textContent=state.lang==="ar"?"المشروع فيه نتائج معتمدة؛ مينفعش تعدّل النسخة دي.":"Approved projects are locked. Create a new project copy.";return;
@@ -3008,7 +3011,7 @@ async function saveProject() {
     state.projectId=id;state.projectVersion=Number(result?.revision||state.projectVersion||0);
     $("projMsg").textContent=t("saved");drawProjects();
   }catch(err){
-    $("projMsg").textContent=err?.message==="job_limit_100"?(state.lang==="ar"?"تم بلوغ 100 مشروع نشط؛ أرشف مشروعًا قبل إضافة وظيفة جديدة.":"100 active job projects reached; archive one before adding another."):err?.message==="candidate_limit_20"?(state.lang==="ar"?"الحد 20 مرشحًا لكل وظيفة.":"20 candidates per job limit."):err?.message==="conflict_reload_project"?
+    $("projMsg").textContent=(err?.message==="quality_policy_invalid"||err?.code==="quality_policy_invalid")?(state.lang==="ar"?"سياسة الجودة مش مطابقة للوظيفة؛ راجع الأوزان في التصميم.":"Quality policy does not match this job; review weights in Design."):err?.message==="job_limit_100"?(state.lang==="ar"?"تم بلوغ 100 مشروع نشط؛ أرشف مشروعًا قبل إضافة وظيفة جديدة.":"100 active job projects reached; archive one before adding another."):err?.message==="candidate_limit_20"?(state.lang==="ar"?"الحد 20 مرشحًا لكل وظيفة.":"20 candidates per job limit."):err?.message==="conflict_reload_project"?
       (state.lang==="ar"?"فيه تعديل أحدث على المشروع؛ افتحه تاني قبل الحفظ.":"A newer version exists. Reload before saving."):
       (state.lang==="ar"?"تعذر الحفظ؛ راجع الصلاحيات والربط.":"Could not save. Check access and connection.");
   }
