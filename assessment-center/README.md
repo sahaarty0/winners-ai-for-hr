@@ -154,3 +154,6 @@ Admin panel: "Invite users" takes up to 20 emails and a role, activates them imm
 
 ## v3.4.0 — Email-first access request
 The landing gate has an email field with a "Request access" button (no Google sign-in needed first). Backend: unauthenticated `requestAccessPublic` / `accessStatus` (coarse state only). The request grants nothing: the admin still approves and the user must sign in with Google as that email. Pending cap (100) limits spam. The page polls and tells the user when approved.
+
+## Request stage (stage 1)
+A new first stage, "Request", captures company, branch, administration and any number of departments, each with its function type (drives the competency profile) and a list of jobs (one per line). In "Job & profile" the department and job are then picked from these lists (the profile is predicted automatically). Data is saved in the project snapshot (`request`, `reqDept`). Display numbering is now 1–8 (Request … Reports).
