@@ -2121,7 +2121,7 @@ function r3() {
       <div class="grow"><h3>${esc(t("assessors"))}</h3><div class="list" id="assList"></div><p><button class="ghost" id="addA">${esc(t("addA"))}</button></p></div>
     </div></div>
     <div class="card"><h2>${esc(t("sched"))}</h2><p class="q-ind">${esc(t("schedNote"))}</p>
-    <div class="table-wrap"><table id="schedTable"></table></div></div>
+    <div id="schedBulk" class="row" style="align-items:flex-end;margin:8px 0"></div><div class="table-wrap"><table id="schedTable"></table></div></div>
     <div class="card"><h2>${esc(t("agTitle"))}</h2><p class="q-ind">${esc(t("agNote"))}</p>
     <div class="row"><div><label for="startT">${esc(t("agStart"))}</label><input type="text" id="startT" inputmode="numeric" dir="ltr" value="${esc(state.startTime)}" style="max-width:120px"></div></div>
     <div class="table-wrap"><table id="agTable"></table></div></div>
@@ -2140,16 +2140,24 @@ function drawPeople(exs) {
   $("assList").innerHTML = state.assessors.map(a => row("aname", a) +
     '<input type="email" data-aemail="' + esc(a.id) + '" value="' + esc(a.email || '') +
     '" placeholder="بريد المقيم في Google" aria-label="Assessor Google Email" style="margin:4px 0 10px">').join("");
-  $("schedTable").innerHTML = `<thead><tr><th>${esc(t("candidates"))}</th>${exs.map(e => `<th>${esc(L(e))}</th>`).join("")}</tr></thead><tbody>
-    ${state.candidates.map(c => `<tr><td>${esc(c.name)}</td>${exs.map(e => `<td><select data-sched="${c.id}|${e.id}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${a.id}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select><label class="q-ind">${ql("Second assessor (optional)","مقيم ثانٍ (اختياري)")}</label><select data-cosched="${c.id}|${e.id}" aria-label="${ql("Second assessor","مقيم ثانٍ")}"><option value="">—</option>${state.assessors.filter(a=>a.id!==state.sched[c.id+"|"+e.id]).map(a=>`<option value="${a.id}" ${state.coSched?.[c.id+"|"+e.id]===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
+  const aOpts = '<option value="">' + ql("Set all…","تحديد للكل…") + '</option>' + state.assessors.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  if ($("schedBulk")) $("schedBulk").innerHTML = `<div class="grow"><label>${ql("One assessor for ALL candidates and exercises","مقيم واحد لكل المرشحين وكل التمارين")}</label><select id="bulkAll">${aOpts}</select></div><div class="grow"><label>${ql("Second assessor for ALL (optional)","مقيم ثانٍ للكل (اختياري)")}</label><select id="bulkCo">${aOpts.replace(ql("Set all…","تحديد للكل…"), "—")}</select></div><button class="ghost" id="bulkRot">${ql("Restore rotation","استعادة التدوير التلقائي")}</button>`;
+  $("schedTable").innerHTML = `<thead><tr><th>${esc(t("candidates"))}</th>${exs.map(e => `<th>${esc(L(e))}<select data-colall="${e.id}" aria-label="${ql("Set all candidates for this exercise","تحديد كل المرشحين لهذا التمرين")}" style="margin-top:6px">${aOpts}</select></th>`).join("")}</tr></thead><tbody>
+    ${state.candidates.map(c => `<tr><td>${esc(c.name)}<select data-rowall="${c.id}" aria-label="${ql("Set all exercises for this candidate","تحديد كل التمارين لهذا المرشح")}" style="margin-top:6px">${aOpts}</select></td>${exs.map(e => `<td><select data-sched="${c.id}|${e.id}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${a.id}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select><label class="q-ind">${ql("Second assessor (optional)","مقيم ثانٍ (اختياري)")}</label><select data-cosched="${c.id}|${e.id}" aria-label="${ql("Second assessor","مقيم ثانٍ")}"><option value="">—</option>${state.assessors.filter(a=>a.id!==state.sched[c.id+"|"+e.id]).map(a=>`<option value="${a.id}" ${state.coSched?.[c.id+"|"+e.id]===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
   $("candList").querySelectorAll("[data-cname]").forEach(i => i.onchange = () => { state.candidates.find(c => c.id === i.dataset.cname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aname]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aemail]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aemail).email = i.value.trim().toLowerCase(); });
   $("candList").querySelectorAll("[data-delcname]").forEach(b => b.onclick = () => { if (state.candidates.length > 1) { state.candidates = state.candidates.filter(c => c.id !== b.dataset.delcname); ensurePeople(); drawPeople(exs); } });
   $("assList").querySelectorAll("[data-delaname]").forEach(b => b.onclick = () => { if (state.assessors.length > 1) { state.assessors = state.assessors.filter(a => a.id !== b.dataset.delaname); ensurePeople(); drawPeople(exs); } });
   $("schedTable").querySelectorAll("[data-sched]").forEach(s => s.onchange = () => { state.sched[s.dataset.sched] = s.value; if(state.coSched[s.dataset.sched]===s.value)delete state.coSched[s.dataset.sched];drawPeople(exs); });
+  const setAll = (pred, a) => { state.candidates.forEach(c => exs.forEach(e => { if (pred(c, e)) { const k = c.id + "|" + e.id; state.sched[k] = a; if (state.coSched[k] === a) delete state.coSched[k]; } })); drawPeople(exs); };
+  $("schedTable").querySelectorAll("[data-colall]").forEach(x => x.onchange = () => { if (x.value) setAll((c, e) => e.id === x.dataset.colall, x.value); });
+  $("schedTable").querySelectorAll("[data-rowall]").forEach(x => x.onchange = () => { if (x.value) setAll(c => c.id === x.dataset.rowall, x.value); });
+  if ($("bulkAll")) $("bulkAll").onchange = e => { if (e.target.value) setAll(() => true, e.target.value); };
+  if ($("bulkCo")) $("bulkCo").onchange = e => { const a = e.target.value; state.candidates.forEach(c => exs.forEach(x => { const k = c.id + "|" + x.id; if (a && state.sched[k] !== a) state.coSched[k] = a; else delete state.coSched[k]; })); drawPeople(exs); };
+  if ($("bulkRot")) $("bulkRot").onclick = () => { state.sched = {}; state.coSched = {}; ensurePeople(); drawPeople(exs); };
   $("schedTable").querySelectorAll("[data-cosched]").forEach(s=>s.onchange=()=>{if(s.value)state.coSched[s.dataset.cosched]=s.value;else delete state.coSched[s.dataset.cosched];});
-  if(exerciseLocked())$("stage").querySelectorAll("#schedTable select,#candList input,#candList button,#assList input,#assList button,#addC,#addA,[data-qemail],#qRooms").forEach(x=>x.disabled=true);
+  if(exerciseLocked())$("stage").querySelectorAll("#schedTable select,#schedBulk select,#schedBulk button,#candList input,#candList button,#assList input,#assList button,#addC,#addA,[data-qemail],#qRooms").forEach(x=>x.disabled=true);
   $("navHost").innerHTML = navHtml(t("next"), state.candidates.length > 0 && state.assessors.length > 0);
   if($("qualityPanel"))qualityPanel();
 }
