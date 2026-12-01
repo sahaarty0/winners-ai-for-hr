@@ -67,6 +67,9 @@ td.c, th.c { text-align: center; }
 .list { display: grid; gap: 8px; }
 .item { display: flex; gap: 8px; align-items: center; }
 .item input[type="text"] { flex: 1; min-width: 0; }
+#beAccess .item, #gAccess .item { flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+#beAccess .item > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
+#beAccess .item select { width: auto; flex: 1 1 130px; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 0.88rem; }
 .chip input { margin: 0; }
