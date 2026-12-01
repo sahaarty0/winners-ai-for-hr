@@ -1806,6 +1806,38 @@ function render() {
 // ---- Stage 0: Request (organization and jobs to be assessed)
 function reqJobs(d) { return String(d.jobsText || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
 function reqNamedDepts() { return (state.request?.depts || []).filter(d => String(d.name || "").trim()); }
+function reqParseImport(text) {
+  const rows = String(text || "").split(/\r?\n/).map(l => l.split(/\t|,|;/).map(x => x.trim().replace(/^"|"$/g, ""))).filter(r => r.some(Boolean));
+  if (rows.length && /^(department|dept|القسم)/i.test(rows[0][0] || "")) rows.shift();
+  const depts = new Map(), cands = {}, skipped = [];
+  rows.forEach((r, i) => {
+    const [dep, job, name] = r;
+    if (!dep || !job) { skipped.push(i + 1); return; }
+    const dk = dep.toLowerCase(); if (!depts.has(dk)) depts.set(dk, { name: dep, jobs: new Map() });
+    const D = depts.get(dk), jk = job.toLowerCase(); if (!D.jobs.has(jk)) D.jobs.set(jk, job);
+    if (name) { const k = dk + "|" + jk; (cands[k] ||= []); if (!cands[k].some(n => n.toLowerCase() === name.toLowerCase())) cands[k].push(name); }
+  });
+  return { depts: [...depts.entries()].map(([dk, D]) => ({ key: dk, name: D.name, jobs: [...D.jobs.entries()].map(([jk, j]) => ({ key: jk, job: j })) })), cands, skipped };
+}
+function reqApplyImport(parsed) {
+  const R = state.request ||= { branch: "", admin: "", depts: [] };
+  R.depts = R.depts.filter(d => String(d.name || "").trim() || String(d.jobsText || "").trim());
+  R.cands ||= {};
+  let over = 0;
+  parsed.depts.forEach(pd => {
+    let d = R.depts.find(x => String(x.name).trim().toLowerCase() === pd.key);
+    if (!d) { const m = DEPTS.find(x => x.en.toLowerCase() === pd.key || x.ar === pd.name) || (/^(hr|h\.r\.?)$/i.test(pd.name) ? DEPTS.find(x => x.id === "hr") : null); d = { id: uid("d"), name: pd.name, fn: m ? m.id : "other", jobsText: "" }; R.depts.push(d); }
+    const have = new Set(reqJobs(d).map(j => j.toLowerCase()));
+    pd.jobs.forEach(j => { if (!have.has(j.key)) { d.jobsText = (d.jobsText ? d.jobsText + "\n" : "") + j.job; have.add(j.key); } const list = parsed.cands[pd.key + "|" + j.key] || []; if (list.length > 20) over++; if (list.length) R.cands[d.id + "|" + j.job] = list.slice(0, 20); });
+  });
+  return { depts: parsed.depts.length, jobs: parsed.depts.reduce((a, d) => a + d.jobs.length, 0), people: Object.values(parsed.cands).reduce((a, l) => a + l.length, 0), over, skipped: parsed.skipped.length };
+}
+function reqLoadCandidates() {
+  const R = state.request; if (!R?.cands || exerciseLocked()) return;
+  const list = R.cands[state.reqDept + "|" + state.title]; if (!list?.length) return;
+  state.candidates = list.map((n, i) => ({ id: state.candidates[i]?.id || uid("c"), name: n }));
+  state.sched = {}; state.coSched = {}; state.cand = state.candidates[0].id;
+}
 function r0() {
   const R = state.request ||= { branch: "", admin: "", depts: [] };
   if (!R.depts.length) R.depts.push({ id: uid("d"), name: "", fn: state.dept || "sales", jobsText: "" });
@@ -1823,6 +1855,10 @@ function r0() {
       <div class="grow"><label for="rAdmin">${ql("Administration","الإدارة")}</label><input type="text" id="rAdmin" autocomplete="off" value="${esc(R.admin)}"></div>
     </div>
     <datalist id="rDeptList">${DEPTS.map(x => `<option value="${esc(L(x))}"></option>`).join("")}</datalist>
+    <details class="guide" style="margin:10px 0"><summary>${ql("Import from Excel / CSV (department, job, candidate)","استيراد من Excel / CSV (القسم، الوظيفة، المرشح)")}</summary>
+      <p class="q-ind">${ql("Copy 3 columns from Excel (or paste CSV): Department | Job | Candidate name. Departments, jobs and candidates are grouped automatically; max 20 candidates per job.","انسخ 3 أعمدة من Excel (أو الصق CSV): القسم | الوظيفة | اسم المرشح. بيتجمّعوا تلقائي في أقسام ووظائف؛ الحد 20 مرشح للوظيفة.")}</p>
+      <textarea rows="5" id="rImpText" placeholder="Sales\tSales Team Leader\tAhmed Samir"></textarea>
+      <div class="row" style="align-items:center"><input type="file" id="rImpFile" accept=".csv,.tsv,.txt"><button class="ghost" id="rImpGo">${ql("Import and group","استيراد وتجميع")}</button><span class="q-ind" id="rImpMsg"></span></div></details>
     <div id="rDepts">${R.depts.map(deptBlock).join("")}</div>
     <div class="row" style="align-items:center"><button class="ghost" id="rAdd">${ql("+ Add department","+ إضافة قسم")}</button><span class="q-ind" id="rSummary"></span></div></div>
     ${navHtml(ql("Next: Job & profile","التالي: الوظيفة والملف"), true)}`;
@@ -1836,6 +1872,8 @@ function r0() {
   $("stage").querySelectorAll("[data-rjobs]").forEach(i => i.oninput = () => { find(i.dataset.rjobs).jobsText = i.value; summary(); });
   $("stage").querySelectorAll("[data-rdel]").forEach(b => b.onclick = () => { if (R.depts.length > 1) R.depts = R.depts.filter(d => d.id !== b.dataset.rdel); else { R.depts[0].name = ""; R.depts[0].jobsText = ""; } r0(); });
   $("rAdd").onclick = () => { R.depts.push({ id: uid("d"), name: "", fn: "sales", jobsText: "" }); r0(); };
+  $("rImpFile").onchange = async () => { const f = $("rImpFile").files[0]; if (f) $("rImpText").value = await f.text(); };
+  $("rImpGo").onclick = () => { const p = reqParseImport($("rImpText").value); if (!p.depts.length) { $("rImpMsg").textContent = ql("Nothing to import. Need Department and Job columns.","مفيش حاجة تتستورد. لازم عمودي القسم والوظيفة."); return; } const r = reqApplyImport(p); r0(); $("rImpMsg").textContent = ql(`Imported ${r.depts} department(s), ${r.jobs} job(s), ${r.people} candidate(s)` + (r.skipped ? `; skipped ${r.skipped} incomplete row(s)` : "") + (r.over ? `; ${r.over} job(s) over 20 candidates were trimmed` : ""), `تم استيراد ${r.depts} قسم و${r.jobs} وظيفة و${r.people} مرشح` + (r.skipped ? `؛ تم تخطي ${r.skipped} سطر ناقص` : "") + (r.over ? `؛ ${r.over} وظيفة اتقصّت لـ 20 مرشح` : "")); };
   summary();
 }
 
@@ -1913,9 +1951,9 @@ function r1() {
   }
   if ($("reqDeptSel")) {
     const fillJobs = () => { const d = reqNamedDepts().find(x => x.id === $("reqDeptSel").value) || reqNamedDepts()[0]; state.reqDept = d.id; const jobs = reqJobs(d); $("reqJobSel").innerHTML = (jobs.length ? "" : '<option value="">—</option>') + jobs.map(j => `<option value="${esc(j)}" ${j === state.title ? "selected" : ""}>${esc(j)}</option>`).join(""); return { d, jobs }; };
-    const apply = (changed) => { state.dept = fillJobs().d.fn; $("dept").value = state.dept; if (changed || !fillJobs().jobs.includes(state.title)) { const jobs = fillJobs().jobs; if (jobs.length && !jobs.includes(state.title)) { state.title = jobs[0]; $("jobTitle").value = jobs[0]; $("reqJobSel").value = jobs[0]; } } state.jobProposal = null; state.jobCandidateProposal = null; applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
+    const apply = (changed) => { state.dept = fillJobs().d.fn; $("dept").value = state.dept; if (changed || !fillJobs().jobs.includes(state.title)) { const jobs = fillJobs().jobs; if (jobs.length && !jobs.includes(state.title)) { state.title = jobs[0]; $("jobTitle").value = jobs[0]; $("reqJobSel").value = jobs[0]; } } state.jobProposal = null; state.jobCandidateProposal = null; reqLoadCandidates(); applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
     $("reqDeptSel").onchange = () => apply(true);
-    $("reqJobSel").onchange = () => { if (!$("reqJobSel").value) return; state.title = $("reqJobSel").value; $("jobTitle").value = state.title; state.jobProposal = null; state.jobCandidateProposal = null; applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
+    $("reqJobSel").onchange = () => { if (!$("reqJobSel").value) return; state.title = $("reqJobSel").value; $("jobTitle").value = state.title; state.jobProposal = null; state.jobCandidateProposal = null; reqLoadCandidates(); applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
     fillJobs();
     const isSample = !state.title.trim() || Object.values(T).some(x => x.sampleTitle === state.title.trim());
     if (isSample) { state.title = ""; apply(true); }
