@@ -16,7 +16,7 @@ const checks=[
  ['Raised stage buttons',html.includes('0 4px 0 var(--step-edge)')],
  ['Raised action buttons',html.includes('0 4px 0 #997120')],
  ['Adaptable stage accent palette',Array.from({length:6},(_,i)=>html.includes('body[data-ac-stage="'+(i+1)+'"]')).every(Boolean)],
- ['Stage changes update color system',html.includes('document.body.dataset.acStage = String(state.stage || 1);')],
+ ['Stage changes update color system',html.includes('document.body.dataset.acStage = String(state.stage ?? 1);')],
  ['Three-column tablet navigation',html.includes('grid-template-columns:repeat(3,minmax(0,1fr))')],
  ['Two-column mobile navigation',html.includes('grid-template-columns:repeat(2,minmax(0,1fr))')],
  ['Assessor-only view can expand when sidebar is hidden',html.includes('.workspace-layout:has(> .stepper.hidden) > #stage {grid-column:1;}')],

@@ -216,7 +216,8 @@ body {
 .step:nth-child(4){--step-color:#875821;--step-light:#fff1d7;--step-edge:#e7c899}
 .step:nth-child(5){--step-color:#226b5e;--step-light:#e2f4eb;--step-edge:#afdbcc}
 .step:nth-child(6){--step-color:#3a5592;--step-light:#e7efff;--step-edge:#b5c7e8}
-.step:nth-child(7){--step-color:#8a3f5c;--step-light:#fbe9f0;--step-edge:#e3b8c9}
+.step:nth-child(7){--step-color:#6f4a86;--step-light:#f1e9f8;--step-edge:#d3bfe3}
+.step:nth-child(8){--step-color:#8a3f5c;--step-light:#fbe9f0;--step-edge:#e3b8c9}
 .step .lbl {font-size:.91rem;line-height:1.4;font-weight:700;color:inherit;}
 .step .num {
   width:34px;height:34px;border-radius:12px;
@@ -303,7 +304,7 @@ button:disabled {opacity:.6;cursor:not-allowed;box-shadow:none;}
 }
 .chip {background:linear-gradient(140deg,#fff,var(--stage-pale));box-shadow:inset 1px 1px 0 #fff,0 2px 0 #d2ddeb;}
 .chip.on {background:linear-gradient(140deg,#fff,color-mix(in srgb,var(--stage-pale) 75%,var(--stage-accent)));}
-body[data-ac-stage="1"]{--stage-accent:#254e7b;--stage-pale:#eaf2fd;--wash-a:#e1ebfb;--wash-b:#eaf3fa;}
+body[data-ac-stage="0"],body[data-ac-stage="1"]{--stage-accent:#254e7b;--stage-pale:#eaf2fd;--wash-a:#e1ebfb;--wash-b:#eaf3fa;}
 body[data-ac-stage="2"]{--stage-accent:#1c6b78;--stage-pale:#e5f4f5;--wash-a:#e0f4f4;--wash-b:#ecf1fc;}
 body[data-ac-stage="3"]{--stage-accent:#65509b;--stage-pale:#f1eafa;--wash-a:#ede8fc;--wash-b:#eff5ff;}
 body[data-ac-stage="4"]{--stage-accent:#926025;--stage-pale:#fff3df;--wash-a:#fef1da;--wash-b:#e9f0fb;}
@@ -1467,7 +1468,7 @@ const exName = (id) => { const e = EX.find(x => x.id === id); return e ? L(e) : 
 
 // ============ STATE ============
 const state = {
-  lang: "en", stage: 1, schemaVersion:3, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
+  lang: "en", stage: 0, request: { branch: "", admin: "", depts: [] }, reqDept: "", schemaVersion:3, dept: "sales", title: "", predicted: null, required: {}, manual: new Set(),
   selComps: new Set(), selEx: new Set(["cbi","inbox","case","role","group"]), matrix: {}, designInit: false,
   candidates: [], assessors: [], sched: {}, coSched:{}, cand: null, ex: null,
   company: "Winners", asr: "", ai: {}, startTime: "09:00", checks: {}, notes: {}, ratings: {}, final: {}, method: "CAR", qi: {}, nextId: 1, indicatorPlan: {}, customCompetencies: [], jobProposal: null, jobSourceText: "", jobFileName: "", jobSourceKind: "JD", showAllProfile:false, projectId: null, projectVersion:0, approvedDecisions: {}, demoMode: false, catalogLoaded: false, jobProfileVerified: false
@@ -1713,14 +1714,14 @@ function renderStepper() {
     const locked = n > (state.maxStage || 1);
     return `<button class="step ${(state.maxStage || 1) > n && state.stage !== n ? "done" : ""} ${locked ? "locked" : ""}" data-go="${n}" ${locked ? 'disabled aria-disabled="true"' : ''} ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
   };
-  const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧"] : [1,2,3,4,5,6,7];
+  const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧","٨"] : [1,2,3,4,5,6,7,8];
   const stages = T[state.lang].stages, mgrLocked = (state.maxStage || 1) < 5 || ["assessor","candidate","line_manager"].includes(acRole);
-  const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[5]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
+  const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[6]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
   const tools = ["assessor","candidate","line_manager"].includes(acRole) ? "" : `<div class="side-tools">${acRole === "admin" ? `<button class="step-tool" id="accessBtn">${esc(state.lang === "ar" ? "طلبات الوصول" : "Access requests")}</button>` : ""}<button class="step-tool" id="portfolioBtn">${esc(state.lang === "ar" ? "التقارير التجميعية" : "Consolidated Reports")}</button><a class="step-tool" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download>${esc(state.lang === "ar" ? "نماذج للطباعة" : "Printable Forms")}</a></div>`;
-  $("stepper").innerHTML = stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[6] : nums[i], label)).join("") + tools;
+  $("stepper").innerHTML = stepBtn(0, nums[0], state.lang === "ar" ? "الطلب" : "Request") + stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[7] : nums[i + 1], label)).join("") + tools;
 }
 function navHtml(nextLabel, canNext = true) {
-  return `<div class="nav"><button class="ghost" data-prev ${state.stage === 1 ? "disabled" : ""}>${esc(t("back"))}</button>
+  return `<div class="nav"><button class="ghost" data-prev ${state.stage === 0 ? "disabled" : ""}>${esc(t("back"))}</button>
     ${state.stage < 6 ? `<button class="primary" data-next ${canNext ? "" : "disabled"}>${esc(nextLabel || t("next"))}</button>` : "<span></span>"}</div>`;
 }
 
@@ -1792,18 +1793,56 @@ async function acCandidatePortal(){
 }
 
 function render() {
-  document.body.dataset.acStage = String(state.stage || 1);
+  document.body.dataset.acStage = String(state.stage ?? 1);
   renderStepper();
-  const fn = [null, r1, r2, r3, r4, r5, r6][state.stage];
+  const fn = [r0, r1, r2, r3, r4, r5, r6][state.stage];
   fn();
   qualityPanel();
   window.scrollTo({ top: 0 });
+}
+
+// ---- Stage 0: Request (organization and jobs to be assessed)
+function reqJobs(d) { return String(d.jobsText || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+function reqNamedDepts() { return (state.request?.depts || []).filter(d => String(d.name || "").trim()); }
+function r0() {
+  const R = state.request ||= { branch: "", admin: "", depts: [] };
+  if (!R.depts.length) R.depts.push({ id: uid("d"), name: "", fn: state.dept || "sales", jobsText: "" });
+  const deptBlock = d => `<div class="card" data-rdept="${d.id}" style="margin:10px 0"><div class="row">
+      <div class="grow"><label>${ql("Department","القسم")}</label><input type="text" data-rname="${d.id}" list="rDeptList" autocomplete="off" value="${esc(d.name)}" placeholder="${ql("e.g. Sales","مثال: المبيعات")}"></div>
+      <div class="grow"><label>${ql("Function type (drives the competency profile)","نوع الوظيفة (بيحدد ملف الكفاءات)")}</label><select data-rfn="${d.id}">${DEPTS.map(x => `<option value="${x.id}" ${x.id === d.fn ? "selected" : ""}>${esc(L(x))}</option>`).join("")}</select></div></div>
+    <label>${ql("Jobs to assess in this department (one per line)","الوظائف المطلوب تقييمها في القسم (وظيفة في كل سطر)")}</label>
+    <textarea rows="4" data-rjobs="${d.id}" placeholder="${ql("Sales Team Leader\nKey Account Manager","قائد فريق المبيعات\nمدير حسابات رئيسية")}">${esc(d.jobsText || "")}</textarea>
+    <div class="row" style="align-items:center"><span class="q-ind" data-rcount="${d.id}"></span><button class="ghost" data-rdel="${d.id}">${ql("Remove department","حذف القسم")}</button></div></div>`;
+  $("stage").innerHTML = `<div class="card"><h2>${ql("Request","الطلب")}</h2>
+    <p class="q-ind">${ql("Enter the organization and every department and job to be assessed. They appear automatically in the next stage, so you do not retype them.","اكتب بيانات الجهة وكل قسم والوظائف المطلوب تقييمها. هتظهر تلقائيًا في المرحلة الجاية من غير ما تكتبها تاني.")}</p>
+    <div class="row">
+      <div class="grow"><label for="rCompany">${ql("Company","الشركة")}</label><input type="text" id="rCompany" autocomplete="off" value="${esc(state.company)}"></div>
+      <div class="grow"><label for="rBranch">${ql("Branch","الفرع")}</label><input type="text" id="rBranch" autocomplete="off" value="${esc(R.branch)}"></div>
+      <div class="grow"><label for="rAdmin">${ql("Administration","الإدارة")}</label><input type="text" id="rAdmin" autocomplete="off" value="${esc(R.admin)}"></div>
+    </div>
+    <datalist id="rDeptList">${DEPTS.map(x => `<option value="${esc(L(x))}"></option>`).join("")}</datalist>
+    <div id="rDepts">${R.depts.map(deptBlock).join("")}</div>
+    <div class="row" style="align-items:center"><button class="ghost" id="rAdd">${ql("+ Add department","+ إضافة قسم")}</button><span class="q-ind" id="rSummary"></span></div></div>
+    ${navHtml(ql("Next: Job & profile","التالي: الوظيفة والملف"), true)}`;
+  const summary = () => { const ds = reqNamedDepts(); const n = ds.reduce((a, d) => a + reqJobs(d).length, 0); $("rSummary").textContent = ql(ds.length + " department(s) · " + n + " job(s)", ds.length + " قسم · " + n + " وظيفة"); R.depts.forEach(d => { const c = document.querySelector('[data-rcount="' + d.id + '"]'); if (c) c.textContent = ql(reqJobs(d).length + " job(s)", reqJobs(d).length + " وظيفة"); }); };
+  $("rCompany").oninput = () => { state.company = $("rCompany").value; };
+  $("rBranch").oninput = () => { R.branch = $("rBranch").value; };
+  $("rAdmin").oninput = () => { R.admin = $("rAdmin").value; };
+  const find = id => R.depts.find(d => d.id === id);
+  $("stage").querySelectorAll("[data-rname]").forEach(i => i.oninput = () => { const d = find(i.dataset.rname); d.name = i.value; const m = DEPTS.find(x => x.en.toLowerCase() === i.value.trim().toLowerCase() || x.ar === i.value.trim()); if (m) { d.fn = m.id; const sel = document.querySelector('[data-rfn="' + d.id + '"]'); if (sel) sel.value = m.id; } summary(); });
+  $("stage").querySelectorAll("[data-rfn]").forEach(i => i.onchange = () => { find(i.dataset.rfn).fn = i.value; });
+  $("stage").querySelectorAll("[data-rjobs]").forEach(i => i.oninput = () => { find(i.dataset.rjobs).jobsText = i.value; summary(); });
+  $("stage").querySelectorAll("[data-rdel]").forEach(b => b.onclick = () => { if (R.depts.length > 1) R.depts = R.depts.filter(d => d.id !== b.dataset.rdel); else { R.depts[0].name = ""; R.depts[0].jobsText = ""; } r0(); });
+  $("rAdd").onclick = () => { R.depts.push({ id: uid("d"), name: "", fn: "sales", jobsText: "" }); r0(); };
+  summary();
 }
 
 // ---- Stage 1
 function r1() {
   const p = state.predicted;
   $("stage").innerHTML = `<div class="card"><h2>${esc(t("s1"))}</h2>
+    ${reqNamedDepts().length ? `<div class="row"><div class="grow"><label for="reqDeptSel">${ql("Department (from Request)","القسم (من الطلب)")}</label><select id="reqDeptSel">${reqNamedDepts().map(d => `<option value="${d.id}" ${d.id === state.reqDept ? "selected" : ""}>${esc(d.name)}</option>`).join("")}</select></div>
+      <div class="grow"><label for="reqJobSel">${ql("Job (from Request)","الوظيفة (من الطلب)")}</label><select id="reqJobSel"></select></div></div>` : ""}
     <div class="row">
       <div class="grow"><label for="company">${esc(t("company"))}</label><input type="text" id="company" autocomplete="off" value="${esc(state.company)}"></div>
       <div class="grow"><label for="dept">${esc(t("lDept"))}</label><select id="dept">${DEPTS.map(d => `<option value="${d.id}" ${d.id === state.dept ? "selected" : ""}>${esc(L(d))}</option>`).join("")}</select></div>
@@ -1839,7 +1878,7 @@ function r1() {
       <div id="projList"></div></div>
     ${navHtml()}`;
   drawProfile();
-  $("newProj").onclick=()=>{if(!confirm(ql("Start a new project? Unsaved changes in the current project will be lost.","ابدأ مشروعًا جديدًا؟ ستُفقد التغييرات غير المحفوظة.")))return;const lang=state.lang;Object.assign(state,{lang,stage:1,maxStage:1,schemaVersion:3,dept:"sales",title:"",company:"Winners",projectId:null,projectVersion:0,approvedDecisions:{},quality:null,evidenceRecords:[],required:{},manual:new Set(),selComps:new Set(),selEx:new Set(["cbi","inbox","case","role","group"]),matrix:{},designInit:false,candidates:[],assessors:[],sched:{},coSched:{},cand:null,ex:null,asr:"",notes:{},ratings:{},final:{},checks:{},indicatorPlan:{},exerciseDesign:null,exerciseContext:"",legacyExerciseDesign:false,customCompetencies:[],jobProposal:null,jobCandidateProposal:null,jobReading:false,jobSourceText:"",jobFileName:"",jobSourceKind:"JD",showAllProfile:false,ai:{},qi:{},nextId:1});installCustomCompetencies();applyPrediction();render();};
+  $("newProj").onclick=()=>{if(!confirm(ql("Start a new project? Unsaved changes in the current project will be lost.","ابدأ مشروعًا جديدًا؟ ستُفقد التغييرات غير المحفوظة.")))return;const lang=state.lang;Object.assign(state,{lang,stage:0,request:{branch:"",admin:"",depts:[]},reqDept:"",maxStage:1,schemaVersion:3,dept:"sales",title:"",company:"Winners",projectId:null,projectVersion:0,approvedDecisions:{},quality:null,evidenceRecords:[],required:{},manual:new Set(),selComps:new Set(),selEx:new Set(["cbi","inbox","case","role","group"]),matrix:{},designInit:false,candidates:[],assessors:[],sched:{},coSched:{},cand:null,ex:null,asr:"",notes:{},ratings:{},final:{},checks:{},indicatorPlan:{},exerciseDesign:null,exerciseContext:"",legacyExerciseDesign:false,customCompetencies:[],jobProposal:null,jobCandidateProposal:null,jobReading:false,jobSourceText:"",jobFileName:"",jobSourceKind:"JD",showAllProfile:false,ai:{},qi:{},nextId:1});installCustomCompetencies();applyPrediction();render();};
   $("jobDocKind").value=state.jobSourceKind||"JD";
   if(state.jobFileName) $("jobDocMessage").textContent=(state.lang==="ar"?"الملف: ":"File: ")+state.jobFileName;
   if(!state.jobFileName&&state.jobSourceText)$("jobPaste").value=state.jobSourceText;
@@ -1870,8 +1909,16 @@ function r1() {
     $("beCode").value = c.clientId || AC_DEF_CLIENT;
     $("beConn").onclick = () => acBeginLogin();
   }
+  if ($("reqDeptSel")) {
+    const fillJobs = () => { const d = reqNamedDepts().find(x => x.id === $("reqDeptSel").value) || reqNamedDepts()[0]; state.reqDept = d.id; const jobs = reqJobs(d); $("reqJobSel").innerHTML = (jobs.length ? "" : '<option value="">—</option>') + jobs.map(j => `<option value="${esc(j)}" ${j === state.title ? "selected" : ""}>${esc(j)}</option>`).join(""); return { d, jobs }; };
+    const apply = (changed) => { state.dept = fillJobs().d.fn; $("dept").value = state.dept; if (changed || !fillJobs().jobs.includes(state.title)) { const jobs = fillJobs().jobs; if (jobs.length && !jobs.includes(state.title)) { state.title = jobs[0]; $("jobTitle").value = jobs[0]; $("reqJobSel").value = jobs[0]; } } state.jobProposal = null; state.jobCandidateProposal = null; applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
+    $("reqDeptSel").onchange = () => apply(true);
+    $("reqJobSel").onchange = () => { if (!$("reqJobSel").value) return; state.title = $("reqJobSel").value; $("jobTitle").value = state.title; state.jobProposal = null; state.jobCandidateProposal = null; applyPrediction(); drawProfile(); renderJobDocumentPreview(); };
+    fillJobs();
+    if (!state.title.trim()) apply(true);
+  }
   $("dept").onchange = () => { state.dept = $("dept").value; state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
-  $("jobTitle").oninput = () => { state.title = $("jobTitle").value;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
+  $("jobTitle").oninput = () => { state.title = $("jobTitle").value;if($("reqJobSel")&&[...$("reqJobSel").options].some(o=>o.value===state.title))$("reqJobSel").value=state.title;state.jobProposal=null;state.jobCandidateProposal=null;applyPrediction(); drawProfile();renderJobDocumentPreview(); };
   $("toggleProfileView").onclick=()=>{state.showAllProfile=!state.showAllProfile;drawProfile();};
   $("resetPred").onclick = () => {
     if(exerciseLocked())return;
@@ -2688,7 +2735,7 @@ async function downloadCsv() {
 // ---- optional Google Sheet backend (Apps Script web app); same interface as the db capability
 const AC_DEF_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec", AC_DEF_CLIENT = "190892211136-v4qbmhtk9tgf0bo0gpr9mtel4a4qqf7p.apps.googleusercontent.com";
 const ACGATED = /^https?:$/.test(location.protocol) && !["localhost","127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("demo");
-const acEl = n => { const g = $("g" + n); return (g && $("gate") && !$("gate").hidden) ? g : $("be" + n); };
+const acEl = n => { const g = $("g" + n); return (g && $("gate") && !$("gate").hidden) ? g : ($("be" + n) || document.createElement("div")); };
 function acGateShow() {
   $("gate").hidden = false; $("workspaceLayout").hidden = true;
   document.querySelectorAll(".about").forEach(d => d.hidden = true);
@@ -2784,7 +2831,7 @@ async function acFinishLogin(result){
   acGateHide(); try{renderStepper();}catch(_){}
   if($("beAccess"))$("beAccess").innerHTML="";
   if(acRole!=="candidate"&&acRole!=="line_manager")await acLoadCatalog();
-  $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
+  if($("beMsg"))$("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
   if ($("saveProj")) $("saveProj").disabled = !["admin","manager"].includes(acRole);
   if (acRole==="assessor") await acAssessorPortal(); else if(acRole==="candidate")await acCandidatePortal(); else if(acRole==="line_manager")await acManagerPortal(); else await drawProjects();
   if(acRole==="admin")acAdminPanel();
@@ -2813,11 +2860,11 @@ function acShowAccessState(r){
   };
 }
 async function acAdminPanel(){
-  const box=$("beAccess");if(!box)return;
   let items=[];
-  try{items=(await acCall({action:"accessList"})).items||[];}catch(_){box.innerHTML="";return;}
+  try{items=(await acCall({action:"accessList"})).items||[];}catch(_){if($("beAccess"))$("beAccess").innerHTML="";return;}
   const pending=items.filter(x=>x.status==="pending"),others=items.filter(x=>x.status!=="pending");
   const ab=$("accessBtn");if(ab)ab.textContent=ql("Access requests","طلبات الوصول")+(pending.length?" ("+pending.length+")":"");
+  const box=$("beAccess");if(!box)return;
   const roleSel=id=>'<select data-role="'+id+'"><option value="viewer">viewer</option><option value="assessor">assessor</option><option value="manager">manager</option><option value="candidate">candidate</option><option value="line_manager">line_manager</option></select>';
   box.innerHTML='<div class="card"><b>طلبات الوصول ('+pending.length+')</b>'+(pending.length?pending.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span></span>'+roleSel(i)+'<button class="ghost" data-ok="'+i+'">موافقة</button><button class="ghost" data-no="'+i+'">رفض</button></div>').join(""):'<p class="q-ind">لا توجد طلبات معلّقة.</p>')+
     '<details><summary>المستخدمون الحاليون ('+others.length+')</summary>'+others.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span> — '+esc(x.role||"-")+' / '+esc(x.status)+'</span>'+(x.role!=="admin"&&x.status==="active"?'<button class="ghost" data-rv="'+i+'">إيقاف</button>':"")+'</div>').join("")+'</details><p class="q-ind" id="admMsg"></p></div>';
@@ -2926,11 +2973,11 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: s.schemaVersion||3, quality:s.quality||null, company: s.company, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, coSched:s.coSched||{}, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: s.schemaVersion||3, quality:s.quality||null, company: s.company, request: s.request, reqDept: s.reqDept, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, coSched:s.coSched||{}, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { schemaVersion:o.v||2,quality:o.quality||null,evidenceRecords:o.evidenceRecords||[], company: o.company || "Winners", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, coSched:o.coSched||{}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { schemaVersion:o.v||2,quality:o.quality||null,evidenceRecords:o.evidenceRecords||[], company: o.company || "Winners", request: o.request || { branch: "", admin: "", depts: [] }, reqDept: o.reqDept || "", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, coSched:o.coSched||{}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
   installCustomCompetencies();
   state.predicted = predictProfile(state.title, state.dept);
 }
