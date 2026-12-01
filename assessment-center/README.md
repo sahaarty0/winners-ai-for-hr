@@ -157,3 +157,7 @@ The landing gate has an email field with a "Request access" button (no Google si
 
 ## Request stage (stage 1)
 A new first stage, "Request", captures company, branch, administration and any number of departments, each with its function type (drives the competency profile) and a list of jobs (one per line). In "Job & profile" the department and job are then picked from these lists (the profile is predicted automatically). Data is saved in the project snapshot (`request`, `reqDept`). Display numbering is now 1–8 (Request … Reports).
+
+## Request import (Excel / CSV)
+
+In the Request stage, open "Import from Excel / CSV". Paste three columns copied from Excel (or upload a .csv/.tsv): Department | Job | Candidate name. Departments, jobs and candidates are grouped automatically (case-insensitive, duplicates removed, incomplete rows skipped, max 20 candidates per job). Choosing a job in Job & profile loads its candidates into People unless ratings already exist. Native .xlsx files are not read; copy the cells instead.

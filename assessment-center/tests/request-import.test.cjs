@@ -1,0 +1,15 @@
+const { chromium } = require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+(async()=>{const b=await chromium.launch(),pg=await b.newPage({viewport:{width:1300,height:900}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('file://'+path.resolve(__dirname,'..','index.html'));
+const csv='Department,Job,Candidate\nSales,Key Account Manager,Ali\nSales,Key Account Manager,Mona\nSales,Sales Executive,Omar\nالمالية,محاسب تكاليف,هبة\nالمالية,محاسب تكاليف,طارق\nHR,,Bad\nHR,HR Specialist,Dina\nSales,key account manager,ali';
+await pg.click('summary:has-text("Import from Excel")');await pg.fill('#rImpText',csv); await pg.click('#rImpGo'); await pg.waitForTimeout(200);
+console.log('msg',await pg.textContent('#rImpMsg'));
+console.log('depts',await pg.evaluate(()=>state.request.depts.map(d=>d.name+'|'+d.fn+'|'+d.jobsText.replace(/\n/g,'/'))));
+console.log('cands',await pg.evaluate(()=>JSON.stringify(state.request.cands)));
+await pg.click('[data-next]');await pg.waitForTimeout(300);
+console.log('stage',await pg.evaluate(()=>state.stage+' '+state.title+' '+state.candidates.map(c=>c.name)));
+await pg.selectOption('#reqDeptSel',{label:'المالية'});await pg.waitForTimeout(200);
+console.log('fin',await pg.evaluate(()=>state.title+' '+state.candidates.map(c=>c.name)+' dept '+state.dept));
+await pg.selectOption('#reqDeptSel',{label:'Sales'});await pg.selectOption('#reqJobSel',{label:'Sales Executive'});await pg.waitForTimeout(200);
+console.log('sales exec',await pg.evaluate(()=>state.title+' '+state.candidates.map(c=>c.name)));
+assert.deepEqual(errs,[]);const st=await pg.evaluate(()=>[state.request.depts.map(d=>d.fn).join(','),Object.keys(state.request.cands).length]);assert.equal(st[0],'sales,fin,hr');assert.equal(st[1],4);console.log('PASS csv import grouping');await b.close();})();
