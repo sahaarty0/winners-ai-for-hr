@@ -67,6 +67,10 @@ td.c, th.c { text-align: center; }
 .list { display: grid; gap: 8px; }
 .item { display: flex; gap: 8px; align-items: center; }
 .item input[type="text"] { flex: 1; min-width: 0; }
+#qualityPanel input, #qualityPanel select { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 4px 0 10px; }
+#qualityPanel input[type="checkbox"] { width: auto; margin: 0 6px 0 0; }
+#qualityPanel input[type="number"], #qualityPanel #qRooms { max-width: 140px; }
+#qualityPanel label { display: block; font-weight: 600; margin-top: 6px; }
 #beAccess .item, #gAccess .item { flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
 #beAccess .item > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
 #beAccess .item select { width: auto; flex: 1 1 130px; min-width: 0; }
