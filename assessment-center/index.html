@@ -1709,7 +1709,7 @@ function renderStepper() {
   const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧"] : [1,2,3,4,5,6,7];
   const stages = T[state.lang].stages, mgrLocked = (state.maxStage || 1) < 5 || ["assessor","candidate","line_manager"].includes(acRole);
   const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[5]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
-  const tools = ["assessor","candidate","line_manager"].includes(acRole) ? "" : `<div class="side-tools"><button class="step-tool" id="portfolioBtn">${esc(state.lang === "ar" ? "التقارير التجميعية" : "Consolidated Reports")}</button><a class="step-tool" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download>${esc(state.lang === "ar" ? "نماذج للطباعة" : "Printable Forms")}</a></div>`;
+  const tools = ["assessor","candidate","line_manager"].includes(acRole) ? "" : `<div class="side-tools">${acRole === "admin" ? `<button class="step-tool" id="accessBtn">${esc(state.lang === "ar" ? "طلبات الوصول" : "Access requests")}</button>` : ""}<button class="step-tool" id="portfolioBtn">${esc(state.lang === "ar" ? "التقارير التجميعية" : "Consolidated Reports")}</button><a class="step-tool" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download>${esc(state.lang === "ar" ? "نماذج للطباعة" : "Printable Forms")}</a></div>`;
   $("stepper").innerHTML = stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[6] : nums[i], label)).join("") + tools;
 }
 function navHtml(nextLabel, canNext = true) {
@@ -2766,7 +2766,7 @@ async function acFinishLogin(result){
   acRole=result.role;
   if(!acRole){acShowAccessState(result);return;}
   if(acPollTimer){clearInterval(acPollTimer);acPollTimer=null;}
-  acGateHide();
+  acGateHide(); try{renderStepper();}catch(_){}
   if($("beAccess"))$("beAccess").innerHTML="";
   if(acRole!=="candidate"&&acRole!=="line_manager")await acLoadCatalog();
   $("beMsg").textContent="تم تسجيل الدخول بحساب Google. الصلاحية: "+acRole;
@@ -2802,6 +2802,7 @@ async function acAdminPanel(){
   let items=[];
   try{items=(await acCall({action:"accessList"})).items||[];}catch(_){box.innerHTML="";return;}
   const pending=items.filter(x=>x.status==="pending"),others=items.filter(x=>x.status!=="pending");
+  const ab=$("accessBtn");if(ab)ab.textContent=ql("Access requests","طلبات الوصول")+(pending.length?" ("+pending.length+")":"");
   const roleSel=id=>'<select data-role="'+id+'"><option value="viewer">viewer</option><option value="assessor">assessor</option><option value="manager">manager</option><option value="candidate">candidate</option><option value="line_manager">line_manager</option></select>';
   box.innerHTML='<div class="card"><b>طلبات الوصول ('+pending.length+')</b>'+(pending.length?pending.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span></span>'+roleSel(i)+'<button class="ghost" data-ok="'+i+'">موافقة</button><button class="ghost" data-no="'+i+'">رفض</button></div>').join(""):'<p class="q-ind">لا توجد طلبات معلّقة.</p>')+
     '<details><summary>المستخدمون الحاليون ('+others.length+')</summary>'+others.map((x,i)=>'<div class="item"><span style="flex:1;min-width:0">'+esc(x.name)+' <span class="q-ind" dir="ltr">'+esc(x.email)+'</span> — '+esc(x.role||"-")+' / '+esc(x.status)+'</span>'+(x.role!=="admin"&&x.status==="active"?'<button class="ghost" data-rv="'+i+'">إيقاف</button>':"")+'</div>').join("")+'</details><p class="q-ind" id="admMsg"></p></div>';
@@ -3227,6 +3228,7 @@ function go(n) {
   state.stage = n; render(); window.scrollTo && window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.addEventListener("click", e => {
+  if(e.target.closest("#accessBtn")){go(1);const d=document.querySelector("details.guide");if(d)d.open=true;acAdminPanel().then(()=>{const b=$("beAccess");if(b)b.scrollIntoView({behavior:"smooth",block:"start"});});return;}
   if(e.target.closest("#portfolioBtn")){openPortfolio();return;}
   if(e.target.closest("[data-mgr]")){openManager();return;}
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
