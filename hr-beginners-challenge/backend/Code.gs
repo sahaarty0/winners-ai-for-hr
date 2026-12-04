@@ -13,6 +13,7 @@ function setupChallenge_(){
  const p=PropertiesService.getScriptProperties();p.setProperty('HR_BEGINNERS_SHEET_ID',ss.getId());
  if(!p.getProperty('HR_BEGINNERS_ADMIN_CODE'))p.setProperty('HR_BEGINNERS_ADMIN_CODE',Utilities.getUuid().replace(/-/g,'').slice(0,20));
  let sh=ss.getSheetByName('HR Beginners v2');if(!sh){sh=ss.insertSheet('HR Beginners v2');sh.appendRow(HEADERS);sh.setFrozenRows(1);}
+ sh.getRange('A:B').setNumberFormat('@');sh.getRange('D:I').setNumberFormat('@');sh.getRange('K:M').setNumberFormat('@');
  if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='processPending_'))ScriptApp.newTrigger('processPending_').timeBased().everyMinutes(1).create();
 }
 function doGet(){
@@ -30,7 +31,7 @@ function validSecret_(s){return typeof s==='string'&&/^[a-zA-Z0-9-]{20,100}$/.te
 function submitChallenge(r){
  if(!r||r.schema!=='winners-hr-beginners-v2'||!validId_(r.id)||!validSecret_(r.secret)||typeof r.name!=='string'||r.name.trim().length<2||r.name.length>100||!Number.isInteger(r.caseId)||!CASES[r.caseId]||typeof r.answer!=='string'||r.answer.trim().length<20||r.answer.length>3500)throw Error('بيانات التسليم غير صالحة.');
  const lock=LockService.getScriptLock();lock.waitLock(15000);
- try{const sh=sheet_(),row=row_(sh,r.id);if(row){const old=sh.getRange(row,1,1,13).getValues()[0];if(old[5]!==r.secret||Number(old[2])!==r.caseId||old[3]!==r.answer)throw Error('رقم تسليم مستخدم.');return {ok:true};}
+ try{const sh=sheet_(),row=row_(sh,r.id);if(row){const old=sh.getRange(row,1,1,13).getValues()[0];if(old[5]!==r.secret||Number(old[2])!==r.caseId||String(old[3])!==r.answer)throw Error('رقم تسليم مستخدم.');return {ok:true};}
  sh.appendRow([r.id,safeText_(r.name.trim()),r.caseId,safeText_(r.answer),new Date().toISOString(),r.secret,'PENDING','','',0,new Date().toISOString(),'','']);SpreadsheetApp.flush();return {ok:true};}finally{lock.releaseLock();}
 }
 function gradeValid_(g){return Array.isArray(g)&&g.length===5&&g.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=LIMITS[i]);}
