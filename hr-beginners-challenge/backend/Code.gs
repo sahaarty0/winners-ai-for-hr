@@ -8,6 +8,11 @@ const CASES={
  2:{name:'Personnel Logic',facts:'طلب مجازاة موظف بسبب 5 مرات تأخير الشهر الحالي. الموظف يقول إن مرتين كانتا تكليفاً خارجياً غير مؤكد كتابياً. المدير طلب خصم يوم فوراً. لائحة الجزاءات والصلاحيات وإفادة المشرف غير متاحة.',question:'ما الخطوات قبل الإجراء؟ التحقق، الأطراف، قرار عادل وموثق دون افتراض عقوبة.',anchors:'التحقق من السجلات والتكليفات؛ سماع الموظف والمشرف؛ التفريق بين غياب الدليل وثبوت المخالفة؛ الرجوع للقواعد والصلاحيات والقانون الواجب التطبيق دون اختلاق حكم؛ توثيق وتصعيد قبل القرار.'},
  3:{name:'Performance Logic',facts:'مدير خدمة العملاء طلب استبدال موظف بعد 3 شهور. 15 طلباً يومياً مقابل 18–24 للفريق. انتقل بين نوعين من الطلبات ولا معيار لصعوبتها. تدريب يوم واحد، لا أهداف مكتوبة أو Feedback موثق. لا شكاوى سلوكية ولا تقييم للجودة.',question:'كيف تفرق بين ضعف الموظف ومشكلة النظام؟ إجراءات ومتابعة ومعيار قرار لاحق.',anchors:'مقارنة عادلة للحجم والصعوبة والجودة؛ تحديد أسباب التدريب والموارد ووضوح التوقعات؛ أهداف واضحة ودعم وتغذية راجعة وفترة مراجعة قابلة للقياس؛ قرار مشروط بالأدلة والضوابط.'}
 };
+function setupChallenge(){
+ const active=Session.getActiveUser().getEmail();
+ if(!active||active!==Session.getEffectiveUser().getEmail()||!SpreadsheetApp.getActiveSpreadsheet())throw Error('Run setupChallenge from the owner’s spreadsheet-bound editor.');
+ setupChallenge_();
+}
 function setupChallenge_(){
  const ss=SpreadsheetApp.getActiveSpreadsheet();if(!ss)throw Error('Use a spreadsheet-bound Apps Script project.');
  const p=PropertiesService.getScriptProperties();p.setProperty('HR_BEGINNERS_SHEET_ID',ss.getId());
@@ -22,7 +27,7 @@ function doGet(){
  const app=ScriptApp.getService().getUrl();let html=response.getContentText().replace('<head>','<head><base target="_top">').replace('href="?view=trainer"','href="'+app+'?view=trainer"').replace('href="?"','href="'+app+'"');
  return HtmlService.createHtmlOutput(html).setTitle('Winners | HR by Logic – Beginners');
 }
-function sheet_(){const id=PropertiesService.getScriptProperties().getProperty('HR_BEGINNERS_SHEET_ID');if(!id)throw Error('Run setupChallenge_ first.');return SpreadsheetApp.openById(id).getSheetByName('HR Beginners v2');}
+function sheet_(){const id=PropertiesService.getScriptProperties().getProperty('HR_BEGINNERS_SHEET_ID');if(!id)throw Error('Run setupChallenge first.');return SpreadsheetApp.openById(id).getSheetByName('HR Beginners v2');}
 function admin_(code){const expected=PropertiesService.getScriptProperties().getProperty('HR_BEGINNERS_ADMIN_CODE');if(!expected||typeof code!=='string'||code!==expected)throw Error('كود المحاضر غير صحيح.');}
 function safeText_(s){return /^[\s]*[=+@-]/.test(s)?"'"+s:s;}
 function row_(sh,id){const last=sh.getLastRow();if(last<2)return 0;const cell=sh.getRange(2,1,last-1,1).createTextFinder(id).matchEntireCell(true).matchCase(true).findNext();return cell?cell.getRow():0;}
