@@ -20,6 +20,8 @@
   html, body { margin: 0; min-height: 100%; }
   body {
     min-height: 100svh;
+    height: 100svh;
+    overflow: hidden;
     background: #ffffff;
     color: var(--white);
     font-family: "Cairo", "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
@@ -29,7 +31,8 @@
   }
   .stage {
     width: min(100%, 1320px);
-    min-height: min(86svh, 900px);
+    height: calc(100svh - 2 * clamp(16px, 3.5vw, 48px));
+    min-height: 0;
     display: flex;
     flex-direction: column;
     border: 1px solid rgba(23,52,90,.14);
@@ -41,9 +44,9 @@
   header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
   h1 { margin: 0; color: var(--gold-text); font-size: clamp(20px, 2.1vw, 30px); line-height: 1.5; font-weight: 750; }
   .counter { flex: none; color: var(--muted); border: 1px solid rgba(23,52,90,.24); border-radius: 999px; padding: 8px 17px; font-size: clamp(15px, 1.5vw, 20px); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
-  main { flex: 1; display: grid; align-content: center; padding: clamp(34px, 8vh, 82px) 0; }
+  main { flex: 1; min-height: 0; display: grid; align-content: center; padding: clamp(12px, 4svh, 48px) 0; }
   .case-label { color: var(--gold-text); font-size: clamp(17px, 1.8vw, 24px); font-weight: 700; margin-bottom: 18px; }
-  .case-text { font-size: clamp(25px, 3vw, 42px); line-height: 1.9; font-weight: 600; letter-spacing: 0; text-wrap: pretty; }
+  .case-text { font-size: clamp(20px, 4svh, 42px); line-height: 1.65; font-weight: 600; letter-spacing: 0; text-wrap: pretty; }
   .question { display: block; margin-top: 22px; .question { color: var(--gold-text); font-size: .82em; font-weight: 700; }
   footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
   button { font: inherit; cursor: pointer; }
@@ -61,19 +64,19 @@
   .clock.red { color: var(--red); }
   @media (max-width: 600px) {
     body { padding: 12px; }
-    .stage { min-height: calc(100svh - 24px); border-radius: 20px; padding: 22px 20px; }
+    .stage { height: calc(100svh - 24px); min-height: 0; border-radius: 20px; padding: 18px 20px; }
     header { align-items: flex-start; }
     h1 { max-width: 72%; }
-    main { padding: 38px 0; }
-    .case-text { font-size: clamp(23px, 6.1vw, 29px); line-height: 1.85; }
+    main { padding: clamp(12px, 3svh, 26px) 0; }
+    .case-text { font-size: clamp(20px, 6.1vw, 27px); line-height: 1.55; }
     footer { align-items: stretch; }
     .next { width: 100%; order: 2; }
     .timer { width: 100%; justify-content: space-between; order: 1; }
   }
   @media (max-height: 650px) and (min-width: 601px) {
-    .stage { min-height: 94svh; padding-top: 24px; padding-bottom: 24px; }
-    main { padding: 26px 0; }
-    .case-text { font-size: clamp(23px, 2.5vw, 35px); line-height: 1.65; }
+    .stage { height: calc(100svh - 2 * clamp(16px, 3.5vw, 48px)); min-height: 0; padding-top: 18px; padding-bottom: 18px; }
+    main { padding: 12px 0; }
+    .case-text { font-size: clamp(19px, 3.5svh, 30px); line-height: 1.5; }
   }
 </style>
 </head>
