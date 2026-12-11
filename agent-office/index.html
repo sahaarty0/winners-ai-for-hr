@@ -532,6 +532,10 @@ footer b{color:var(--ink)}
     ORDER.forEach(function(key){
       var r = ROOMS[key], st = officeState(key), p = px(r.plate.x, r.plate.y);
       var left = (p[0] - view[0]) / view[2] * 100, top = (p[1] - view[1]) / view[3] * 100;
+      var narrow = (window.innerWidth || 1200) < 620;
+      var lx = narrow ? 15 : 2, tx = narrow ? 12 : 1;
+      left = Math.max(lx, Math.min(100 - lx, left));
+      top = Math.max(tx, Math.min(100 - tx, top));
       var el = document.createElement("button");
       el.className = "plate " + st + (openOffice === key ? " on" : "");
       el.style.left = left.toFixed(2) + "%";
