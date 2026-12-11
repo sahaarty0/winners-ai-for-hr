@@ -418,7 +418,8 @@ footer b{color:var(--ink)}
   function next(){
     if(pendingDecision) return false;
     if(i >= steps.length) return false;
-    apply(steps[i]); i++;
+    var step = steps[i]; i++;
+    apply(step);
     return true;
   }
 
