@@ -780,7 +780,7 @@ footer b{color:var(--ink)}
   if(q.get("walk")){
     var wFrom = q.get("walk").split(">")[0], wTo = q.get("walk").split(">")[1];
     if(ROOMS[wFrom] && ROOMS[wTo]){
-      holder = wFrom;
+      holder = wFrom; walking = true;
       var pth = pathFor(wFrom, wTo);
       render();
       animate(pth, 0.19, function(){ var w = $("walker"); if(w) w.style.display = "none"; });
