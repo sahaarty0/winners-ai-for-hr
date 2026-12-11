@@ -535,23 +535,20 @@ footer b{color:var(--ink)}
     box.style.setProperty("--vbw", sc.view[2]);
     box.style.setProperty("--vbh", sc.view[3]);
     box.style.aspectRatio = sc.view[2] + " / " + sc.view[3];
+    CAM.base = sc.view;
     renderPlates(sc.view);
+    if(INSTANT) camSnap(); else applyCam();
   }
 
+  var plateEls = {};
   function renderPlates(view){
     var host = $("plates");
     host.innerHTML = "";
+    plateEls = {};
     ORDER.forEach(function(key){
-      var r = ROOMS[key], st = officeState(key), p = px(r.plate.x, r.plate.y);
-      var left = (p[0] - view[0]) / view[2] * 100, top = (p[1] - view[1]) / view[3] * 100;
-      var narrow = (window.innerWidth || 1200) < 620;
-      var lx = narrow ? 15 : 2, tx = narrow ? 12 : 1;
-      left = Math.max(lx, Math.min(100 - lx, left));
-      top = Math.max(tx, Math.min(100 - tx, top));
+      var st = officeState(key);
       var el = document.createElement("button");
       el.className = "plate " + st + (openOffice === key ? " on" : "");
-      el.style.left = left.toFixed(2) + "%";
-      el.style.top = top.toFixed(2) + "%";
       el.innerHTML = '<i class="dot"></i><span><b>' + OFFICES[key].ar + '</b><span class="en2">' + OFFICES[key].en + '</span></span>' +
         '<span class="cnt2">' + countFor(key) + '</span>';
       el.title = "افتح طابور " + OFFICES[key].ar;
@@ -562,7 +559,80 @@ footer b{color:var(--ink)}
         if(openOffice) $("queuePanel").scrollIntoView({behavior:"smooth", block:"nearest"});
       });
       host.appendChild(el);
+      plateEls[key] = el;
     });
+    layoutPlates(view);
+  }
+
+  function layoutPlates(view){
+    ORDER.forEach(function(key){
+      var el = plateEls[key];
+      if(!el) return;
+      var r = ROOMS[key], p = px(r.plate.x, r.plate.y);
+      var left = (p[0] - view[0]) / view[2] * 100, top = (p[1] - view[1]) / view[3] * 100;
+      var away = left < -3 || left > 103 || top < -6 || top > 106;
+      var isDest = CAM.on && walking && camDest === key;
+      if(CAM.on && away && !isDest){ el.style.display = "none"; return; }
+      el.style.display = "";
+      var lx = 15, tx = 12;
+      left = Math.max(lx, Math.min(100 - lx, left));
+      top = Math.max(tx, Math.min(100 - tx, top));
+      el.style.left = left.toFixed(2) + "%";
+      el.style.top = top.toFixed(2) + "%";
+    });
+  }
+
+  /* ===== camera follow (narrow screens only): the view travels with the carrier ===== */
+  var CAM = {on:false, zoom:2.5, z:1, cx:0, cy:0, base:null};
+  var carrierXY = null, camStill = 0, camTarget = null, camDest = null;
+  function camFocus(){
+    if(!carrierXY) return null;
+    if(walking && camTarget){
+      return [carrierXY[0]*0.68 + camTarget[0]*0.32, carrierXY[1]*0.68 + camTarget[1]*0.32];
+    }
+    return carrierXY;
+  }
+  function camNarrow(){ return (window.innerWidth || 1200) < 620; }
+  function camView(){
+    var b = CAM.base;
+    if(!b || !CAM.on) return b;
+    var w = b[2] / CAM.z, h = b[3] / CAM.z;
+    var x = CAM.cx - w/2, y = CAM.cy - h/2;
+    var mx = b[2] * 0.06, my = b[3] * 0.06;
+    x = Math.max(b[0] - mx, Math.min(b[0] + b[2] - w + mx, x));
+    y = Math.max(b[1] - my, Math.min(b[1] + b[3] - h + my, y));
+    return [x, y, w, h];
+  }
+  function applyCam(){
+    var v = camView();
+    if(!v) return;
+    $("scene").setAttribute("viewBox", v.join(" "));
+    layoutPlates(v);
+  }
+  function camSnap(){
+    var f = camFocus();
+    if(f){ CAM.cx = f[0]; CAM.cy = f[1]; }
+    CAM.z = CAM.zoom;
+    applyCam();
+  }
+  function camLoop(){
+    if(CAM.on && CAM.base){
+      if(walking) camStill = Date.now();
+      var f = camFocus();
+      if(f){
+        CAM.cx += (f[0] - CAM.cx) * 0.085;
+        CAM.cy += (f[1] - CAM.cy) * 0.085;
+      }
+      var zt = (walking || (Date.now() - camStill) < 2600) ? CAM.zoom : 1;
+      CAM.z += (zt - CAM.z) * 0.06;
+      applyCam();
+    }
+    requestAnimationFrame(camLoop);
+  }
+  function camSetup(){
+    CAM.on = camNarrow();
+    if(CAM.on && !carrierXY && carrier){ carrierXY = px(carrier.x, carrier.y); }
+    applyCam();
   }
 
   function countFor(key){ var n = 0; for(var i = 0; i < log.length; i++) if(log[i].office === key) n++; return n; }
@@ -586,6 +656,7 @@ footer b{color:var(--ink)}
       var w0 = $("walker");
       if(w0){
         var e0 = path[path.length-1], ep = px(e0.x, e0.y);
+        carrierXY = ep;
         w0.style.display = "";
         w0.innerHTML = figure(0, 0, "#12305C", true, (typeof carrierLabel === "function" ? carrierLabel() : ""));
         w0.setAttribute("transform", "translate(" + ep[0].toFixed(1) + "," + ep[1].toFixed(1) + ")");
@@ -622,6 +693,7 @@ footer b{color:var(--ink)}
         acc += s2.len;
       }
       var bob = t < 1 ? -Math.abs(Math.sin((ts - t0) / 95)) * 3.2 : 0;
+      carrierXY = pos;
       W().setAttribute("transform", "translate(" + pos[0].toFixed(1) + "," + (pos[1] + bob).toFixed(1) + ")");
       if(t < 1) requestAnimationFrame(frame);
       else onDone();
@@ -645,6 +717,7 @@ footer b{color:var(--ink)}
   }
   function walkLeg(to, speed, done){
     var from = carrierKey;
+    camTarget = px(ROOMS[to].door.x, ROOMS[to].door.y); camDest = to;
     if(from === to){ carrier = figPos(to); render(); if(done) done(); return; }
     var path = pathFor(from, to);
     carrierKey = to;
@@ -723,6 +796,7 @@ footer b{color:var(--ink)}
   }
 
   function render(){
+    if(!walking && carrier){ carrierXY = px(carrier.x, carrier.y); camTarget = null; camDest = null; }
     var last = log.length ? log[log.length-1] : null;
     $("reqid").textContent = SCENARIOS[sc].req;
     $("statusChip").textContent = last ? last.status : "Submitted";
@@ -820,12 +894,17 @@ footer b{color:var(--ink)}
     };
     instant();
   }
+  camSetup();
   render();
+  if(INSTANT) camSnap();
+  requestAnimationFrame(camLoop);
+  window.addEventListener("resize", function(){ CAM.on = camNarrow(); applyCam(); });
   if(q.get("play")){ setTimeout(play, 120); }
   if(q.get("walk")){
     var wFrom = q.get("walk").split(">")[0], wTo = q.get("walk").split(">")[1];
     if(ROOMS[wFrom] && ROOMS[wTo]){
       carrierKey = wFrom; carrier = figPos(wFrom); walking = true;
+      camTarget = px(ROOMS[wTo].door.x, ROOMS[wTo].door.y); camDest = wTo;
       var pth2 = pathFor(wFrom, wTo);
       render();
       if($("stepChip")) $("stepChip").textContent = "1 / " + steps.length;
@@ -834,6 +913,7 @@ footer b{color:var(--ink)}
         var wg = $("walker");
         wg.innerHTML = figure(0, 0, "#12305C", true, carrierLabel());
         wg.setAttribute("transform", "translate(" + pp[0].toFixed(1) + "," + pp[1].toFixed(1) + ")");
+        carrierXY = pp; camSnap();
       } else {
         animate(pth2, 0.115, function(){ carrier = figPos(wTo); carrierKey = wTo; walking = false; render(); });
       }
