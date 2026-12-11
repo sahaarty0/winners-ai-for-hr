@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>حالات عملية — الـOD وحل المشكلة</title>
+<style>
+  :root {
+    --navy: #17345a;
+    --navy-light: #ffffff;
+    --gold: #e6b94f;
+    --white: #17345a;
+    --muted: #56657a;
+    --amber: #f1a52b;
+    --red: #ec5757;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100svh;
+    background: #ffffff;
+    color: var(--white);
+    font-family: "Cairo", "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: clamp(16px, 3.5vw, 48px);
+  }
+  .stage {
+    width: min(100%, 1320px);
+    min-height: min(86svh, 900px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(23,52,90,.14);
+    border-radius: 28px;
+    background: #ffffff;
+    box-shadow: 0 18px 60px rgba(12,35,65,.10), inset 0 1px 0 rgba(255,255,255,.9);
+    padding: clamp(20px, 4vw, 56px);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+  h1 { margin: 0; color: var(--gold); font-size: clamp(20px, 2.1vw, 30px); line-height: 1.5; font-weight: 750; }
+  .counter { flex: none; color: var(--muted); border: 1px solid rgba(23,52,90,.24); border-radius: 999px; padding: 8px 17px; font-size: clamp(15px, 1.5vw, 20px); font-variant-numeric: tabular-nums; }
+  main { flex: 1; display: grid; align-content: center; padding: clamp(34px, 8vh, 82px) 0; }
+  .case-label { color: var(--gold); font-size: clamp(17px, 1.8vw, 24px); font-weight: 700; margin-bottom: 18px; }
+  .case-text { font-size: clamp(25px, 3vw, 42px); line-height: 1.9; font-weight: 600; letter-spacing: 0; text-wrap: pretty; }
+  .question { display: block; margin-top: 22px; color: var(--gold); font-size: .82em; font-weight: 700; }
+  footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; }
+  .next {
+    border: 0; border-radius: 14px; padding: 15px 27px; min-height: 58px;
+    color: #102746; background: var(--gold); font-size: clamp(18px, 1.8vw, 23px); font-weight: 800;
+    box-shadow: 0 8px 24px rgba(230,185,79,.24); transition: transform .15s, filter .15s;
+  }
+  .next:hover { filter: brightness(1.08); transform: translateY(-2px); }
+  button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+  .timer { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  .timer-button { border: 1px solid rgba(230,185,79,.8); border-radius: 12px; background: transparent; color: var(--gold); padding: 11px 16px; font-size: 18px; font-weight: 700; min-width: 132px; }
+  .clock { direction: ltr; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--white); min-width: 54px; }
+  .clock.amber { color: var(--amber); }
+  .clock.red { color: var(--red); }
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .stage { min-height: calc(100svh - 24px); border-radius: 20px; padding: 22px 20px; }
+    header { align-items: flex-start; }
+    h1 { max-width: 72%; }
+    main { padding: 38px 0; }
+    .case-text { font-size: clamp(23px, 6.1vw, 29px); line-height: 1.85; }
+    footer { align-items: stretch; }
+    .next { width: 100%; order: 2; }
+    .timer { width: 100%; justify-content: space-between; order: 1; }
+  }
+  @media (max-height: 650px) and (min-width: 601px) {
+    .stage { min-height: 94svh; padding-top: 24px; padding-bottom: 24px; }
+    main { padding: 26px 0; }
+    .case-text { font-size: clamp(23px, 2.5vw, 35px); line-height: 1.65; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header>
+    <h1>حالات عملية — الـOD وحل المشكلة</h1>
+    <div class="counter" id="counter" aria-live="polite">١ / ٣</div>
+  </header>
+  <main>
+    <div class="case-label" id="case-label">الحالة ١</div>
+    <div class="case-text" id="case-text"></div>
+  </main>
+  <footer>
+    <div class="timer">
+      <button class="timer-button" id="timer-button" type="button">١٠ دقايق</button>
+      <span class="clock" id="clock" aria-live="off"></span>
+    </div>
+    <button class="next" id="next" type="button">الحالة التالية</button>
+  </footer>
+</div>
+<script>
+(() => {
+  const cases = [
+    { label: 'الحالة ١', text: 'شركة ٣٠٠ موظف. مبيعات نزلت ٣٠٪ في ٦ شهور. مدير المبيعات بيقول المشكلة في الفريق، والفريق بيقول المشكلة في الصلاحيات والأسعار. الـHR جاهز يعمل تدريب مبيعات بكرة.', question: 'المطلوب: أول أسبوع بتعمل إيه، وبإيه تبدأ؟' },
+    { label: 'الحالة ٢', text: 'مصنع. دوران عالي في خط الإنتاج، الإدارة قررت زيادة المرتبات ١٥٪. بعد ٣ شهور الدوارن رجع تاني.', question: 'المطلوب: فرضيتك إيه، وإزاي تختبرها قبل ما توافق على زيادة تانية؟' },
+    { label: 'الحالة ٣', text: 'شركة تسليماتها بتتأخر. المشتريات والإنتاج كل واحدة بتحمّل التانية، والمدير التنفيذي طلب منك «تصلّح العلاقة بينهم».', question: 'المطلوب: أول خطوة، وإمتي تقول إن المشكلة مش علاقة أصلاً؟' }
+  ];
+  let current = 0;
+  const counter = document.getElementById('counter');
+  const label = document.getElementById('case-label');
+  const text = document.getElementById('case-text');
+  const next = document.getElementById('next');
+  const render = () => {
+    const item = cases[current];
+    counter.textContent = `${['١','٢','٣'][current]} / ٣`;
+    label.textContent = item.label;
+    text.replaceChildren(document.createTextNode(item.text));
+    const question = document.createElement('span');
+    question.className = 'question';
+    question.textContent = item.question;
+    text.appendChild(question);
+    next.textContent = current === cases.length - 1 ? 'إعادة من الأول' : 'الحالة التالية';
+  };
+  next.addEventListener('click', () => {
+    current = current === cases.length - 1 ? 0 : current + 1;
+    render();
+  });
+  render();
+
+  const timerButton = document.getElementById('timer-button');
+  const clock = document.getElementById('clock');
+  let timer = null;
+  let remaining = 600;
+  const showTime = () => {
+    const m = Math.floor(remaining / 60), s = remaining % 60;
+    clock.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    clock.classList.toggle('amber', remaining <= 300 && remaining > 120);
+    clock.classList.toggle('red', remaining <= 120);
+  };
+  timerButton.addEventListener('click', () => {
+    if (timer !== null) return;
+    remaining = 600;
+    showTime();
+    timerButton.disabled = true;
+    timerButton.textContent = 'بدأ الوقت';
+    timer = setInterval(() => {
+      remaining = Math.max(0, remaining - 1);
+      showTime();
+      if (remaining === 0) {
+        clearInterval(timer);
+        timer = null;
+        timerButton.textContent = 'انتهى الوقت';
+      }
+    }, 1000);
+  });
+})();
+</script>
+</body>
+</html>
