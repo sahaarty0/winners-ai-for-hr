@@ -10,6 +10,7 @@
     --navy: #17345a;
     --navy-light: #ffffff;
     --gold: #e6b94f;
+    --gold-text: #8b6500;
     --white: #17345a;
     --muted: #56657a;
     --amber: #f1a52b;
@@ -38,12 +39,12 @@
     padding: clamp(20px, 4vw, 56px);
   }
   header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-  h1 { margin: 0; color: var(--gold); font-size: clamp(20px, 2.1vw, 30px); line-height: 1.5; font-weight: 750; }
+  h1 { margin: 0; color: var(--gold-text); font-size: clamp(20px, 2.1vw, 30px); line-height: 1.5; font-weight: 750; }
   .counter { flex: none; color: var(--muted); border: 1px solid rgba(23,52,90,.24); border-radius: 999px; padding: 8px 17px; font-size: clamp(15px, 1.5vw, 20px); font-variant-numeric: tabular-nums; }
   main { flex: 1; display: grid; align-content: center; padding: clamp(34px, 8vh, 82px) 0; }
-  .case-label { color: var(--gold); font-size: clamp(17px, 1.8vw, 24px); font-weight: 700; margin-bottom: 18px; }
+  .case-label { color: var(--gold-text); font-size: clamp(17px, 1.8vw, 24px); font-weight: 700; margin-bottom: 18px; }
   .case-text { font-size: clamp(25px, 3vw, 42px); line-height: 1.9; font-weight: 600; letter-spacing: 0; text-wrap: pretty; }
-  .question { display: block; margin-top: 22px; color: var(--gold); font-size: .82em; font-weight: 700; }
+  .question { display: block; margin-top: 22px; .question { color: var(--gold-text); font-size: .82em; font-weight: 700; }
   footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
   button { font: inherit; cursor: pointer; }
   .next {
@@ -54,7 +55,7 @@
   .next:hover { filter: brightness(1.08); transform: translateY(-2px); }
   button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
   .timer { display: flex; align-items: center; gap: 12px; color: var(--muted); }
-  .timer-button { border: 1px solid rgba(230,185,79,.8); border-radius: 12px; background: transparent; color: var(--gold); padding: 11px 16px; font-size: 18px; font-weight: 700; min-width: 132px; }
+  .timer-button { border: 1px solid rgba(230,185,79,.8); border-radius: 12px; background: transparent; color: var(--gold-text); padding: 11px 16px; font-size: 18px; font-weight: 700; min-width: 132px; }
   .clock { direction: ltr; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--white); min-width: 54px; }
   .clock.amber { color: var(--amber); }
   .clock.red { color: var(--red); }
