@@ -828,6 +828,7 @@ footer b{color:var(--ink)}
       carrierKey = wFrom; carrier = figPos(wFrom); walking = true;
       var pth2 = pathFor(wFrom, wTo);
       render();
+      if($("stepChip")) $("stepChip").textContent = "1 / " + steps.length;
       if(q.get("at")){
         var pp = posAt(pth2, parseFloat(q.get("at")));
         var wg = $("walker");
