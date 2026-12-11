@@ -371,15 +371,15 @@ footer b{color:var(--ink)}
   ];
 
   /* ===== isometric floor: geometry, scene, character walk ===== */
-  var K = 26, WALL_H = 1.5, CURB_H = 0.55, DOOR_W = 1.9, LANE = 8.5;
+  var K = 26, WALL_H = 1.6, CURB_H = 0.55, DOOR_W = 2.1, LANE = 11;
   var ROOMS = {
-    employee:{x1:1, y1:1, x2:9.5, y2:7, desk:{x:5.2, y:2.7}, door:{x:5.2, y:7}, dir:"S", plate:{x:2.3, y:1.5}},
-    router:  {x1:11.5, y1:1, x2:21, y2:7, desk:{x:16.2, y:2.7}, door:{x:16.2, y:7}, dir:"S", plate:{x:19.2, y:1.5}},
-    hrops:   {x1:11.5, y1:10, x2:21, y2:16, desk:{x:16.2, y:14.3}, door:{x:16.2, y:10}, dir:"N", plate:{x:19.2, y:15.5}},
-    manager: {x1:1, y1:10, x2:9.5, y2:16, desk:{x:5.2, y:14.3}, door:{x:5.2, y:10}, dir:"N", plate:{x:2.3, y:15.5}}
+    employee:{x1:2, y1:2, x2:13, y2:9, desk:{x:7.5, y:4.6}, door:{x:7.5, y:9}, dir:"S", plate:{x:3.2, y:-1.4}},
+    router:  {x1:21, y1:2, x2:32, y2:9, desk:{x:26.5, y:4.6}, door:{x:26.5, y:9}, dir:"S", plate:{x:34.5, y:5.5}},
+    hrops:   {x1:21, y1:13, x2:32, y2:20, desk:{x:26.5, y:17.4}, door:{x:26.5, y:13}, dir:"N", plate:{x:28.5, y:21.4}},
+    manager: {x1:2, y1:13, x2:13, y2:20, desk:{x:7.5, y:17.4}, door:{x:7.5, y:13}, dir:"N", plate:{x:-1.6, y:14.2}}
   };
   var ORDER = ["employee","router","hrops","manager"];
-  var CORR = {x1:1, y1:7, x2:21, y2:10};
+  var CORR = {x1:2, y1:9, x2:32, y2:13};
 
   function px(x, y){ return [(x - y) * K, (x + y) * K * 0.5]; }
   function up(p, h){ return [p[0], p[1] - h * K]; }
@@ -401,7 +401,7 @@ footer b{color:var(--ink)}
       '<polygon points="' + pts([A, B, C, E]) + '" fill="' + side + '" fill-opacity=".55"/>' +
       '<polygon points="' + pts([up(a, h), up(b, h), up(c, h), up(e, h)]) + '" fill="' + top + '"/>';
   }
-  function figure(x, y, color, badge){
+  function figure(x, y, color, badge, label){
     var p = px(x, y), X = p[0], Y = p[1];
     var g = '<g transform="translate(' + X.toFixed(1) + "," + Y.toFixed(1) + ')">';
     g += '<ellipse cx="0" cy="1" rx="15" ry="6" fill="#0B1F3A" fill-opacity=".14"/>';
@@ -415,6 +415,12 @@ footer b{color:var(--ink)}
       g += '<g transform="translate(12,-40)"><rect x="-2" y="-8" width="31" height="16" rx="4" fill="#C8A44A" stroke="#A8852F"/>' +
            '<text x="13.5" y="3.5" font-size="9" font-weight="700" text-anchor="middle" fill="#2A1E00" font-family="Segoe UI,Arial">F05</text></g>';
     }
+    if(label){
+      var w = Math.max(104, label.length * 8.6 + 30);
+      g += '<g transform="translate(0,-78)"><rect x="' + (-w/2) + '" y="-19" width="' + w + '" height="27" rx="13" fill="#0B1F3A" stroke="#C8A44A" stroke-width="1.6"/>' +
+           '<polygon points="-6,7 6,7 0,14" fill="#0B1F3A"/>' +
+           '<text x="0" y="0" font-size="13.5" font-weight="700" text-anchor="middle" fill="#fff" direction="rtl" font-family="Cairo,Segoe UI,Tahoma,Arial">' + label + '</text></g>';
+    }
     return g + '</g>';
   }
   function lamp(x, y, color, on){
@@ -426,7 +432,7 @@ footer b{color:var(--ink)}
     return s;
   }
 
-  var holder = null, walking = false;
+  var carrier = figPos("employee"), carrierKey = "employee", walking = false;
 
   function roomSvg(key, color, on){
     var r = ROOMS[key], d = r.dir === "S" ? 1 : -1, o = "";
@@ -473,7 +479,8 @@ footer b{color:var(--ink)}
   function figPos(key){ var r = ROOMS[key], d = r.dir === "S" ? 1 : -1; return {x: r.desk.x, y: r.desk.y + d * 1.6}; }
   function officeState(key){
     if(pendingDecision && key === "hrops") return "decision";
-    if(holder === key) return "busy";
+    if(!log.length) return "idle";
+    if(carrierKey === key) return "busy";
     return "idle";
   }
   var STATE_COLOR = {idle:"#2E7D5B", busy:"#C8922A", decision:"#C0392B"};
@@ -485,30 +492,35 @@ footer b{color:var(--ink)}
     function corridor(){
       var c1 = px(CORR.x1, CORR.y1), c2 = px(CORR.x2, CORR.y1), c3 = px(CORR.x2, CORR.y2), c4 = px(CORR.x1, CORR.y2);
       var g = '<polygon points="' + pts([c1, c2, c3, c4]) + '" fill="#E4EAF5" stroke="#B4C4DB" stroke-width="1.4"/>';
-      g += '<polygon points="' + pts([px(CORR.x1+0.5, CORR.y1+0.5), px(CORR.x2-0.5, CORR.y1+0.5), px(CORR.x2-0.5, CORR.y2-0.5), px(CORR.x1+0.5, CORR.y2-0.5)]) + '" fill="none" stroke="#CBD8EA" stroke-width="1" stroke-dasharray="3 5"/>';
+      g += '<polygon points="' + pts([px(CORR.x1+0.6, CORR.y1+0.6), px(CORR.x2-0.6, CORR.y1+0.6), px(CORR.x2-0.6, CORR.y2-0.6), px(CORR.x1+0.6, CORR.y2-0.6)]) + '" fill="none" stroke="#CBD8EA" stroke-width="1" stroke-dasharray="3 5"/>';
       var d1 = px(CORR.x1, LANE), d2 = px(CORR.x2, LANE);
-      g += '<line x1="' + d1[0] + '" y1="' + d1[1] + '" x2="' + d2[0] + '" y2="' + d2[1] + '" stroke="#AFC0D8" stroke-width="2" stroke-dasharray="9 8"/>';
+      g += '<line x1="' + d1[0] + '" y1="' + d1[1] + '" x2="' + d2[0] + '" y2="' + d2[1] + '" stroke="#AFC0D8" stroke-width="2" stroke-dasharray="10 9"/>';
       [c1,c2,c3,c4,d1,d2].forEach(function(p){ grow(p, 10); });
       return g;
     }
-
-    var north = ["employee","router"], south = ["hrops","manager"];
     function drawRow(list){
       list.forEach(function(key){
         var r = ROOMS[key];
-        s += roomSvg(key, STATE_COLOR[officeState(key)], holder === key || officeState(key) === "decision");
-        var f = figPos(key);
-        s += figure(f.x, f.y, officeState(key) === "idle" ? "#1B4079" : "#12305C", holder === key && !walking);
-        [[r.x1,r.y1],[r.x2,r.y1],[r.x1,r.y2],[r.x2,r.y2]].forEach(function(c){ grow(px(c[0], c[1]), 26); });
-        grow(px(f.x, f.y), 58);
-        grow(up(px(r.x1, r.y1), WALL_H), 12);
+        s += roomSvg(key, STATE_COLOR[officeState(key)], officeState(key) !== "idle");
+        if(key !== "employee"){
+          var f = figPos(key);
+          s += figure(f.x, f.y, "#1B4079", false, "");
+        }
+        [[r.x1,r.y1],[r.x2,r.y1],[r.x1,r.y2],[r.x2,r.y2]].forEach(function(c){ grow(px(c[0], c[1]), 30); });
+        grow(px(r.x1, r.y1), 90);
       });
     }
-    drawRow(north);
+    ORDER.forEach(function(k){ grow(px(ROOMS[k].plate.x, ROOMS[k].plate.y), 56); });
+    drawRow(["employee","router"]);
     s += corridor();
-    drawRow(south);
-    s += '<g id="walker" style="display:none"></g>';
-    var pad = 14;
+    drawRow(["hrops","manager"]);
+    // the carrier: one figure that walks the whole route, request label above its head
+    s += '<g id="walker" style="display:' + (carrier ? "" : "none") + '"></g>';
+    if(carrier){
+      var cp = px(carrier.x, carrier.y);
+      grow(cp, 40);
+    }
+    var pad = 16;
     var view = [vb.x1 - pad, vb.y1 - pad, (vb.x2 - vb.x1) + pad*2, (vb.y2 - vb.y1) + pad*2];
     return {inner: s, view: view};
   }
@@ -544,6 +556,7 @@ footer b{color:var(--ink)}
         '<span class="cnt2">' + countFor(key) + '</span>';
       el.title = "افتح طابور " + OFFICES[key].ar;
       el.addEventListener("click", function(){
+        if(walking) return;
         openOffice = (openOffice === key) ? null : key;
         render();
         if(openOffice) $("queuePanel").scrollIntoView({behavior:"smooth", block:"nearest"});
@@ -571,7 +584,7 @@ footer b{color:var(--ink)}
     var walker = $("walker");
     if(!walker) { onDone(); return; }
     walker.style.display = "";
-    walker.innerHTML = figure(0, 0, "#12305C", true);
+    walker.innerHTML = figure(0, 0, "#12305C", true, (typeof carrierLabel === "function" ? carrierLabel() : ""));
     function W(){ return document.getElementById("walker") || walker; }
     var sp = path.map(function(q){ return px(q.x, q.y); });
     var segs = [], total = 0;
@@ -581,7 +594,7 @@ footer b{color:var(--ink)}
       segs.push({a: sp[i-1], b: sp[i], len: len});
       total += len;
     }
-    var dur = Math.max(520, Math.min(1900, total / speed));
+    var dur = Math.max(900, Math.min(6500, total / speed));
     var t0 = null;
     function frame(ts){
       if(t0 === null) t0 = ts;
@@ -604,21 +617,18 @@ footer b{color:var(--ink)}
     requestAnimationFrame(frame);
   }
 
-  function walkTo(target, done){
-    if(holder === null || holder === target){
-      holder = target; walking = false; render(); if(done) done(); return;
-    }
-    var from = holder, path = pathFor(from, target);
-    walking = true; render();
-    animate(path, 0.30, function(){
-      holder = target; walking = false; render();
+  function walkLeg(to, speed, done){
+    var from = carrierKey;
+    if(from === to){ carrier = figPos(to); render(); if(done) done(); return; }
+    var path = pathFor(from, to);
+    carrierKey = to;
+    walking = true;
+    render();
+    animate(path, speed || 0.16, function(){
+      carrier = figPos(to);
+      walking = false;
+      render();
       if(done) done();
-      var back = path.slice().reverse();
-      walking = true;
-      animate(back, 0.44, function(){
-        var w = $("walker"); if(w) w.style.display = "none";
-        walking = false; render();
-      });
     });
   }
 
@@ -641,22 +651,29 @@ footer b{color:var(--ink)}
     if(walking || pendingDecision) return false;
     if(i >= steps.length) return false;
     var step = steps[i]; i++;
-    walkTo(step.office, function(){ apply(step); });
+    walkLeg(step.office, SPEED, function(){ apply(step); });
     return true;
   }
+  var SPEED = 0.115;
+  function carrierLabel(){ return SCENARIOS[sc].req + " · إجازة"; }
 
   function play(){
     if(playing){ stop(); return; }
     if(i >= steps.length || pendingDecision || walking) return;
     playing = true; $("play").textContent = "وقّف";
-    next();
-    timer = setInterval(function(){
-      if(walking){ return; }
-      if(i >= steps.length || pendingDecision){ stop(); return; }
-      next();
-    }, 2400);
+    nextAt = Date.now() + 700;
+    tick();
   }
-  function stop(){ playing = false; clearInterval(timer); timer = null; $("play").textContent = "شغّل"; }
+  var nextAt = 0;
+  function tick(){
+    if(!playing) return;
+    if(pendingDecision || i >= steps.length){ stop(); return; }
+    if(walking || Date.now() < nextAt){ timer = setTimeout(tick, 220); return; }
+    next();
+    nextAt = Date.now() + 1500;
+    timer = setTimeout(tick, 220);
+  }
+  function stop(){ playing = false; clearTimeout(timer); timer = null; $("play").textContent = "شغّل"; }
 
   function decide(kind){
     if(!pendingDecision || walking) return;
@@ -664,12 +681,13 @@ footer b{color:var(--ink)}
     i = steps.length;
     steps = steps.concat(kind === "approve" ? AFTER_APPROVE : AFTER_DECLINE);
     pendingDecision = false;
-    walkTo(d.office, function(){ apply(d); });
+    walkLeg(d.office, SPEED, function(){ apply(d); if(playing){ nextAt = Date.now() + 900; tick(); } });
   }
 
   function reset(){
     stop();
-    steps = SCENARIOS[sc].steps.slice(); i = 0; log = []; pendingDecision = false; holder = null; walking = false; openOffice = null;
+    steps = SCENARIOS[sc].steps.slice(); i = 0; log = []; pendingDecision = false; walking = false; openOffice = null;
+    carrierKey = "employee"; carrier = figPos("employee");
     render();
   }
   function setScenario(k){
@@ -766,7 +784,7 @@ footer b{color:var(--ink)}
       for(var j = 0; j < n; j++){
         if(i >= steps.length) break;
         var st = steps[i]; i++;
-        holder = st.office;
+        carrierKey = st.office; carrier = figPos(st.office);
         log.push({time:now(), office:st.office, title:st.title, why:st.why, rule:st.rule,
                   status:st.status, statusAr:st.statusAr, target:st.target||"", flag:!!st.flag});
         pendingDecision = !!st.decide;
@@ -780,10 +798,9 @@ footer b{color:var(--ink)}
   if(q.get("walk")){
     var wFrom = q.get("walk").split(">")[0], wTo = q.get("walk").split(">")[1];
     if(ROOMS[wFrom] && ROOMS[wTo]){
-      holder = wFrom; walking = true;
-      var pth = pathFor(wFrom, wTo);
+      carrierKey = wFrom; carrier = figPos(wFrom); walking = true;
       render();
-      animate(pth, 0.19, function(){ var w = $("walker"); if(w) w.style.display = "none"; });
+      animate(pathFor(wFrom, wTo), 0.16, function(){ carrier = figPos(wTo); carrierKey = wTo; walking = false; render(); });
     }
   }
 
