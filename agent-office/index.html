@@ -580,7 +580,19 @@ footer b{color:var(--ink)}
       fb];
   }
 
+  var INSTANT = false;
   function animate(path, speed, onDone){
+    if(INSTANT){
+      var w0 = $("walker");
+      if(w0){
+        var e0 = path[path.length-1], ep = px(e0.x, e0.y);
+        w0.style.display = "";
+        w0.innerHTML = figure(0, 0, "#12305C", true, (typeof carrierLabel === "function" ? carrierLabel() : ""));
+        w0.setAttribute("transform", "translate(" + ep[0].toFixed(1) + "," + ep[1].toFixed(1) + ")");
+      }
+      setTimeout(onDone, 30);
+      return;
+    }
     var walker = $("walker");
     if(!walker) { onDone(); return; }
     walker.style.display = "";
@@ -617,6 +629,20 @@ footer b{color:var(--ink)}
     requestAnimationFrame(frame);
   }
 
+  function posAt(path, frac){
+    var sp = path.map(function(q){ return px(q.x, q.y); }), total = 0, acc = 0, i;
+    for(i = 1; i < sp.length; i++) total += Math.hypot(sp[i][0]-sp[i-1][0], sp[i][1]-sp[i-1][1]);
+    var target = total * frac;
+    for(i = 1; i < sp.length; i++){
+      var len = Math.hypot(sp[i][0]-sp[i-1][0], sp[i][1]-sp[i-1][1]);
+      if(acc + len >= target || i === sp.length-1){
+        var k = len ? (target - acc) / len : 0;
+        return [sp[i-1][0] + (sp[i][0]-sp[i-1][0]) * k, sp[i-1][1] + (sp[i][1]-sp[i-1][1]) * k];
+      }
+      acc += len;
+    }
+    return sp[0];
+  }
   function walkLeg(to, speed, done){
     var from = carrierKey;
     if(from === to){ carrier = figPos(to); render(); if(done) done(); return; }
@@ -775,6 +801,7 @@ footer b{color:var(--ink)}
   ["a","b","c"].forEach(function(x){ $("btn-"+x).addEventListener("click", function(){ setScenario(x); }); });
 
   var q = new URLSearchParams(location.search);
+  INSTANT = q.get("fast") === "1";
   if(q.get("s") && SCENARIOS[q.get("s")]) setScenario(q.get("s"));
   if(q.get("open")){ openOffice = q.get("open"); }
   // ?step=N applies N steps instantly (used for screenshots); ?walk=1 leaves the last one mid-walk
@@ -799,8 +826,16 @@ footer b{color:var(--ink)}
     var wFrom = q.get("walk").split(">")[0], wTo = q.get("walk").split(">")[1];
     if(ROOMS[wFrom] && ROOMS[wTo]){
       carrierKey = wFrom; carrier = figPos(wFrom); walking = true;
+      var pth2 = pathFor(wFrom, wTo);
       render();
-      animate(pathFor(wFrom, wTo), 0.16, function(){ carrier = figPos(wTo); carrierKey = wTo; walking = false; render(); });
+      if(q.get("at")){
+        var pp = posAt(pth2, parseFloat(q.get("at")));
+        var wg = $("walker");
+        wg.innerHTML = figure(0, 0, "#12305C", true, carrierLabel());
+        wg.setAttribute("transform", "translate(" + pp[0].toFixed(1) + "," + pp[1].toFixed(1) + ")");
+      } else {
+        animate(pth2, 0.115, function(){ carrier = figPos(wTo); carrierKey = wTo; walking = false; render(); });
+      }
     }
   }
 
