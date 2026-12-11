@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتب الـagents لكل إدارة — Dr.Koliverastein | نسخة تجريبية</title>
+<style>
+:root{
+  --navy:#0B1F3A; --navy-2:#12305C; --navy-3:#1B4079;
+  --gold:#C8A44A; --gold-2:#E7C878; --gold-soft:#FBF3DF;
+  --ink:#12233F; --muted:#5B6B85; --line:#DCE3EF;
+  --white:#fff; --paper:#F6F8FC;
+  --ok:#2E7D5B; --busy:#C8922A; --alert:#C0392B;
+  --shadow:0 14px 0 -6px rgba(11,31,58,.07), 0 22px 34px -22px rgba(11,31,58,.55);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:"Cairo","Segoe UI",Tahoma,"Noto Kufi Arabic","Noto Naskh Arabic",Arial,sans-serif;
+  font-size:16px; line-height:1.6; -webkit-text-size-adjust:100%;
+}
+.en{font-family:"Segoe UI",Inter,Arial,sans-serif; direction:ltr; unicode-bidi:isolate; display:inline-block}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; direction:ltr; unicode-bidi:isolate; display:inline-block}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px 40px}
+
+/* header */
+.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 68px);pointer-events:none}
+.top .wrap{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:20px;position:relative;z-index:1}
+.brand{display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.brand b{font-size:20px;letter-spacing:.2px}
+.brand span{font-size:12.5px;color:#BFD0E6}
+.titles h1{margin:0;font-size:clamp(20px,3.1vw,30px);line-height:1.3;font-weight:800}
+.titles p{margin:4px 0 0;color:#C9D6E8;font-size:14px}
+.badge{background:var(--gold);color:#2A1E00;font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px;white-space:nowrap}
+
+/* demo notice */
+.notice{background:var(--gold-soft);border:1px solid #EBD9AE;border-radius:14px;padding:12px 16px;margin:18px 0 0;font-size:14.5px;color:#4A3A12}
+.notice b{color:#3A2C08}
+.hintline{margin:0 0 14px;font-size:13px;color:var(--muted)}
+@media(max-width:560px){.brand b{font-size:18px}.titles h1{font-size:19px}.notice{font-size:13.5px}}
+
+/* controls */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 16px}
+.bar .label{font-size:13px;color:var(--muted);font-weight:700;margin-inline-end:4px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--navy);padding:9px 15px;font-weight:700;font-size:14.5px;transition:.15s}
+button:hover{border-color:var(--navy-3)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.primary{background:var(--gold);border-color:var(--gold);color:#2A1E00}
+button.primary:hover{background:var(--gold-2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent}
+.spacer{flex:1 1 auto}
+
+/* status strip */
+.strip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 15px;font-size:14px;box-shadow:0 1px 0 #fff inset}
+.strip .k{color:var(--muted);font-size:12.5px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--paper);white-space:nowrap}
+.chip.status{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.rule{background:#fff;color:var(--navy-3);border-color:#C9D6E8}
+.chip.gold{background:var(--gold-soft);border-color:#EBD9AE;color:#4A3A12}
+
+/* offices */
+.floor{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0 0}
+@media(max-width:980px){.floor{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.floor{grid-template-columns:1fr}}
+.office{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:right;transition:transform .18s, border-color .18s}
+.office:hover{transform:translateY(-2px)}
+.office.active{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,164,74,.28), var(--shadow)}
+.office.open{border-color:var(--navy-3)}
+.ohead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+.oname{display:flex;flex-direction:column;line-height:1.25}
+.oname b{font-size:16.5px}
+.oname span{font-size:11.5px;color:var(--muted)}
+.lamp{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(46,125,91,.16)}
+.lamp.busy{color:#7A5709;background:#FDF5E4;border-color:#EFDCB0}
+.lamp.busy .dot{background:var(--busy);box-shadow:0 0 0 3px rgba(200,146,42,.22);animation:pulse 1.4s infinite}
+.lamp.decision{color:#8C2418;background:#FBEAE7;border-color:#F0C9C2}
+.lamp.decision .dot{background:var(--alert);box-shadow:0 0 0 3px rgba(192,57,43,.2);animation:pulse 1.1s infinite}
+.lamp.idle{color:#2A5C46;background:#EDF6F1;border-color:#CBE3D7}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* top-down room */
+.room{position:relative;height:92px;background:
+  linear-gradient(#fff,#fff) padding-box,
+  repeating-linear-gradient(0deg,#EDF1F8 0 1px,transparent 1px 22px),
+  repeating-linear-gradient(90deg,#EDF1F8 0 1px,transparent 1px 22px);
+  background-color:#FAFBFE;border-bottom:1px solid var(--line)}
+.room .desk{position:absolute;inset-inline-start:16%;top:26px;width:46%;height:26px;border-radius:6px;background:linear-gradient(180deg,#E4EAF4,#D3DCEC);border:1px solid #C7D2E5}
+.room .desk::after{content:"";position:absolute;inset-inline-end:8px;top:5px;width:22px;height:16px;border-radius:3px;background:#fff;border:1px solid #C7D2E5}
+.room .chair{position:absolute;inset-inline-start:34%;top:60px;width:26px;height:18px;border-radius:9px 9px 4px 4px;background:#CBD5E6}
+.room .agent{position:absolute;inset-inline-start:calc(34% + 6px);top:34px;width:14px;height:14px;border-radius:50%;background:var(--navy-3);box-shadow:0 0 0 4px rgba(27,64,121,.12);transition:.3s}
+.office.active .room .agent{background:var(--gold);box-shadow:0 0 0 5px rgba(200,164,74,.25)}
+.room .tag{position:absolute;inset-inline-start:10px;top:8px;font-size:10.5px;color:#93A1B8;font-weight:700;letter-spacing:.3px}
+.room .cnt{position:absolute;inset-inline-end:10px;bottom:8px;font-size:11.5px;font-weight:800;color:var(--navy-3);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.obody{padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.orole{font-size:12.5px;color:var(--muted);min-height:34px}
+.ocurrent{font-size:13px;border-inline-start:3px solid var(--gold);padding-inline-start:9px;color:var(--ink);min-height:44px}
+.ocurrent .t{font-weight:800;display:block;font-size:13.5px}
+.ocurrent .r{color:var(--muted);font-size:12px;display:block}
+.office .open-btn{margin-top:auto;font-size:13px;padding:7px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line);color:var(--navy);font-weight:700;width:100%}
+.office.open .open-btn{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* queue panel */
+.queue{margin-top:16px;background:#fff;border:1.5px solid var(--navy-3);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:none}
+.queue.show{display:block}
+.qhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--navy);color:#fff;padding:11px 16px}
+.qhead b{font-size:15.5px}
+.qhead span{font-size:12.5px;color:#BFD0E6}
+.qbody{padding:12px 16px 16px}
+.qrow{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.qrow:last-child{border-bottom:0}
+.qrow .time{color:var(--muted);font-size:12px;font-weight:700}
+.qrow .txt b{display:block;font-size:13.5px}
+.qrow .txt span{color:var(--muted);font-size:12.5px}
+.empty{color:var(--muted);font-size:13.5px;padding:8px 0}
+.decision{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.decision .hint{width:100%;font-size:13px;color:#8C2418;font-weight:700}
+
+/* log + side */
+.cols{display:grid;grid-template-columns:1.55fr .85fr;gap:16px;margin-top:16px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.phead{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;padding:12px 16px;border-bottom:2px solid var(--gold);background:linear-gradient(180deg,#fff,#FCFDFF)}
+.phead b{font-size:15.5px}
+.phead span{font-size:12px;color:var(--muted)}
+.loglist{max-height:520px;min-height:320px;overflow:auto;padding:6px 14px 12px}
+.entry{display:grid;grid-template-columns:66px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #EEF2F8}
+.entry:last-child{border-bottom:0}
+.entry .time{font-size:12px;color:var(--muted);font-weight:800;padding-top:2px}
+.entry .who{font-size:12px;color:var(--navy-3);font-weight:800}
+.entry .what{font-size:14px;font-weight:800;margin:1px 0 2px}
+.entry .why{font-size:13px;color:#41506B}
+.entry .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.entry.flag .what::after{content:" ← مسار استثنائي";color:var(--alert);font-size:11.5px;font-weight:800}
+.side .block{padding:12px 16px;border-bottom:1px solid #EEF2F8}
+.side .block:last-child{border-bottom:0}
+.side h3{margin:0 0 8px;font-size:13.5px;color:var(--navy)}
+.side ul{margin:0;padding-inline-start:18px;font-size:13px;color:#41506B}
+.side li{margin-bottom:5px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+footer{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;font-size:12px;color:var(--muted);line-height:1.7}
+footer b{color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <b>Dr.Koliverastein</b>
+      <span>Agent Office &nbsp;·&nbsp; per-department agents</span>
+    </div>
+    <div class="titles">
+      <h1>مكتب الـagents لكل إدارة — حركة طلب إجازة <span class="en">F05</span> بين أربع مكاتب</h1>
+      <p>نسخة أولى للعرض · مجموعة نيلار (شركة خيالية) · طلب واحد وهمي بيمشي من الموظف لحد الإغلاق</p>
+    </div>
+    <div class="badge">نسخة تجريبية — أرقام تقديرية</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="notice">
+    <b>دي صفحة عرض مش نظام شغل.</b> اللي بتشوفه محاكاة لحركة الطلب بين المكاتب: مفيش <span class="en">AI</span>، مفيش <span class="en">backend</span>، ومفيش أي اتصال بالشبكة.
+    الموظف والأرقام كلها <b>وهمية</b> (<span class="en">placeholder</span>)، ومفيش أي بيانات موظفين حقيقية. مفيش <span class="en">agent</span> بياخد قرار على طلب حقيقي هنا، ولا أي طلب بيتبعت لأي حد.
+  </div>
+
+  <div class="bar">
+    <span class="label">اختار السيناريو:</span>
+    <button class="sel" data-scenario="a" id="btn-a">١ · المسار الأساسي</button>
+    <button data-scenario="b" id="btn-b">٢ · رجوع لمعلومات ناقصة</button>
+    <button data-scenario="c" id="btn-c">٣ · قرار بشري</button>
+    <span class="spacer"></span>
+    <button class="primary" id="play">شغّل</button>
+    <button id="step">خطوة واحدة</button>
+    <button class="ghost" id="reset">إعادة من الأول</button>
+  </div>
+
+  <div class="strip" aria-live="polite">
+    <span class="k">الطلب</span>
+    <span class="chip gold" id="reqid">REQ-0001</span>
+    <span class="k">الحالة</span>
+    <span class="chip status" id="statusChip">Submitted</span>
+    <span class="k">المكتب الحالي</span>
+    <span class="chip" id="officeChip">الموظف</span>
+    <span class="k">الخطوة</span>
+    <span class="chip" id="stepChip">0 / 0</span>
+    <span class="k">مقدّم الطلب</span>
+    <span class="chip">EMP-000 · <span class="en">placeholder</span></span>
+  </div>
+  <p class="hintline">السيناريو ١ هو المسار العادي. السيناريو ٢ (رجوع لمعلومات ناقصة) والسيناريو ٣ (قرار بشري) هما المسارات الاستثنائية اللي لازم تبان.</p>
+
+  <div class="floor" id="floor">
+    <article class="office" data-office="employee" id="off-employee">
+      <div class="ohead">
+        <div class="oname"><b>الموظف</b><span class="en">Employee</span></div>
+        <div class="lamp idle" id="lamp-employee"><i class="dot"></i><span>فاضي</span></div>
+      </div>
+      <div class="room"><span class="tag">طابق ٣ · مكتب ٠١</span><i class="desk"></i><i class="chair"></i><i class="agent"></i><span class="cnt" id="cnt-employee">0</span></div>
+      <div class="obody">
+        <div class="orole">صاحب الطلب · يقدّم، يرد على الاستكمال، ويشوف طلباته بس</div>
+        <div class="ocurrent" id="cur-employee"><span class="t">مفيش حاجة في الطابور</span><span class="r">مستني تقديم طلب</span></div>
+        <button class="open-btn" data-open="employee">افتح طابور المكتب</button>
+      </div>
+    </article>
+
+    <article class="office" data-office="router" id="off-router">
+      <div class="ohead">
+        <div class="oname"><b>الراوتر</b><span class="en">Router</span></div>
+        <div class="lamp idle" id="lamp-router"><i class="dot"></i><span>فاضي</span></div>
+      </div>
+      <div class="room"><span class="tag">طابق ٢ · غرفة التوجيه</span><i class="desk"></i><i class="chair"></i><i class="agent"></i><span class="cnt" id="cnt-router">0</span></div>
+      <div class="obody">
+        <div class="orole">تصنيف + <span class="en">R00</span> · يطبّق قواعد التوجيه <span class="en">R00–R11</span> بالترتيب ويسجّل رقم القاعدة والسبب</div>
+        <div class="ocurrent" id="cur-router"><span class="t">مفيش حاجة في الطابور</span><span class="r">مستني طلب جديد</span></div>
+        <button class="open-btn" data-open="router">افتح طابور المكتب</button>
+      </div>
+    </article>
+
+    <article class="office" data-office="hrops" id="off-hrops">
+      <div class="ohead">
+        <div class="oname"><b>شؤون العاملين</b><span class="en">HR Operations</span></div>
+        <div class="lamp idle" id="lamp-hrops"><i class="dot"></i><span>فاضي</span></div>
+      </div>
+      <div class="room"><span class="tag">طابق ٢ · غرفة ٠٤</span><i class="desk"></i><i class="chair"></i><i class="agent"></i><span class="cnt" id="cnt-hrops">0</span></div>
+      <div class="obody">
+        <div class="orole">مراجعة يدوية (<span class="en">R05 / R06</span>) + الاعتماد والتسجيل النهائي (<span class="en">W01</span>) وخصم الرصيد</div>
+        <div class="ocurrent" id="cur-hrops"><span class="t">مفيش حاجة في الطابور</span><span class="r">مستني طلب جديد</span></div>
+        <button class="open-btn" data-open="hrops">افتح طابور المكتب</button>
+      </div>
+    </article>
+
+    <article class="office" data-office="manager" id="off-manager">
+      <div class="ohead">
+        <div class="oname"><b>المدير المباشر</b><span class="en">Line manager</span></div>
+        <div class="lamp idle" id="lamp-manager"><i class="dot"></i><span>فاضي</span></div>
+      </div>
+      <div class="room"><span class="tag">طابق ٣ · مكتب ٠٧</span><i class="desk"></i><i class="chair"></i><i class="agent"></i><span class="cnt" id="cnt-manager">0</span></div>
+      <div class="obody">
+        <div class="orole">مراجعة <span class="en">R04</span> · قرار: موافقة / رفض / إرجاع — بسبب مكتوب، والهدف التقديري يومين</div>
+        <div class="ocurrent" id="cur-manager"><span class="t">مفيش حاجة في الطابور</span><span class="r">مستني طلب جديد</span></div>
+        <button class="open-btn" data-open="manager">افتح طابور المكتب</button>
+      </div>
+    </article>
+  </div>
+
+  <section class="queue" id="queuePanel" aria-live="polite">
+    <div class="qhead">
+      <b id="qTitle">طابور</b>
+      <span id="qSub">مكتب واحد بس بيتفتح في المرة</span>
+    </div>
+    <div class="qbody" id="qBody"></div>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <div class="phead">
+        <b>سجل الحركة</b>
+        <span>كل خطوة بالوقت والسبب ورمز القاعدة · <span class="en">Audit log</span></span>
+      </div>
+      <div class="loglist" id="log">
+        <div class="empty">لسه مفيش حركة. اضغط «شغّل» أو «خطوة واحدة».</div>
+      </div>
+    </section>
+
+    <aside class="panel side">
+      <div class="block">
+        <h3>المسار اللي بيمشي فيه الطلب</h3>
+        <ul>
+          <li>الموظف يقدّم <span class="en">F05</span></li>
+          <li>الراوتر: تصنيف + <span class="en">R00</span></li>
+          <li>الراوتر: فحص الرصيد والتداخل</li>
+          <li>المدير المباشر: <span class="en">R04</span></li>
+          <li>شؤون العاملين: <span class="en">W01</span> تسجيل وإغلاق</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>مفتاح حالة المكتب</h3>
+        <div class="legend">
+          <span><i style="background:#2E7D5B"></i>فاضي</span>
+          <span><i style="background:#C8922A"></i>شاغل</span>
+          <span><i style="background:#C0392B"></i>محتاج قرارك</span>
+        </div>
+      </div>
+      <div class="block">
+        <h3>قواعد ظاهرة في النسخة دي</h3>
+        <ul>
+          <li><span class="en">R02</span> ناقص ← إرجاع للموظف، وما بتتفتحش تذكرة</li>
+          <li><span class="en">R04</span> إجازة سنوية ← المدير المباشر</li>
+          <li><span class="en">R05 / R06</span> عارضة أو استثناء ← مراجعة يدوية</li>
+          <li><span class="en">W01</span> اعتماد وتسجيل نهائي</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>مش في النسخة دي</h3>
+        <ul>
+          <li>مكتب المراجعة (<span class="en">R11 / DoA</span>) — مكان القرار حسب الصلاحيات</li>
+          <li>التصعيد <span class="en">E05</span>، والسحب، والمرفقات</li>
+          <li>الـ13 مكتب التانية من الخريطة العامة</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <b>المرجع:</b> خريطة <span class="en">01_office_flow_v3</span> وخريطة <span class="en">03_F05_leave_request_v3</span> من فولدر «Dr.Koliverastein — Agent Office»، مبنيّة على دليل الإجراءات <span class="en">v5</span> ونماذج <span class="en">F01–F13</span> ومصفوفة الصلاحيات <span class="en">DoA</span>.<br>
+    <b>تنبيه:</b> الأرقام الزمنية وأسماء الموظفين هنا تقديرية للعرض، والشركة خيالية. الصفحة <span class="en">HTML/CSS/JS</span> ساكنة، من غير <span class="en">AI</span> ومن غير <span class="en">server</span>، وما بتبعتش أي بيانات لأي مكان.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var OFFICES = {
+    employee:{ar:"الموظف", en:"Employee"},
+    router:{ar:"الراوتر", en:"Router"},
+    hrops:{ar:"شؤون العاملين", en:"HR Operations"},
+    manager:{ar:"المدير المباشر", en:"Line manager"}
+  };
+  var LAMP = {idle:"فاضي", busy:"شاغل", decision:"محتاج قرارك"};
+
+  // each step: office, title, why, rule, status (code), statusAr, target, lamp, flag(exception)
+  var SCENARIOS = {
+    a:{ label:"المسار الأساسي", req:"REQ-0001", steps:[
+      {office:"employee", title:"تقديم الطلب F05", why:"الموظف قدّم طلب إجازة سنوية · 3 أيام · من 20 إلى 22 ديسمبر · الرصيد المعلن 12 يوم",
+       rule:"F05", status:"Submitted", statusAr:"تم الإرسال", target:"", lamp:"busy"},
+      {office:"router", title:"تصنيف + R00", why:"تم التعرف على الموظف (رقم تدريبي EMP-000) وتصنيف الطلب: إجازة سنوية · الحقول المطلوبة مكتملة، فمافيش رجوع",
+       rule:"R00 · R02 = لا", status:"Submitted", statusAr:"قيد التصنيف", target:"الهدف التقديري: 1 يوم", lamp:"busy"},
+      {office:"router", title:"فحص الرصيد والتداخل", why:"المتاح = 12 − المحجوز 0 = 12 يوم ≥ 3 المطلوب، مفيش تداخل مع إجازة مسجّلة، والعطلة الأسبوعية مستبعدة ← توجيه للمدير المباشر",
+       rule:"R05 = لا · E01 = لا", status:"PendingManager", statusAr:"بانتظار المدير المباشر", target:"", lamp:"busy"},
+      {office:"manager", title:"مراجعة المدير المباشر", why:"الطلب مطابق لسياسة الإجازة السنوية والشغل متغطي ← موافقة (القرار للمدير، مفيش موافقة تلقائية)",
+       rule:"R04", status:"ApprovedByReviewer", statusAr:"موافقة المدير", target:"الهدف التقديري: 2 أيام", lamp:"busy"},
+      {office:"hrops", title:"اعتماد وتسجيل نهائي W01", why:"تم خصم 3 أيام من الرصيد (12 ← 9) وكُتب سجل حركة الإجازة ← الحالة مغلق",
+       rule:"W01", status:"Closed", statusAr:"مغلق", target:"الهدف التقديري: 1 يوم", lamp:"busy"}
+    ]},
+    b:{ label:"معلومات ناقصة", req:"REQ-0002", steps:[
+      {office:"employee", title:"تقديم الطلب F05", why:"الموظف بعت الطلب من غير نوع الإجازة ومن غير عدد الأيام",
+       rule:"F05", status:"Submitted", statusAr:"تم الإرسال", target:"", lamp:"busy", flag:true},
+      {office:"router", title:"تصنيف + R00", why:"الموظف اتعرف عليه، بس نوع الإجازة وعدد الأيام ناقصين ← الطلب مش واضح ولا مكتمل",
+       rule:"R02", status:"AwaitingEmployeeInfo", statusAr:"مُرجع للموظف", target:"", lamp:"busy", flag:true},
+      {office:"employee", title:"إرجاع للموظف", why:"الطلب رجع للموظف يستكمل نوع الإجازة وعدد الأيام · ما بتتفتحش تذكرة للطلب الناقص، والسبب مسجّل",
+       rule:"R02", status:"AwaitingEmployeeInfo", statusAr:"مُرجع للموظف", target:"", lamp:"busy", flag:true},
+      {office:"employee", title:"استكمال البيانات", why:"الموظف كتب: إجازة سنوية · يومين · من 23 إلى 24 ديسمبر ← أعاد التقديم",
+       rule:"F05", status:"Submitted", statusAr:"تم الإرسال", target:"", lamp:"busy"},
+      {office:"router", title:"تصنيف + R00 + فحص الرصيد", why:"البيانات بقت مكتملة · المتاح 9 ≥ 2 المطلوب · مفيش تداخل ← توجيه للمدير المباشر",
+       rule:"R00 · R04", status:"PendingManager", statusAr:"بانتظار المدير المباشر", target:"", lamp:"busy"},
+      {office:"manager", title:"مراجعة المدير المباشر", why:"الشغل متغطي في اليومين ← موافقة",
+       rule:"R04", status:"ApprovedByReviewer", statusAr:"موافقة المدير", target:"الهدف التقديري: 2 أيام", lamp:"busy"},
+      {office:"hrops", title:"اعتماد وتسجيل نهائي W01", why:"تم خصم يومين من الرصيد (9 ← 7) وكُتب سجل الحركة ← الحالة مغلق",
+       rule:"W01", status:"Closed", statusAr:"مغلق", target:"الهدف التقديري: 1 يوم", lamp:"busy"}
+    ]},
+    c:{ label:"قرار بشري", req:"REQ-0003", steps:[
+      {office:"employee", title:"تقديم الطلب F05", why:"نوع الطلب: إجازة عارضة · 5 أيام · من 18 إلى 22 ديسمبر · فيه تداخل مع يوم مسجّل",
+       rule:"F05", status:"Submitted", statusAr:"تم الإرسال", target:"", lamp:"busy", flag:true},
+      {office:"router", title:"تصنيف + فحص الرصيد", why:"عارضة + الرصيد المتاح يومين أقل من 5 + تداخل يوم ← الحالة محتاجة مراجعة يدوية، ومافيش رفض تلقائي",
+       rule:"R05 · R06", status:"PendingHROps", statusAr:"بانتظار شؤون العاملين", target:"", lamp:"busy", flag:true},
+      {office:"hrops", title:"مراجعة يدوية — محتاج قرار بشري", why:"العارضة بتتحول دايمًا لمراجعة يدوية، والرصيد ناقص، وفيه تداخل. القرار للمراجع، والرفض أو الإرجاع لازم سبب مكتوب",
+       rule:"R05", status:"PendingHROps", statusAr:"محتاج قرار بشري", target:"", lamp:"decision", flag:true, decide:true}
+    ]}
+  };
+
+  var DECISION_APPROVE = {
+    office:"hrops", title:"قرار بشري: موافقة", why:"المراجع وافق بسبب مكتوب: «الظروف مقبولة والشغل متغطي» ← الطلب رايح للمدير المباشر",
+    rule:"R05 · DoA", status:"PendingManager", statusAr:"بانتظار المدير المباشر", target:"", lamp:"busy", flag:true
+  };
+  var DECISION_DECLINE = {
+    office:"hrops", title:"قرار بشري: رفض", why:"المراجع رفض بسبب مكتوب: «تداخل مع إجازة مسجّلة، يُعاد التقديم بتواريخ تانية» ← الحالة DeclinedByReviewer والحجز اتفك",
+    rule:"R05", status:"DeclinedByReviewer", statusAr:"مرفوض بسبب", target:"", lamp:"busy", flag:true
+  };
+  var AFTER_APPROVE = [
+    {office:"manager", title:"مراجعة المدير المباشر", why:"الشغل متغطي في الأيام المطلوبة ← موافقة",
+     rule:"R04", status:"ApprovedByReviewer", statusAr:"موافقة المدير", target:"الهدف التقديري: 2 أيام", lamp:"busy"},
+    {office:"hrops", title:"اعتماد وتسجيل نهائي W01", why:"اتسجل 5 أيام: يومين من الرصيد و3 بدون أجر بعد الموافقة البشرية ← الحالة مغلق",
+     rule:"W01", status:"Closed", statusAr:"مغلق", target:"الهدف التقديري: 1 يوم", lamp:"busy"}
+  ];
+  var AFTER_DECLINE = [
+    {office:"employee", title:"الطلب رجع للموظف", why:"الرفض بسبب مكتوب، والحجز اتفك. الموظف يقدر يقدّم تاني بتواريخ تانية",
+     rule:"R05", status:"DeclinedByReviewer", statusAr:"مرفوض بسبب", target:"", lamp:"busy", flag:true}
+  ];
+
+  var sc = "a", steps = SCENARIOS.a.steps.slice(), i = 0, log = [], openOffice = null, playing = false, timer = null, pendingDecision = false;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls, html){ var d = document.createElement(tag); if(cls) d.className = cls; if(html != null) d.innerHTML = html; return d; }
+  function now(){ var d = new Date(); function p(n){ return (n<10?"0":"")+n; } return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function trunc(s, n){ return s.length > n ? s.slice(0, n) + "…" : s; }
+
+  function reset(){
+    stop();
+    sc = sc; steps = SCENARIOS[sc].steps.slice(); i = 0; log = []; pendingDecision = false;
+    render();
+  }
+
+  function setScenario(k){
+    sc = k;
+    ["a","b","c"].forEach(function(x){ $("btn-"+x).classList.toggle("sel", x === k); });
+    reset();
+  }
+
+  function apply(step){
+    var e = {time:now(), office:step.office, title:step.title, why:step.why, rule:step.rule,
+             status:step.status, statusAr:step.statusAr, target:step.target||"", flag:!!step.flag};
+    log.push(e);
+    pendingDecision = !!step.decide;
+    render();
+  }
+
+  function next(){
+    if(pendingDecision) return false;
+    if(i >= steps.length) return false;
+    apply(steps[i]); i++;
+    return true;
+  }
+
+  function play(){
+    if(playing){ stop(); return; }
+    if(i >= steps.length || pendingDecision) return;
+    playing = true; $("play").textContent = "وقّف";
+    timer = setInterval(function(){
+      var ok = next();
+      if(!ok || i >= steps.length){ stop(); }
+    }, 1700);
+    next();
+  }
+  function stop(){ playing = false; clearInterval(timer); timer = null; $("play").textContent = "شغّل"; }
+
+  function decide(kind){
+    if(!pendingDecision) return;
+    var d = kind === "approve" ? DECISION_APPROVE : DECISION_DECLINE;
+    apply(d);
+    i = steps.length;
+    var extra = kind === "approve" ? AFTER_APPROVE : AFTER_DECLINE;
+    steps = steps.concat(extra);
+    pendingDecision = false;
+    render();
+  }
+
+  function lastFor(key){
+    for(var k = log.length-1; k >= 0; k--) if(log[k].office === key) return log[k];
+    return null;
+  }
+
+  function render(){
+    var last = log.length ? log[log.length-1] : null;
+    $("reqid").textContent = SCENARIOS[sc].req;
+    $("statusChip").textContent = last ? last.status : "Submitted";
+    $("officeChip").textContent = last ? OFFICES[last.office].ar : "الموظف";
+    $("stepChip").textContent = i + " / " + steps.length;
+
+    ["employee","router","hrops","manager"].forEach(function(key){
+      var l = lastFor(key);
+      var lamp = $("lamp-"+key);
+      var state = "idle";
+      if(pendingDecision && key === "hrops") state = "decision";
+      else if(last && last.office === key && last.status !== "Closed" && last.status !== "DeclinedByReviewer") state = "busy";
+      lamp.className = "lamp " + state;
+      lamp.querySelector("span").textContent = LAMP[state];
+      var cur = $("cur-"+key);
+      if(l){
+        cur.innerHTML = '<span class="t">' + esc(l.title) + '</span><span class="r">' + esc(trunc(l.why, 78)) + '</span>';
+      }else{
+        cur.innerHTML = '<span class="t">مفيش حاجة في الطابور</span><span class="r">مستني طلب جديد</span>';
+      }
+      var n = 0; for(var k = 0; k < log.length; k++) if(log[k].office === key) n++;
+      $("cnt-"+key).textContent = n;
+      var card = $("off-"+key);
+      card.classList.toggle("active", !!(last && last.office === key));
+      card.classList.toggle("open", openOffice === key);
+    });
+
+    var box = $("log");
+    if(!log.length){
+      box.innerHTML = '<div class="empty">لسه مفيش حركة. اضغط «شغّل» أو «خطوة واحدة».</div>';
+    }else{
+      box.innerHTML = "";
+      log.forEach(function(e){
+        var row = el("div", "entry" + (e.flag ? " flag" : ""));
+        row.appendChild(el("div", "time", e.time));
+        var body = el("div");
+        body.appendChild(el("div", "who", OFFICES[e.office].ar + ' · <span class="en">' + OFFICES[e.office].en + '</span>'));
+        body.appendChild(el("div", "what", esc(e.title)));
+        body.appendChild(el("div", "why", esc(e.why)));
+        var meta = el("div", "meta");
+        meta.appendChild(el("span", "chip status", esc(e.status)));
+        meta.appendChild(el("span", "chip rule", esc(e.rule)));
+        if(e.target) meta.appendChild(el("span", "chip gold", esc(e.target)));
+        body.appendChild(meta);
+        row.appendChild(body);
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    $("step").disabled = (i >= steps.length) || pendingDecision;
+    $("play").disabled = (i >= steps.length) || pendingDecision;
+    if(i >= steps.length && !pendingDecision) $("play").textContent = "خلص المسار";
+    renderQueue();
+  }
+
+  function renderQueue(){
+    var panel = $("queuePanel"), body = $("qBody");
+    if(!openOffice){ panel.classList.remove("show"); return; }
+    panel.classList.add("show");
+    var key = openOffice;
+    $("qTitle").textContent = "طابور " + OFFICES[key].ar + " · " + OFFICES[key].en;
+    var rows = log.filter(function(e){ return e.office === key; });
+    $("qSub").textContent = rows.length ? (rows.length + " حركة على الطلب") : "المكتب فاضي";
+    body.innerHTML = "";
+    if(!rows.length){
+      body.appendChild(el("div", "empty", "مفيش أي طلب في طابور المكتب ده في السيناريو الحالي."));
+    }else{
+      rows.slice().reverse().forEach(function(e){
+        var r = el("div", "qrow");
+        r.appendChild(el("div", "time", e.time));
+        var t = el("div", "txt");
+        t.appendChild(el("b", null, esc(e.title)));
+        t.appendChild(el("span", null, esc(trunc(e.why, 120))));
+        r.appendChild(t);
+        r.appendChild(el("span", "chip status", esc(e.status)));
+        body.appendChild(r);
+      });
+    }
+    if(pendingDecision && key === "hrops"){
+      var d = el("div", "decision");
+      d.appendChild(el("div", "hint", "الطلب واقف هنا ومستني قرار بشري. مفيش قرار تلقائي في المسار ده."));
+      var ok = el("button", "primary", "موافقة بشرية");
+      ok.onclick = function(){ decide("approve"); };
+      var no = el("button", null, "رفض بسبب مكتوب");
+      no.onclick = function(){ decide("decline"); };
+      d.appendChild(ok); d.appendChild(no);
+      body.appendChild(d);
+    }
+  }
+
+  document.querySelectorAll("[data-open]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var key = b.getAttribute("data-open");
+      openOffice = (openOffice === key) ? null : key;
+      render();
+      if(openOffice) $("queuePanel").scrollIntoView({behavior:"smooth", block:"nearest"});
+    });
+  });
+  $("step").addEventListener("click", function(){ stop(); next(); });
+  $("play").addEventListener("click", play);
+  $("reset").addEventListener("click", function(){ reset(); });
+  ["a","b","c"].forEach(function(x){
+    $("btn-"+x).addEventListener("click", function(){ setScenario(x); });
+  });
+
+  // deep link for screenshots: ?s=a&step=4  (applies steps instantly, no timers)
+  var q = new URLSearchParams(location.search);
+  if(q.get("s") && SCENARIOS[q.get("s")]){ setScenario(q.get("s")); }
+  var n = parseInt(q.get("step") || "0", 10);
+  for(var j = 0; j < n && !pendingDecision; j++){ if(!next()) break; }
+  if(q.get("open")){ openOffice = q.get("open"); render(); }
+  if(q.get("play")){ play(); }
+  render();
+})();
+</script>
+</body>
+</html>
