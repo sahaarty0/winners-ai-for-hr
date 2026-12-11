@@ -167,11 +167,17 @@ footer b{color:var(--ink)}
 .plate.busy .dot{background:var(--busy);animation:pulse 1.4s infinite;box-shadow:0 0 0 3px rgba(200,146,42,.2)}
 .plate.decision .dot{background:var(--alert);animation:pulse 1.1s infinite;box-shadow:0 0 0 3px rgba(192,57,43,.2)}
 .plate .cnt2{font-size:10.5px;font-weight:800;color:var(--navy-3);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+/* v6: scenery office labels - same family as the working offices, but quieter: dashed, smaller, muted, never clickable */
+.dplate{position:absolute;transform:translate(-50%,-50%);pointer-events:none;cursor:default;text-align:center;white-space:nowrap;
+  background:rgba(255,255,255,.84);border:1.2px dashed #B9C8DE;border-radius:9px;padding:3px 7px;line-height:1.15;color:#3C5A7E}
+.dplate b{display:block;white-space:nowrap;font-size:10px;font-weight:700}
+.dplate .en3{display:block;font-size:8px;font-weight:600;color:#7C8FA9}
 @media(max-width:480px){
   .plate{padding:3px 6px;gap:4px}
   .plate b{font-size:10px}
   .plate .en2{display:none}
   .plate .cnt2{font-size:8.5px;padding:0 4px}
+  .dplate .en3{display:none}
 }
 @media(max-width:560px){
   .board{overflow:visible}
@@ -181,6 +187,9 @@ footer b{color:var(--ink)}
   .plate b{font-size:11px}
   .plate .en2{font-size:8px}
   .plate .cnt2{font-size:9px}
+  .dplate{padding:1px 4px;border-radius:6px;background:rgba(255,255,255,.9)}
+  .dplate b{font-size:7.5px}
+  .dplate .en3{font-size:6.5px}
   .board{border-radius:14px}
 }
 .board .hint2{position:absolute;inset-inline-start:12px;bottom:8px;font-size:11px;color:#A9C0DE;font-weight:700}
@@ -241,7 +250,7 @@ footer b{color:var(--ink)}
   <div class="board" id="board">
     <svg id="scene" role="img" aria-label="مخطط أيزومتري: أربع مكاتب على ممر واحد"></svg>
     <div class="plates" id="plates"></div>
-    <span class="hint2">ممر واحد يربط المكاتب الأربعة الشغّالة · الطلب بيمشي من باب لباب، واللي بيستلم بيشتغل عليه · المكاتب الغامقة في الخلف منظر بس ومش بتشتغل</span>
+    <span class="hint2">ممر واحد يربط المكاتب الأربعة الشغّالة · الطلب بيمشي من باب لباب، واللي بيستلم بيشتغل عليه · المكاتب اللي من غير لمبة ولا عدّاد في الخلف منظر بس ومش بتشتغل</span>
   </div>
 
   <section class="queue" id="queuePanel" aria-live="polite">
@@ -446,38 +455,37 @@ footer b{color:var(--ink)}
 
   /* ===== v5 scenery: extra offices that are background only (no queue, no lamp, no click) ===== */
   var DECOR = [
-    [2,-20,13,-13],[21,-20,32,-13],
-    [2,-10,13,-3],[21,-10,32,-3]
+    {x1:2, y1:-30, x2:13, y2:-23, ar:"التوظيف", en:"Recruitment"},
+    {x1:21, y1:-30, x2:32, y2:-23, ar:"الرواتب", en:"Payroll"},
+    {x1:2, y1:-20, x2:13, y2:-13, ar:"التدريب والتطوير", en:"Training & Development"},
+    {x1:21, y1:-20, x2:32, y2:-13, ar:"علاقات الموظفين", en:"Employee Relations"},
+    {x1:2, y1:-10, x2:13, y2:-3, ar:"التعويضات والمزايا", en:"Compensation & Benefits"},
+    {x1:21, y1:-10, x2:32, y2:-3, ar:"أنظمة HR", en:"HR Systems"}
   ];
-  var DECOR_LANES = [-11.5, -1.5];
+  DECOR.forEach(function(d){
+    d.dir = "S"; d.door = {x:(d.x1+d.x2)/2, y:d.y2}; d.desk = {x:(d.x1+d.x2)/2, y:d.y1+2.6};
+  });
+  var DECOR_LANES = [-21.5, -11.5, -1.5];
   function decorLane(gy){
     return '<polygon points="' + pts([px(2,gy),px(32,gy),px(32,gy+1),px(2,gy+1)]) + '" fill="#1B3A5C" stroke="#2E5178" stroke-width="1"/>';
   }
-  function decorRoom(x1, y1, x2, y2){
-    var o = '<g class="decor" aria-hidden="true">';
-    o += slabShadow(x1, y1, x2, y2, 14);
-    o += '<polygon points="' + pts([px(x1,y1),px(x2,y1),px(x2,y2),px(x1,y2)]) + '" fill="#1C3B5B" stroke="#2F527C" stroke-width="1"/>';
-    for(var gx = Math.ceil(x1)+1; gx < x2; gx++) o += '<line x1="' + px(gx,y1)[0] + '" y1="' + px(gx,y1)[1] + '" x2="' + px(gx,y2)[0] + '" y2="' + px(gx,y2)[1] + '" stroke="#254767" stroke-width="1"/>';
-    for(var gy = Math.ceil(y1)+1; gy < y2; gy++) o += '<line x1="' + px(x1,gy)[0] + '" y1="' + px(x1,gy)[1] + '" x2="' + px(x2,gy)[0] + '" y2="' + px(x2,gy)[1] + '" stroke="#254767" stroke-width="1"/>';
-    o += quad([x1,y1],[x2,y1], WALL_H, "#23415F", "#3A5C84");
-    o += quad([x1,y1],[x1,y2], WALL_H, "#1C3854", "#3A5C84");
-    o += quad([x1,y2],[x2,y2], CURB_H, "#20405F", "#3A5C84");
-    o += quad([x2,y1],[x2,y2], CURB_H, "#1A334D", "#3A5C84");
-    var cx = (x1+x2)/2, cy = (y1+y2)/2;
-    o += box(cx, cy, 3.0, 1.1, 0.85, "#8FA5C2", "#5A7396");
-    o += box(cx, cy - 1.4, 1.0, 0.9, 0.6, "#7C93B3", "#546B8C");
-    o += figure(cx, cy + 1.5, "#3F628C", false, "");
-    o += '</g>';
-    return o;
+  function decorRoom(d){
+    var o = roomBody(d, 'class="decor" aria-hidden="true"', "#2E7D5B", false, false);
+    var f = figPos(d), i = o.lastIndexOf('</g>');
+    return o.slice(0, i) + figure(f.x, f.y, "#1B4079", false, "") + o.slice(i);
+  }
+  function decorAnchor(d){
+    if(d.x1 > 15) return [d.x2 + 3.0, d.y1 + 0.6];
+    return [d.x1 - 3.0, d.y2 - 0.6];
   }
   function slabShadow(x1, y1, x2, y2, dy){
     var a = px(x1, y1), b = px(x2, y1), c = px(x2, y2), e = px(x1, y2);
     return '<polygon points="' + pts([[a[0],a[1]+dy],[b[0],b[1]+dy],[c[0],c[1]+dy],[e[0],e[1]+dy]]) +
       '" fill="#030B18" fill-opacity=".45"/>';
   }
-  function roomSvg(key, color, on){
-    var r = ROOMS[key], d = r.dir === "S" ? 1 : -1, o = "";
-    o += '<g class="room" data-room="' + key + '">';
+  function roomBody(r, attr, color, on, withLamp){
+    var d = r.dir === "S" ? 1 : -1, o = "";
+    o += '<g ' + attr + '>';
     o += slabShadow(r.x1, r.y1, r.x2, r.y2, 16);
     o += '<polygon points="' + pts([px(r.x1, r.y1), px(r.x2, r.y1), px(r.x2, r.y2), px(r.x1, r.y2)]) + '" fill="#F7FAFF" stroke="#C6D3E8" stroke-width="1"/>';
     for(var gx = Math.ceil(r.x1) + 1; gx < r.x2; gx++) o += '<line x1="' + px(gx, r.y1)[0] + '" y1="' + px(gx, r.y1)[1] + '" x2="' + px(gx, r.y2)[0] + '" y2="' + px(gx, r.y2)[1] + '" stroke="#E6EDF7" stroke-width="1"/>';
@@ -513,12 +521,13 @@ footer b{color:var(--ink)}
     o += box(r.desk.x, r.desk.y, 3.1, 1.2, 0.85, "#EAEFF8", "#C3D0E4");
     o += box(r.desk.x, r.desk.y - d * 0.1, 1.0, 0.22, 1.25, "#33507F", "#20304D", 0.85);
     o += box(r.desk.x, r.desk.y + d * 1.35, 1.05, 0.95, 0.6, "#DCE5F2", "#B9C8DE");
-    o += lamp(r.x1 + 0.75, r.y1 + 0.75, color, on);
+    if(withLamp) o += lamp(r.x1 + 0.75, r.y1 + 0.75, color, on);
     o += '</g>';
     return o;
   }
+  function roomSvg(key, color, on){ return roomBody(ROOMS[key], 'class="room" data-room="' + key + '"', color, on, true); }
 
-  function figPos(key){ var r = ROOMS[key], d = r.dir === "S" ? 1 : -1; return {x: r.desk.x, y: r.desk.y + d * 1.6}; }
+  function figPos(k){ var r = (typeof k === "string") ? ROOMS[k] : k, d = r.dir === "S" ? 1 : -1; return {x: r.desk.x, y: r.desk.y + d * 1.6}; }
   function officeState(key){
     if(pendingDecision && key === "hrops") return "decision";
     if(!log.length) return "idle";
@@ -555,8 +564,9 @@ footer b{color:var(--ink)}
     ORDER.forEach(function(k){ grow(px(ROOMS[k].plate.x, ROOMS[k].plate.y), 56); });
     DECOR_LANES.forEach(function(gy){ s += decorLane(gy); });
     DECOR.forEach(function(d){
-      s += decorRoom(d[0], d[1], d[2], d[3]);
-      [[d[0],d[1]],[d[2],d[1]],[d[0],d[2]],[d[2],d[2]]].forEach(function(c){ grow(px(c[0], c[1]), 24); });
+      s += decorRoom(d);
+      [[d.x1,d.y1],[d.x2,d.y1],[d.x1,d.y2],[d.x2,d.y2]].forEach(function(c){ grow(px(c[0], c[1]), 24); });
+      var a = decorAnchor(d); grow(px(a[0], a[1]), 46);
     });
     DECOR_LANES.forEach(function(gy){ grow(px(2,gy), 8); grow(px(32,gy+1), 8); });
     drawRow(["employee","router"]);
@@ -588,11 +598,20 @@ footer b{color:var(--ink)}
     if(INSTANT) camSnap(); else applyCam();
   }
 
-  var plateEls = {};
+  var plateEls = {}, decorPlateEls = [];
   function renderPlates(view){
     var host = $("plates");
     host.innerHTML = "";
-    plateEls = {};
+    plateEls = {}; decorPlateEls = [];
+    DECOR.forEach(function(d){
+      var el = document.createElement("div");
+      el.className = "dplate";
+      el.setAttribute("aria-hidden", "true");
+      el.innerHTML = '<b>' + d.ar + '</b><span class="en3">' + d.en + '</span>';
+      host.appendChild(el);
+      el._w = el.offsetWidth; el._h = el.offsetHeight; el._iw = window.innerWidth;
+      decorPlateEls.push({el: el, d: d});
+    });
     ORDER.forEach(function(key){
       var st = officeState(key);
       var el = document.createElement("button");
@@ -613,6 +632,7 @@ footer b{color:var(--ink)}
   }
 
   function layoutPlates(view){
+    var placed = [];
     ORDER.forEach(function(key){
       var el = plateEls[key];
       if(!el) return;
@@ -627,8 +647,70 @@ footer b{color:var(--ink)}
       top = Math.max(tx, Math.min(100 - tx, top));
       el.style.left = left.toFixed(2) + "%";
       el.style.top = top.toFixed(2) + "%";
+      placed.push(chipRect(el, left, top));
+    });
+    // scenery labels: try a few spots around the office and take the first that stays clear
+    decorPlateEls.forEach(function(o){
+      var el = o.el, cands = decorCandidates(o.d, el, view), pick = null, box = null;
+      var order = [], last = o.pick || 0;
+      order.push(last);
+      for(var k = 0; k < cands.length; k++) if(k !== last) order.push(k);
+      for(var n = 0; n < order.length && !pick; n++){
+        var i = order[n];
+        var left = (cands[i][0] - view[0]) / view[2] * 100, top = (cands[i][1] - view[1]) / view[3] * 100;
+        if(left < -2 || left > 102 || top < -4 || top > 104) continue;
+        var lx = 8, tx = 6;
+        left = Math.max(lx, Math.min(100 - lx, left));
+        top = Math.max(tx, Math.min(100 - tx, top));
+        var rc = chipRect(el, left, top);
+        if(rc.x < 2 || rc.y < 2 || rc.x + rc.w > rc.hostW - 2 || rc.y + rc.h > rc.hostH - 2) continue;
+        var free = true;
+        for(var j = 0; j < placed.length; j++) if(chipHit(rc, placed[j], 6)){ free = false; break; }
+        if(free){ pick = [left, top]; box = rc; o.pick = i; }
+      }
+      if(!pick){ el.style.display = "none"; return; }
+      el.style.display = "";
+      el.style.left = pick[0].toFixed(2) + "%";
+      el.style.top = pick[1].toFixed(2) + "%";
+      placed.push(box);
     });
   }
+  function chipSize(el){
+    if(el._w === undefined || el._iw !== window.innerWidth){
+      el._w = el.offsetWidth; el._h = el.offsetHeight; el._iw = window.innerWidth;
+    }
+    return [el._w, el._h];
+  }
+  function chipRect(el, left, top){
+    var host = el.parentNode, hw = host.clientWidth || 1, hh = host.clientHeight || 1;
+    var sz = chipSize(el), w = sz[0], h = sz[1];
+    return {x: left / 100 * hw - w/2, y: top / 100 * hh - h/2, w: w, h: h, hostW: hw, hostH: hh};
+  }
+  function chipHit(a, b, m){
+    return !(a.x + a.w + m <= b.x || b.x + b.w + m <= a.x || a.y + a.h + m <= b.y || b.y + b.h + m <= a.y);
+  }
+  function decorCandidates(d, el, view){
+    var c = px((d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2);
+    var host = el.parentNode, scale = (host.clientWidth || 1) / view[2];
+    var cw = (el._w + 10) / scale, ch = (el._h + 10) / scale;
+    var hw = ((d.x2 - d.x1) * K) / 2, hh = (((d.x2 + d.y2) - (d.x1 + d.y1)) * K * ISO) / 2;
+    var dx = hw + cw/2 + 40, dy = (hh/2 + ch/2) * 0.62, side = d.x1 > 15 ? 1 : -1;
+    return [
+      [c[0] + side*dx, c[1]],
+      [c[0] + side*dx, c[1] - dy],
+      [c[0] + side*dx, c[1] + dy],
+      [c[0] + side*dx*1.7, c[1]],
+      [c[0] + side*dx*1.7, c[1] - dy],
+      [c[0] + side*dx*1.7, c[1] + dy],
+      [c[0] - side*dx, c[1]],
+      [c[0] - side*dx, c[1] - dy],
+      [c[0] - side*dx, c[1] + dy],
+      [c[0] - side*dx*1.7, c[1]],
+      [c[0] - side*dx*1.7, c[1] - dy],
+      [c[0] - side*dx*1.7, c[1] + dy]
+    ];
+  }
+
 
   /* ===== camera follow (narrow screens only): the view travels with the carrier ===== */
   var CAM = {on:false, zoom:2.5, z:1, cx:0, cy:0, base:null};
@@ -644,6 +726,7 @@ footer b{color:var(--ink)}
   function camView(){
     var b = CAM.base;
     if(!b || !CAM.on) return b;
+    if(CAM.z <= 1.02) return b;   // eased all the way out: exactly the whole floor, no drift
     var w = b[2] / CAM.z, h = b[3] / CAM.z;
     var x = CAM.cx - w/2, y = CAM.cy - h/2;
     var mx = b[2] * 0.06, my = b[3] * 0.06;
