@@ -250,7 +250,7 @@ function viewIntro(who, res) {
       rs.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === who ? " selected" : "") + '>' + esc(r.name) + '</option>'; }).join("") + '</select>'
     : "";
   var started = res.answered > 0;
-  return '<div class="card"><h2>' + esc(q("Personality — IPIP Big Five", "الشخصية — IPIP Big Five")) + '</h2>' +
+  return '<div class="card"><h2>' + esc(q("Personality", "الشخصية")) + '</h2>' +
     '<p>' + esc(q(
       "A self-report questionnaire on five broad personality traits: how you usually think, feel and act. It is not an exercise and it has no right answers.",
       "استبيان تقييم ذاتي عن خمس سمات شخصية عامة: طريقتك المعتادة في التفكير والإحساس والسلوك. ليس تمرينًا، ومفيش إجابات صح أو غلط.")) + '</p>' +
@@ -269,8 +269,8 @@ function viewIntro(who, res) {
       (started ? '<span class="ps-meta">' + esc(q(res.answered + " of 50 answered", res.answered + " من 50 تمت الإجابة")) + '</span>' : "") +
     '</div>' +
     '<div class="note" style="margin-top:14px">' + esc(q(
-      "Development and feedback only. There are no Arabic or Egyptian norms for this scale, it is not a validated Arabic instrument, and it must not be used as a pass/fail or hiring cut score.",
-      "للتطوير والتغذية الراجعة فقط. لا توجد معايير عربية أو مصرية لهذا المقياس، وليس مقياسًا محكّمًا بالعربية، ولا يجوز استخدامه للقبول أو الرفض أو كدرجة قطع في التوظيف.")) + '</div>' +
+      "Development and feedback only. Not a pass/fail result and not a hiring cut score.",
+      "للتطوير والتغذية الراجعة فقط. ليست نتيجة نجاح أو رسوب، وليست درجة قطع في التوظيف.")) + '</div>' +
     '</div>' + nav();
 }
 
@@ -285,7 +285,7 @@ function viewItem(who, a) {
     return '<button type="button" class="ps-opt' + (a[i] === v ? " on" : "") + '" data-ps-pick="' + v + '" aria-pressed="' + (a[i] === v) + '">' +
       '<span class="ps-opt-n">' + v + '</span><span class="ps-opt-l">' + esc(isAr() ? l.ar : l.en) + '</span></button>';
   }).join("");
-  return '<div class="card"><h2>' + esc(q("Personality — IPIP Big Five", "الشخصية — IPIP Big Five")) + '</h2>' +
+  return '<div class="card"><h2>' + esc(q("Personality", "الشخصية")) + '</h2>' +
     '<p class="q-ind">' + esc(q("Item " + (i + 1) + " of 50", "السؤال " + (i + 1) + " من 50")) +
       ' · ' + esc(whoName(who)) + '</p>' +
     '<div class="ps-prog" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="' + answered + '"><i style="width:' + pctDone + '%"></i></div>' +
@@ -315,12 +315,12 @@ function viewResult(who, res) {
       "Each score is the mean of that trait's 10 items after reverse scoring the negatively keyed ones. The percentile is the share of the reference sample that scored at or below the same mean.",
       "كل درجة هي متوسط أسئلة السمة العشرة بعد عكس الأسئلة السلبية. والمئين هو نسبة العينة المرجعية التي حصلت على نفس المتوسط أو أقل.")) + '</p>' +
     '<p class="ps-meta">' + esc(q(
-      "Percentiles compare your score with " + fmtN(NORM.n) + " complete responses to the same 50 items, collected online 2016–2018 by the Open-Source Psychometrics Project. That sample is international and self-selected.",
-      "المئين يقارن درجتك بـ " + fmtN(NORM.n) + " استجابة كاملة لنفس الأسئلة الخمسين، جُمعت عبر الإنترنت 2016–2018 بواسطة Open-Source Psychometrics Project. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم."
-    )).replace("Open-Source Psychometrics Project", '<bdi dir="ltr">Open-Source Psychometrics Project</bdi>') + '</p>' +
+      "Percentiles compare your score with " + fmtN(NORM.n) + " complete responses to the same 50 items, collected online between 2016 and 2018. That sample is international and self-selected.",
+      "المئين يقارن درجتك بـ " + fmtN(NORM.n) + " استجابة كاملة لنفس الأسئلة الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم."
+    )) + '</p>' +
     '<div class="note" style="margin-top:12px">' + esc(q(
-      "No Arabic or Egyptian norms exist for this scale, so this percentile is against that international sample, not against Egyptian candidates. Development and feedback only: no type, no pass/fail, and not a hiring cut score.",
-      "لا توجد معايير عربية أو مصرية لهذا المقياس، فالمئين هنا مقابل العينة الدولية وليس مقابل مرشحين مصريين. للتطوير والتغذية الراجعة فقط: بلا تصنيف نمطي، وبلا نجاح أو رسوب، وليس درجة قطع للتوظيف.")) + '</div>' +
+      "Development and feedback only: no type, no pass/fail, and not a hiring cut score.",
+      "للتطوير والتغذية الراجعة فقط: بلا تصنيف نمطي، وبلا نجاح أو رسوب، وليس درجة قطع للتوظيف.")) + '</div>' +
     '<div class="ps-actions"><button type="button" class="ghost" id="psRetake">' + esc(q("Retake", "إعادة")) + '</button>' +
       '<span class="ps-meta">' + esc(q("Saved with the project", "محفوظة مع المشروع")) + '</span></div>' +
     '</div>' + nav();
