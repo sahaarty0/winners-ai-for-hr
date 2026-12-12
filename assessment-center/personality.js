@@ -205,7 +205,10 @@ function scoreFree(answers) {
     counts[it.t] += 1;
   }
   var traits = {};
-  TRAITS.forEach(function (t) { traits[t] = { mean: counts[t] ? sums[t] / counts[t] : null, n: counts[t] }; });
+  TRAITS.forEach(function (t) {
+    var m = counts[t] ? sums[t] / counts[t] : null;
+    traits[t] = { mean: m, pct: m == null ? null : percentile(t, m), n: counts[t] };
+  });
   return { answered: answered, traits: traits };
 }
 function pctLabel(p) {
@@ -340,11 +343,10 @@ function viewPrelim(who, res) {
   return '<div class="card"><h2>' + esc(q("Preliminary result", "نتيجة مبدئية")) + '</h2>' +
     '<p class="q-ind">' + esc(whoName(who)) + ' · ' + esc(q("a first read from 20 of the 50 statements", "قراءة أولى من 20 عبارة من أصل 50")) + '</p>' +
     '<div class="ps-prelim">' + rows + '</div>' +
-    '<div class="note" style="margin-top:12px">' + esc(q(
-      "A first read from 20 of the 50 statements: five numbers and where they sit, nothing more. No interpretation, no actions and no report yet. Those come with the full result after the remaining thirty.",
-      "دي قراءة أولى من 20 عبارة من أصل 50: خمسة أرقام وموقعها من العينة، وبس. مفيش تفسير ولا خطوات ولا تقرير لسه. كل ده مع النتيجة الكاملة بعد الثلاثين الباقية.")) + '</div>' +
+    '<div class="ps-sheet acdoc">' + onePagerInner(free, who, false) + '</div>' +
     '<div class="ps-actions"><button type="button" class="primary" id="psContinue">' +
       esc(q("Answer the last 30", "كمّل الـ30 الباقية")) + '</button>' +
+      '<button type="button" class="ghost ps-dl" data-ps-pdf="one">' + esc(q("Download this page (PDF)", "نزّل الصفحة (PDF)")) + '</button>' +
       '<button type="button" class="ghost" id="psReview">' + esc(q("Review my answers", "راجع إجاباتي")) + '</button>' +
     '</div>' +
     '<p class="ps-meta">' + esc(q("Your 20 answers are kept; you are not starting over.", "إجاباتك العشرين محفوظة، ومش هتبدأ من الأول.")) + '</p>' +
@@ -374,7 +376,10 @@ function viewResult(who, res) {
     '<div class="note" style="margin-top:12px">' + esc(q(
       "Development and feedback only: no type, no pass/fail, and not a hiring cut score.",
       "للتطوير والتغذية الراجعة فقط: بلا تصنيف نمطي، وبلا نجاح أو رسوب، وليس درجة قطع للتوظيف.")) + '</div>' +
-    '<div class="ps-actions"><button type="button" class="ghost" id="psRetake">' + esc(q("Retake", "إعادة")) + '</button>' +
+    '<div class="ps-sheet acdoc">' + fullSheetInner(res, who) + '</div>' +
+    '<div class="ps-actions"><button type="button" class="primary ps-dl" data-ps-pdf="full">' +
+      esc(q("Download the report (3 pages)", "نزّل تقريرك (3 صفحات)")) + '</button>' +
+      '<button type="button" class="ghost" id="psRetake">' + esc(q("Retake", "إعادة")) + '</button>' +
       '<span class="ps-meta">' + esc(q("Saved with the project", "محفوظة مع المشروع")) + '</span></div>' +
     '</div>' + nav();
 }
@@ -384,6 +389,7 @@ function nav() { try { return typeof navHtml === "function" ? navHtml() : ""; } 
 /* ---------- render + events ---------- */
 function paint() {
   injectCss();
+  injectDocCss();
   var host = byId("stage");
   if (!host) return;
   var who = currentWho();
@@ -428,12 +434,322 @@ function bind(host) {
     if (t.closest && t.closest("#psStart")) { var st = answersOf(currentWho()); var an = 0; for (var z = 0; z < st.length; z++) if (st[z]) an++; if (an >= FREE) ui.cont = true; goToItem(firstUnanswered(st)); return; }
     if (t.closest && t.closest("#psPrev")) { goToItem(ui.idx - 1); return; }
     if (t.closest && t.closest("#psDone")) { ui.view = "auto"; paint(); return; }
+    var dl = t.closest ? t.closest("[data-ps-pdf]") : null;
+    if (dl) { downloadReport(dl.getAttribute("data-ps-pdf"), dl); return; }
     if (t.closest && t.closest("#psContinue")) { ui.cont = true; goToItem(firstUnanswered(answersOf(currentWho()))); return; }
     if (t.closest && t.closest("#psReview")) { goToItem(0); return; }
     if (t.closest && t.closest("#psRetake")) { clearRecord(currentWho()); ui.view = "item"; ui.idx = 0; ui.cont = false; paint(); return; }
   });
   host.addEventListener("change", function (e) {
     if (e.target && e.target.id === "psWho") { ui.who = e.target.value; ui.view = "auto"; ui.cont = false; paint(); }
+  });
+}
+
+
+/* ============================================================================
+   Report content — written once, role-neutral, and with no second person, so
+   it reads the same for a man or a woman and for any job. Three positions per
+   trait follow the five bands of the full result: high = 60 and above,
+   middle = 40 to 59, low = 39 and below. Each position carries what it usually
+   looks like at work, and one step that can be done inside a week.
+   ========================================================================== */
+var CONTENT = {
+  E: {
+    def: { en: "Where energy comes from: people and meetings, or quiet work.",
+           ar: "من أين تأتي الطاقة: من الناس واللقاءات أم من العمل الهادئ." },
+    low: {
+      what: { en: "Quiet work, one to one or in a small group, usually suits best, and large meetings take more out of the day than they give back. The advantage is that the file is ready before the discussion, and listening runs longer than talking.",
+              ar: "العمل الهادئ في محادثة ثنائية أو مجموعة صغيرة هو الأنسب عادةً، والاجتماعات الكبيرة تأخذ من اليوم أكثر مما تعطي. الميزة أن الملف يُجهَّز قبل النقاش، والإنصات أطول من الكلام." },
+      step: { en: "Before a large meeting, write the three points worth leaving with, and ask the facilitator for a defined slot on one of them.",
+              ar: "قبل كل اجتماع كبير، كتابة ثلاث نقاط مطلوب الخروج بها، وطلب دور محدد في نقطة واحدة من مُيسِّر الاجتماع." }
+    },
+    mid: {
+      what: { en: "A working balance between meetings and desk work: participating when there is a reason, and getting the review done on time. The point to watch is that the first conversation is often left to someone else to open.",
+              ar: "توازن عملي بين الاجتماعات والعمل المكتبي: المشاركة عندما يكون لها سبب، والمراجعة في وقتها. نقطة الانتباه أن المحادثة الأولى تُترك غالبًا لغيرك ليبدأها." },
+      step: { en: "Open one work conversation each week with a manager or colleague nobody has spoken to that week.",
+              ar: "بدء محادثة عمل واحدة كل أسبوع مع مدير أو زميل لم يكن هناك تواصل معه هذا الأسبوع." }
+    },
+    high: {
+      what: { en: "Conversations open before they are asked for, and meetings move quickly. The price is that the quiet work, review, numbers and files, is pushed back in favour of the room.",
+              ar: "الحوار يُفتح قبل أن يُطلب، والاجتماعات تتحرك بسرعة. الثمن أن العمل الهادئ — المراجعة والأرقام والملفات — يتأخر لصالح اللقاءات." },
+      step: { en: "Block two hours a week with no meetings for review and files, and put them in the calendar before anything else.",
+              ar: "حجز ساعتين أسبوعيًا مغلقتين بلا اجتماعات للمراجعة والملفات، وتثبيتهما في التقويم قبل أي شيء آخر." }
+    }
+  },
+  A: {
+    def: { en: "How cooperation with people is balanced against holding a position.",
+           ar: "كيف يُوازَن بين التعاون مع الناس والتمسك بموقف." },
+    low: {
+      what: { en: "A refusal is said quickly and clearly, and rules and limits are protected. The price is that firmness is sometimes read as coldness, and that some problems are raised later than they should be.",
+              ar: "الرفض يُقال بسرعة ووضوح، والحدود والقواعد محمية. الثمن أن الحسم يُقرأ أحيانًا كبرود، وأن بعض المشكلات تُطرح متأخرة أكثر من اللازم." },
+      step: { en: "With every refusal, give one reason and one alternative in the same sentence.",
+              ar: "عند كل رفض، ذكر سبب واحد وبديل واحد في الجملة نفسها." }
+    },
+    mid: {
+      what: { en: "Negotiation happens on the detail rather than the principle: what is reasonable is accepted, and the position is defended where the line is clear. That is a workable place in a role that sits between management and the team.",
+              ar: "التفاوض يجري على التفاصيل لا على المبدأ: القبول لما هو معقول، والدفع بالرأي عند حد واضح. موضع عملي في دور يقع بين الإدارة والفريق." },
+      step: { en: "Before the next disagreement, write the position in one line and keep that line in view during the meeting.",
+              ar: "قبل الخلاف القادم، كتابة الموقف في سطر واحد وإبقاء السطر أمام العين أثناء الاجتماع." }
+    },
+    high: {
+      what: { en: "The relationship with managers and colleagues is protected, and pressure from both sides is absorbed. The price is that a request or an exception the company cannot meet may be accepted, and then carried out at the cost of the week.",
+              ar: "العلاقة مع المديرين والزملاء محمية، وضغط الطرفين يُمتص. الثمن أن طلبًا أو استثناءً لا تستطيع الشركة الوفاء به قد يُقبل، ثم يُنفَّذ على حساب الأسبوع." },
+      step: { en: "Before any new commitment, write the number, headcount or budget, and one sentence to say when the request goes past it.",
+              ar: "قبل أي التزام جديد، كتابة الرقم — العدد أو الميزانية — وجملة واحدة تُقال عندما يتجاوز الطلب هذا الرقم." }
+    }
+  },
+  C: {
+    def: { en: "How work is planned and finished, and how much attention goes to the detail.",
+           ar: "كيف تُخطَّط المهام وتُنجَز، ومقدار الانتباه للتفاصيل." },
+    low: {
+      what: { en: "Work moves with what happens on the day, and files and paperwork can fall behind. The advantage is that emergencies, a sudden resignation, a complaint, an inspection, are handled faster and with more flexibility.",
+              ar: "العمل يتحرك بحسب ما يحدث في اليوم، وقد تتأخر الملفات والإجراءات الورقية. الميزة أن الطوارئ — استقالة مفاجئة، شكوى، تفتيش — تُدار بسرعة ومرونة أعلى." },
+      step: { en: "Pick one procedure other people depend on and make it a ten-minute task at the same time every day.",
+              ar: "اختيار إجراء واحد يعتمد عليه غيرك وجعله مهمة يومية مدتها عشر دقائق في الوقت نفسه كل يوم." }
+    },
+    mid: {
+      what: { en: "Most work lands on time, with variation in the small things nobody follows up. Priority order does more of the work here than a strict system, which is enough in most weeks and not enough in a review week.",
+              ar: "أغلب المهام تُنجَز في وقتها، مع تفاوت في الأمور الصغيرة التي لا يتابعها أحد. ترتيب الأولويات يقوم بالعمل هنا أكثر من النظام الصارم، وهذا يكفي في أغلب الأسابيع ولا يكفي في أسابيع المراجعة." },
+      step: { en: "Keep a weekly list of five tasks only, and review it every Thursday before the week closes.",
+              ar: "قائمة أسبوعية من خمس مهام فقط، تُراجَع كل خميس قبل إغلاق الأسبوع." }
+    },
+    high: {
+      what: { en: "Cycles close on their dates, and the details nobody follows up stay where they belong. The usual price is that work which is not yours gets carried, because handing it back looks slower than finishing it.",
+              ar: "الدورات تُغلق في مواعيدها، والتفاصيل التي لا يتابعها أحد تبقى في مكانها. الثمن المعتاد أن ما ليس ملكك يُحمَل، لأن إعادة التوزيع تبدو أبطأ من الإنجاز بالنفس." },
+      step: { en: "Choose one repeated task and hand it over with a deadline and a named owner instead of keeping it.",
+              ar: "اختيار مهمة متكررة واحدة وتسليمها بموعد نهائي ومالك واضح بدل إبقاء ملكيتها." }
+    }
+  },
+  ES: {
+    def: { en: "How quickly calm comes back after a hard moment. It is not a measure of mental health.",
+           ar: "سرعة العودة إلى الهدوء بعد موقف صعب. وليس مقياسًا للصحة النفسية." },
+    low: {
+      what: { en: "The moment stays after it ends: what was said, and what should have been said. The advantage is that tension in a team is noticed early, before it turns into a resignation or a formal complaint.",
+              ar: "الموقف يبقى بعد أن ينتهي: ما قيل، وما كان يجب أن يُقال. الميزة أن التوتر في الفريق يُلاحَظ مبكرًا، قبل أن يتحول إلى استقالة أو شكوى رسمية." },
+      step: { en: "Separate recording a complaint from solving it: log it the same day, set a later date to handle it, and keep it out of the head in between.",
+              ar: "فصل تسجيل الشكوى عن حلها: تسجيلها في السجل في اليوم نفسه، وتحديد موعد لاحق للتعامل معها، وإخراجها من الذهن في الفترة بينهما." }
+    },
+    mid: {
+      what: { en: "The ordinary hard conversations are carried, and an unexpected crisis unsettles things for a while before balance returns. That is normal in a role that deals with people more than with numbers.",
+              ar: "المحادثات الصعبة المعتادة تُحمَّل، والأزمة غير المتوقعة تُربك بعض الوقت ثم يعود الاتزان. هذا طبيعي في دور يتعامل مع الناس أكثر من الأرقام." },
+      step: { en: "Before a hard interview, take five minutes to write the worst likely reply, and the answer to it.",
+              ar: "قبل المقابلات الصعبة، خمس دقائق لكتابة أسوأ رد متوقع، وكتابة الرد عليه." }
+    },
+    high: {
+      what: { en: "Judgement holds in a heated complaint or an exit interview, and people come to you in a crisis. The price is that your own pressure is noticed late.",
+              ar: "القدرة على الحكم في شكوى محتدة أو مقابلة إنهاء خدمة، واللجوء إليك في الأزمات. الثمن أن الضغط الخاص قد لا يُلاحَظ إلا متأخرًا." },
+      step: { en: "After each hard moment, write two lines: what happened, and what was needed. Read them at the end of each month.",
+              ar: "بعد كل موقف صعب، كتابة سطرين: ما حدث، وما كان مطلوبًا. ومراجعتهما آخر كل شهر." }
+    }
+  },
+  O: {
+    def: { en: "How strongly new and unfamiliar ideas attract. It is not a measure of intelligence.",
+           ar: "مقدار الانجذاب للأفكار الجديدة وما هو غير مألوف. وليس مقياسًا للذكاء." },
+    low: {
+      what: { en: "Tried procedures and clear systems are preferred, and the practical flaw in a new idea is seen before anyone else sees it. The price is that some openings, tools, labour markets, new generations, are put off longer than they should be.",
+              ar: "تفضيل الإجراءات المجربة والأنظمة الواضحة، وملاحظة الخلل العملي في الفكرة الجديدة قبل غيره. الثمن أن بعض الفرص — أدوات، أسواق عمل، أجيال جديدة — تُؤجَّل أكثر من اللازم." },
+      step: { en: "Spend half an hour a month reading what another department or company in the same sector is doing.",
+              ar: "نصف ساعة شهريًا لقراءة ما يفعله قسم أو شركة أخرى في القطاع نفسه." }
+    },
+    mid: {
+      what: { en: "A new idea is accepted when it has a practical use, and what is already proven is preferred. That fits a role that needs continuous improvement without added risk.",
+              ar: "قبول الفكرة الجديدة إذا كان لها فائدة عملية، وتفضيل ما هو مجرب. يناسب دورًا يحتاج تحسينًا مستمرًا بلا مخاطرة زائدة." },
+      step: { en: "Take one idea from the team this month and try it at small scale: one department, or one month.",
+              ar: "أخذ فكرة واحدة من الفريق هذا الشهر وتجربتها في نطاق صغير: قسم واحد، أو شهر واحد." }
+    },
+    high: {
+      what: { en: "New tools and structures get tried, and reading goes beyond what the job asks for. The price is that some ideas start before the team is ready for them.",
+              ar: "تجربة أدوات وتنظيمات جديدة، والقراءة خارج ما يتطلبه العمل. الثمن أن بعض الأفكار تبدأ قبل أن يكون الفريق جاهزًا لها." },
+      step: { en: "Before any change, name the one indicator that will show in three months whether it worked, and write it on the decision paper itself.",
+              ar: "قبل أي تغيير جديد، تحديد مؤشر واحد (KPI) سيقيس نجاحه بعد ثلاثة أشهر، وكتابته في ورقة القرار نفسها." }
+    }
+  }
+};
+function pos3(pct) { return pct >= 60 ? "high" : (pct >= 40 ? "mid" : "low"); }
+function cText(o) { return o ? (isAr() ? o.ar : o.en) : ""; }
+
+
+/* ============================================================================
+   The report. One page at twenty, three pages at fifty, built from the same
+   content and the same numbers. On screen it is a sheet that flows with the
+   phone; for the PDF the same markup is rendered at A4 width and captured, so
+   the file and the screen cannot drift apart.
+   ========================================================================== */
+var DOC_CSS = [
+  '.acdoc{background:#fff;color:#14243a;border:1px solid var(--line);border-radius:14px;padding:18px 16px;font-size:.92rem;line-height:1.72;text-align:start}',
+  '.acdoc .dkick{font-size:.7rem;letter-spacing:0;color:#B08500;font-weight:700}',
+  '.acdoc h1{font-size:1.24rem;margin:4px 0 2px;color:#0B1F3A;line-height:1.35}',
+  '.acdoc .dsub{font-size:.78rem;color:#6b7789;margin-bottom:12px}',
+  '.acdoc h2{font-size:1.02rem;margin:16px 0 8px;color:#0B1F3A;border-bottom:2px solid #B08500;padding-bottom:4px}',
+  '.acdoc table.dscores{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:.8rem}',
+  '.acdoc table.dscores th{background:#f4f7fb;color:#244d78;font-weight:700;text-align:start;padding:6px 6px;border-bottom:1px solid #dbe3ee;font-size:.72rem}',
+  '.acdoc table.dscores td{padding:6px 6px;border-bottom:1px solid #eef2f7}',
+  '.acdoc table.dscores td.num{font-variant-numeric:tabular-nums;white-space:nowrap}',
+  '.acdoc .dgap,.acdoc .dtrait{border-bottom:1px solid #eef2f7;padding:9px 0}',
+  '.acdoc .dgap:last-child,.acdoc .dtrait:last-child{border-bottom:none}',
+  '.acdoc .dth{display:flex;justify-content:space-between;align-items:baseline;gap:10px}',
+  '.acdoc .dtn{font-weight:700;color:#0B1F3A}',
+  '.acdoc .dtm{font-size:.74rem;color:#6b7789;white-space:nowrap}',
+  '.acdoc .dgloss{color:#244d78;font-size:.82rem;margin:2px 0 0}',
+  '.acdoc .dwhat{margin:4px 0 0}',
+  '.acdoc .dstep{margin:4px 0 0;font-size:.86rem;color:#244d78}',
+  '.acdoc .dstep b{color:#0B1F3A}',
+  '.acdoc .dnorm{font-size:.72rem;color:#6b7789;margin:10px 0 0}',
+  '.acdoc .dlimits{background:#f7f9fc;border-radius:10px;padding:10px 12px;font-size:.76rem;color:#3a4a63;margin:12px 0 0}',
+  '.acdoc .dlimits ul{margin:0;padding-inline-start:16px}',
+  '.acdoc .dcta{border:1px solid #c9d3e0;border-radius:10px;padding:12px;margin:14px 0 0;font-size:.84rem}',
+  '.acdoc .dbtn{display:inline-block;margin-top:8px;background:#0B1F3A;color:#fff;font-weight:700;font-size:.84rem;padding:8px 18px;border-radius:8px;text-decoration:none}',
+  '.acdoc.capture{width:794px;min-height:1123px;padding:56px 48px;border:none;border-radius:0;font-size:15px;line-height:1.72;position:relative}',
+  '.acdoc.capture h1{font-size:26px}.acdoc.capture h2{font-size:18px}',
+  '.acdoc.capture table.dscores{font-size:13px}.acdoc.capture table.dscores th{font-size:11.5px}',
+  '.acdoc.capture .dgloss{font-size:13px}.acdoc.capture .dstep{font-size:13.5px}',
+  '.acdoc.capture .dnorm{font-size:11.5px}.acdoc.capture .dlimits{font-size:12px}.acdoc.capture .dcta{font-size:13px}',
+  '.acdoc.capture .dfoot{position:absolute;bottom:26px;inset-inline:48px;display:flex;justify-content:space-between;font-size:11px;color:#8894a6}',
+  '.ps-sheet{margin:14px 0 4px}',
+  '.ps-dl{font-size:.9rem}'
+].join("\n");
+function injectDocCss() {
+  if (byId("ps-doc-style")) return;
+  var s = document.createElement("style");
+  s.id = "ps-doc-style"; s.textContent = DOC_CSS;
+  document.head.appendChild(s);
+}
+function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function bandOf(t, res) { return band(res.traits[t].pct); }
+function traitRow(t, res) {
+  var s = res.traits[t], b = bandOf(t, res);
+  return '<tr><td><b>' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</b></td>' +
+    '<td class="num">' + s.mean.toFixed(1) + '</td>' +
+    '<td class="num">' + pctLabel(s.pct) + '</td>' +
+    '<td>' + esc(isAr() ? b.ar : b.en) + '</td></tr>';
+}
+function docHeader(sub, badge) {
+  return '<div class="dkick">' + esc(q("Winners · Assessment Center", "وينرز · مركز التقييم")) + '</div>' +
+    '<h1>' + esc(q("Personality report", "تقرير الشخصية")) + '</h1>' +
+    '<div class="dsub">' + esc(sub) + (badge ? ' · <b>' + esc(badge) + '</b>' : '') + '</div>';
+}
+function docScores(res) {
+  return '<table class="dscores"><thead><tr><th>' + esc(q("Trait", "السمة")) + '</th><th>' + esc(q("Mean /5", "المتوسط /5")) + '</th><th>' + esc(q("Percentile", "المئين")) + '</th><th>' + esc(q("Position", "الموضع")) + '</th></tr></thead><tbody>' +
+    TRAITS.map(function (t) { return traitRow(t, res); }).join("") + '</tbody></table>';
+}
+function docNorm() {
+  return '<p class="dnorm">' + esc(q(
+    "Percentiles compare this score with " + fmtN(NORM.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
+    "المئين يقارن هذه الدرجة بعينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
+}
+function docGap(t, res) {
+  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
+  return '<div class="dgap"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
+    '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
+    '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
+    '<p class="dwhat">' + esc(cText(c[pos].what)) + '</p>' +
+    '<p class="dstep"><b>' + esc(q("A step this week:", "خطوة هذا الأسبوع:")) + '</b> ' + esc(cText(c[pos].step)) + '</p></div>';
+}
+function docTrait(t, res) {
+  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
+  return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
+    '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
+    '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
+    '<p class="dwhat">' + esc(cText(c[pos].what)) + '</p></div>';
+}
+function docStep(t, res) {
+  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct);
+  return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
+    '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + '</span></div>' +
+    '<p class="dstep">' + esc(cText(c[pos].step)) + '</p></div>';
+}
+function docLimits() {
+  return '<div class="dlimits"><ul>' +
+    '<li>' + esc(q("Development and feedback only: no type, no pass/fail, and not a hiring cut score.", "للتطوير والتغذية الراجعة فقط: بلا تصنيف نمطي، وبلا نجاح أو رسوب، وليس درجة قطع للتوظيف.")) + '</li>' +
+    '<li>' + esc(q("The result describes how these statements were answered today, not ability, potential or mental health.", "النتيجة تصف كيف أُجيب على هذه العبارات اليوم، ولا تقيس القدرة ولا الإمكانات ولا الصحة النفسية.")) + '</li>' +
+    '</ul></div>';
+}
+function docCta() {
+  if (!CTA_URL || CTA_URL === "#booking") return "";
+  return '<div class="dcta"><p style="margin:0">' + esc(q(
+    "The full assessment goes further than a questionnaire: exercises, a structured interview and a report a manager can act on.",
+    "التقييم الكامل أوسع من استبيان: تمارين، ومقابلة منظمة، وتقرير يستطيع المدير أن يعمل عليه.")) + '</p>' +
+    '<a class="dbtn" href="' + esc(CTA_URL) + '">' + esc(q("Book the full assessment", "احجز التقييم الكامل")) + '</a></div>';
+}
+var CTA_URL = "#booking";
+function sortedByPct(res) {
+  return TRAITS.slice().sort(function (a, b) { return res.traits[a].pct - res.traits[b].pct; });
+}
+function onePagerInner(res, who, withTable) {
+  var gaps = sortedByPct(res).slice(0, 2);
+  return docHeader(whoName(who) + ' · ' + today(), q("preliminary read, 20 of 50", "قراءة أولية، 20 من أصل 50")) +
+    (withTable === false ? "" : docScores(res)) +
+    '<h2>' + esc(q("The two gaps to work on", "أهم فجوتين للعمل عليهما")) + '</h2>' +
+    gaps.map(function (t) { return docGap(t, res); }).join("") +
+    '<p class="dnorm">' + esc(q(
+      "Read from the first 20 of the 50 statements, so each trait rests on four statements. The full report, with all five traits and three steps for the next thirty days, opens after the remaining thirty.",
+      "القراءة من أول 20 عبارة من أصل 50، أي أن كل سمة تقوم على أربع عبارات. التقرير الكامل، بتفسير السمات الخمس وثلاث خطوات للثلاثين يومًا القادمة، يُفتح بعد الثلاثين الباقية.")) + '</p>' +
+    docNorm();
+}
+function fullPagesInner(res, who) {
+  var head = docHeader(whoName(who) + ' · ' + today(), "");
+  var p1 = head + docScores(res) + docNorm() + docLimits();
+  var p2 = '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("");
+  var p3 = '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") + docCta();
+  return [p1, p2, p3];
+}
+function fullSheetInner(res, who) {
+  return docHeader(whoName(who) + ' · ' + today(), "") +
+    '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("") +
+    '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") +
+    docCta();
+}
+function docFoot(n, total) {
+  return '<div class="dfoot"><span>' + esc(q("Personality report — Winners", "تقرير الشخصية — وينرز")) + '</span><span dir="ltr">' + n + ' / ' + total + '</span></div>';
+}
+function capturePage(inner, n, total) {
+  return '<div class="acdoc capture">' + inner + docFoot(n, total) + '</div>';
+}
+function loadScript(src) {
+  return new Promise(function (res, rej) {
+    var el = document.createElement("script");
+    el.src = src; el.onload = function () { res(); }; el.onerror = function () { rej(new Error("load failed: " + src)); };
+    document.head.appendChild(el);
+  });
+}
+function ensurePdfLibs() {
+  if (window.html2canvas && window.jspdf) return Promise.resolve();
+  return loadScript("./vendor/html2canvas.min.js").then(function () { return loadScript("./vendor/jspdf.umd.min.js"); });
+}
+function downloadReport(kind, btn) {
+  var who = currentWho(), a = answersOf(who);
+  var res = kind === "full" ? scoreAnswers(a) : scoreFree(a);
+  var label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = q("Building the file…", "بيتجهّز الملف…"); }
+  var pages = kind === "full" ? fullPagesInner(res, who).map(function (h, i, arr) { return capturePage(h, i + 1, arr.length); })
+                              : [capturePage(onePagerInner(res, who), 1, 1)];
+  var filename = (kind === "full" ? "personality-report" : "personality-report-preliminary") + "-" + today() + ".pdf";
+  var host = document.createElement("div");
+  host.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;background:#fff";
+  document.body.appendChild(host);
+  ensurePdfLibs().then(function () {
+    var pdf = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
+    var i = 0;
+    function next() {
+      if (i >= pages.length) {
+        host.remove();
+        pdf.save(filename);
+        if (btn) { btn.disabled = false; btn.textContent = label; }
+        return;
+      }
+      host.innerHTML = pages[i];
+      return window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+        if (i > 0) pdf.addPage();
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 595.28, 841.89);
+        i++;
+        return next();
+      });
+    }
+    return next();
+  }).catch(function (e) {
+    host.remove();
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    try { flash(q("The file could not be built here. Your result is still on screen.", "الملف لم يُبنَ على هذا الجهاز. نتيجتك لسه على الشاشة.")); } catch (_) {}
   });
 }
 
