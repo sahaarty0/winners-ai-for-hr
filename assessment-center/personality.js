@@ -361,7 +361,7 @@ function viewPrelim(who, res) {
   return '<div class="card"><h2>' + esc(q("Preliminary result", "نتيجة مبدئية")) + '</h2>' +
     '<p class="q-ind">' + esc(whoName(who)) + ' · ' + esc(q("a first read from 20 of the 50 statements", "قراءة أولى من 20 عبارة من أصل 50")) + '</p>' +
     '<div class="ps-prelim">' + rows + '</div>' +
-    '<div class="ps-sheet acdoc">' + onePagerInner(free, who, false) + '</div>' +
+    '<div class="ps-sheet acdoc">' + onePagerInner(free, who) + '</div>' +
     '<div class="ps-actions"><button type="button" class="primary" id="psContinue">' +
       esc(q("Answer the last 30", "كمّل الـ30 الباقية")) + '</button>' +
       '<button type="button" class="ghost ps-dl" data-ps-pdf="one">' + esc(q("Download this page (PDF)", "نزّل الصفحة (PDF)")) + '</button>' +
@@ -608,10 +608,29 @@ var DOC_CSS = [
   '.acdoc h1{font-size:1.24rem;margin:4px 0 2px;color:#0B1F3A;line-height:1.35}',
   '.acdoc .dsub{font-size:.78rem;color:#6b7789;margin-bottom:12px}',
   '.acdoc h2{font-size:1.02rem;margin:16px 0 8px;color:#0B1F3A;border-bottom:2px solid #B08500;padding-bottom:4px}',
-  '.acdoc table.dscores{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:.8rem}',
-  '.acdoc table.dscores th{background:#f4f7fb;color:#244d78;font-weight:700;text-align:start;padding:6px 6px;border-bottom:1px solid #dbe3ee;font-size:.72rem}',
-  '.acdoc table.dscores td{padding:6px 6px;border-bottom:1px solid #eef2f7}',
-  '.acdoc table.dscores td.num{font-variant-numeric:tabular-nums;white-space:nowrap}',
+  '.acdoc .dkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:.72rem;color:#6b7789;margin:4px 0 2px}',
+  '.acdoc .dkey span{display:inline-flex;align-items:center}',
+  '.acdoc .dkey i{display:inline-block;margin-inline-end:5px}',
+  '.acdoc .dkey .k1{width:16px;height:8px;border-radius:4px;background:linear-gradient(90deg,#B08500,#c9a13a)}',
+  '.acdoc .dkey .k2{width:16px;height:8px;border-radius:4px;background:#0B1F3A}',
+  '.acdoc .dkey .k3{width:3px;height:13px;border-radius:2px;background:#0B1F3A}',
+  '.acdoc .crow{display:flex;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid #eef2f7}',
+  '.acdoc .crow:last-of-type{border-bottom:none}',
+  '.acdoc .ctext{width:186px;flex:none}',
+  '.acdoc .cname{font-weight:700;font-size:.94rem;color:#0B1F3A;line-height:1.35}',
+  '.acdoc .cname.lo{color:#B08500}',
+  '.acdoc .cmeta{font-size:.72rem;color:#6b7789;font-variant-numeric:tabular-nums;line-height:1.5}',
+  '.acdoc .cchart{flex:1;min-width:0}',
+  '.acdoc .ctrack{position:relative;height:12px;border-radius:6px;background:#E9EEF6}',
+  '.acdoc .cfill{position:absolute;inset-inline-start:0;top:0;height:100%;border-radius:6px;background:linear-gradient(90deg,#B08500,#c9a13a)}',
+  '.acdoc .cdot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#B08500;border:2px solid #fff;transform:translate(50%,-50%);box-shadow:0 0 0 1px #B08500}',
+  '.acdoc .cmean{position:absolute;top:-4px;width:3px;height:20px;background:#0B1F3A;border-radius:2px;transform:translateX(50%)}',
+  '.acdoc .ptrack{position:relative;height:6px;border-radius:3px;background:#EEF1F6;margin-top:7px}',
+  '.acdoc .pfill{position:absolute;inset-inline-start:0;top:0;height:100%;border-radius:3px;background:#0B1F3A}',
+  '.acdoc .pmid{position:absolute;inset-inline-start:50%;top:-2px;width:1px;height:10px;background:#B08500;opacity:.7}',
+  'html[dir="ltr"] .acdoc .cdot{transform:translate(-50%,-50%)}',
+  'html[dir="ltr"] .acdoc .cmean{transform:translateX(-50%)}',
+  '@media (max-width:560px){.acdoc:not(.capture) .crow{display:block}.acdoc:not(.capture) .ctext{width:auto;margin-bottom:7px}.acdoc:not(.capture) .cname{font-size:1rem}.acdoc:not(.capture) .cmeta{font-size:.78rem}}',
   '.acdoc .dgap,.acdoc .dtrait{border-bottom:1px solid #eef2f7;padding:9px 0}',
   '.acdoc .dgap:last-child,.acdoc .dtrait:last-child{border-bottom:none}',
   '.acdoc .dth{display:flex;justify-content:space-between;align-items:baseline;gap:10px}',
@@ -628,11 +647,16 @@ var DOC_CSS = [
   '.acdoc .dbtn{display:inline-block;margin-top:8px;background:#0B1F3A;color:#fff;font-weight:700;font-size:.84rem;padding:8px 18px;border-radius:8px;text-decoration:none}',
   '.acdoc.capture{width:794px;min-height:1123px;padding:58px 50px;border:none;border-radius:0;font-size:16px;line-height:1.8;position:relative}',
   '.acdoc.capture .dsrow{font-size:15px}.acdoc.capture .dsub{font-size:13px}',
-  '.acdoc.capture table.dscores td{padding:8px 8px}.acdoc.capture table.dscores th{padding:8px 8px}',
   '.acdoc.capture .dsummary{padding:14px 16px}.acdoc.capture .dhowto{padding:14px 16px}',
   '.acdoc.capture h2{margin-top:22px}',
   '.acdoc.capture h1{font-size:26px}.acdoc.capture h2{font-size:18px}',
-  '.acdoc.capture table.dscores{font-size:13px}.acdoc.capture table.dscores th{font-size:11.5px}',
+  '.acdoc.capture .crow{padding:17px 0}',
+  '.acdoc.capture.p1 .crow{padding:24px 0}',
+  '.acdoc.capture .ctext{width:212px}.acdoc.capture .cname{font-size:14.5px}.acdoc.capture .cmeta{font-size:11.5px}',
+  '.acdoc.capture .ctrack{height:14px}.acdoc.capture .cdot{width:16px;height:16px}.acdoc.capture .cmean{height:23px}',
+  '.acdoc.capture .ptrack{height:7px;margin-top:8px}',
+  '.acdoc.capture .dkey{font-size:11.5px;gap:4px 18px}',
+  '.acdoc.capture .dkey .k1,.acdoc.capture .dkey .k2{width:18px;height:9px}.acdoc.capture .dkey .k3{height:14px}',
   '.acdoc.capture .dgloss{font-size:13px}.acdoc.capture .dstep{font-size:13.5px}',
   '.acdoc.capture .dnorm{font-size:11.5px}.acdoc.capture .dlimits{font-size:12px}.acdoc.capture .dcta{font-size:13px}',
   '.acdoc.capture .dfoot{position:absolute;bottom:26px;inset-inline:48px;display:flex;justify-content:space-between;font-size:11px;color:#8894a6}',
@@ -668,22 +692,47 @@ function injectDocCss() {
 }
 function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 function bandOf(t, res) { return band(res.traits[t].pct); }
-function traitRow(t, res) {
-  var s = res.traits[t], b = bandOf(t, res);
-  return '<tr><td><b>' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</b></td>' +
-    '<td class="num">' + s.mean.toFixed(1) + '</td>' +
-    '<td class="num">' + NORM.means[t].toFixed(1) + '</td>' +
-    '<td class="num">' + pctLabel(s.pct) + '</td>' +
-    '<td>' + esc(isAr() ? b.ar : b.en) + '</td></tr>';
+/* The row that carries a score: a gold bar for the mean on the 1-5 scale with
+   the sample mean as a navy tick, and under it the percentile as a navy bar
+   against the sample median. Longer is always higher, so the row reads before
+   any number is read. When the score sits on the sample mean the tick is
+   nudged 2.5 points so both marks stay visible. */
+function chartPos(v) { return Math.max(0, Math.min(100, (v - 1) / 4 * 100)); }
+function chartRow(t, res) {
+  var s = res.traits[t];
+  if (!s || s.mean == null || s.pct == null) return "";
+  var sm = NORM.means[t];
+  var spos = chartPos(s.mean), mpos = chartPos(sm);
+  if (Math.abs(spos - mpos) < 2.5) mpos = Math.max(2, Math.min(98, mpos + (spos > 50 ? -2.5 : 2.5)));
+  var pct = Math.max(0, Math.min(100, s.pct));
+  var lo = (t === sortedByPct(res)[0]);
+  return '<div class="crow"><div class="ctext">' +
+    '<div class="cname' + (lo ? ' lo' : '') + '">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</div>' +
+    '<div class="cmeta">' + esc(q("your mean ", "متوسطك ")) + s.mean.toFixed(1) +
+      ' · ' + esc(q("sample mean ", "متوسط العينة ")) + sm.toFixed(1) +
+      ' · ' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + '</div>' +
+    '</div><div class="cchart">' +
+    '<div class="ctrack"><i class="cfill" style="width:' + spos.toFixed(1) + '%"></i>' +
+      '<i class="cdot" style="inset-inline-start:' + spos.toFixed(1) + '%"></i>' +
+      '<i class="cmean" style="inset-inline-start:' + mpos.toFixed(1) + '%"></i></div>' +
+    '<div class="ptrack"><i class="pfill" style="width:' + pct.toFixed(1) + '%"></i><i class="pmid"></i></div>' +
+    '</div></div>';
+}
+function docKey() {
+  return '<div class="dkey">' +
+    '<span><i class="k1"></i>' + esc(q("your score, out of 5", "درجتك من 5")) + '</span>' +
+    '<span><i class="k2"></i>' + esc(q("your percentile", "مئينك")) + '</span>' +
+    '<span><i class="k3"></i>' + esc(q("sample mean", "متوسط العينة")) + '</span>' +
+    '</div>';
+}
+function docChart(res) {
+  var rows = TRAITS.map(function (t) { return chartRow(t, res); }).join("");
+  return rows ? '<div class="dchart">' + rows + '</div>' : "";
 }
 function docHeader(sub, badge) {
   return '<div class="dkick">' + esc(q("Winners · Assessment Center", "وينرز · مركز التقييم")) + '</div>' +
     '<h1>' + esc(q("Personality report", "تقرير الشخصية")) + '</h1>' +
     '<div class="dsub">' + esc(sub) + (badge ? ' · <b>' + esc(badge) + '</b>' : '') + '</div>';
-}
-function docScores(res) {
-  return '<table class="dscores"><thead><tr><th>' + esc(q("Trait", "السمة")) + '</th><th>' + esc(q("Your mean", "متوسطك")) + '</th><th>' + esc(q("Sample mean", "متوسط العينة")) + '</th><th>' + esc(q("Percentile", "المئين")) + '</th><th>' + esc(q("Position", "الموضع")) + '</th></tr></thead><tbody>' +
-    TRAITS.map(function (t) { return traitRow(t, res); }).join("") + '</tbody></table>';
 }
 function docExplain() {
   return '<p class="dexpl">' + esc(q(
@@ -691,10 +740,10 @@ function docExplain() {
     "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: 3.7 للانفتاح والتخيّل، و2.8 للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
 }
 function docHowTo() {
-  return '<div class="dhowto"><div class="dh">' + esc(q("How to read the table", "كيف يُقرأ الجدول")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Your mean", "متوسطك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Sample mean", "متوسط العينة")) + ':</b> ' + esc(q("the same average in the reference sample, so the two columns are read side by side.", "المتوسط نفسه في العينة المرجعية، فالمقارنة تُقرأ بين العمودين جنبًا إلى جنب.")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Percentile", "المئين")) + ':</b> ' + esc(q("the share of the sample that scored at or below your mean on that trait.", "نسبة من في العينة حصلوا على متوسطك أو أقل في هذه السمة.")) + '</div>' +
+  return '<div class="dhowto"><div class="dh">' + esc(q("How to read the chart", "كيف تُقرأ الرسوم")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Your score", "درجتك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Your percentile", "مئينك")) + ':</b> ' + esc(q("the share of the sample that scored at or below your mean on that trait.", "نسبة من في العينة حصلوا على متوسطك أو أقل في هذه السمة.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Longer is higher", "كل ما الشريط أطول")) + ':</b> ' + esc(q("on both bars: the gold bar is your score out of 5, the navy bar is your percentile out of 100.", "في الشريطين: الذهبي درجتك من 5، والكحلي مئينك من 100.")) + '</div>' +
     '</div>';
 }
 function docSummary(res) {
@@ -764,20 +813,20 @@ var CTA_URL = "#booking";
 function sortedByPct(res) {
   return TRAITS.slice().sort(function (a, b) { return res.traits[a].pct - res.traits[b].pct; });
 }
-function onePagerInner(res, who, withTable) {
+function onePagerInner(res, who) {
   var gaps = sortedByPct(res).slice(0, 2);
   return docHeader(whoName(who) + ' · ' + today(), q("preliminary read, 20 of 50", "قراءة أولية، 20 من أصل 50")) +
-    (withTable === false ? "" : docScores(res) + docExplain()) +
+    docKey() + docChart(res) + docExplain() +
     '<h2>' + esc(q("The two gaps to work on", "أهم فجوتين للعمل عليهما")) + '</h2>' +
     gaps.map(function (t) { return docGap(t, res); }).join("") +
     '<p class="dnorm">' + esc(q(
-      "Read from the first 20 of the 50 statements, so each trait rests on four statements. The full report, with all five traits and three steps for the next thirty days, opens after the remaining thirty.",
-      "القراءة من أول 20 عبارة من أصل 50، أي أن كل سمة تقوم على أربع عبارات. التقرير الكامل، بتفسير السمات الخمس وثلاث خطوات للثلاثين يومًا القادمة، يُفتح بعد الثلاثين الباقية.")) + '</p>' +
+      "Read from the first 20 of the 50 statements, so each trait rests on four statements. The full report, with all five traits and a step for each, opens after the remaining thirty.",
+      "القراءة من أول 20 عبارة من أصل 50، أي أن كل سمة تقوم على أربع عبارات. التقرير الكامل، بتفسير السمات الخمس وخطوة لكل سمة، يُفتح بعد الثلاثين الباقية.")) + '</p>' +
     docNorm();
 }
 function fullPagesInner(res, who) {
   var head = docHeader(whoName(who) + ' · ' + today(), "");
-  var p1 = head + docSummary(res) + docScores(res) + docExplain() + docHowTo() + docNorm() + docLimits();
+  var p1 = head + docSummary(res) + docKey() + docChart(res) + docExplain() + docHowTo() + docNorm() + docLimits();
   var p2 = docChallenge(who) + '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("");
   var p3 = '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") + docCta();
   return [p1, p2, p3];
@@ -791,8 +840,8 @@ function fullSheetInner(res, who) {
 function docFoot(n, total) {
   return '<div class="dfoot"><span>' + esc(q("Personality report — Winners", "تقرير الشخصية — وينرز")) + '</span><span dir="ltr">' + n + ' / ' + total + '</span></div>';
 }
-function capturePage(inner, n, total) {
-  return '<div class="acdoc capture">' + inner + docFoot(n, total) + '</div>';
+function capturePage(inner, n, total, cls) {
+  return '<div class="acdoc capture' + (cls ? ' ' + cls : '') + '">' + inner + docFoot(n, total) + '</div>';
 }
 function loadScript(src) {
   return new Promise(function (res, rej) {
@@ -810,7 +859,7 @@ function downloadReport(kind, btn) {
   var res = kind === "full" ? scoreAnswers(a) : scoreFree(a);
   var label = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = q("Building the file…", "بيتجهّز الملف…"); }
-  var pages = kind === "full" ? fullPagesInner(res, who).map(function (h, i, arr) { return capturePage(h, i + 1, arr.length); })
+  var pages = kind === "full" ? fullPagesInner(res, who).map(function (h, i, arr) { return capturePage(h, i + 1, arr.length, i === 0 ? "p1" : ""); })
                               : [capturePage(onePagerInner(res, who), 1, 1)];
   var filename = (kind === "full" ? "personality-report" : "personality-report-preliminary") + "-" + today() + ".pdf";
   var host = document.createElement("div");
