@@ -210,15 +210,16 @@ function scoreFree(answers) {
   });
   return { answered: answered, traits: traits };
 }
-function pctLabel(p) {
-  if (p >= 99.5) return "99+";
-  if (p < 1) return "<1";
-  var n = Math.round(p);
-  if (isAr()) return String(n);
-  var t = n % 100;
-  var suf = (t >= 11 && t <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
-  return n + suf;
+function pctNum(p) { return Math.max(0, Math.min(100, Math.round(p))); }
+/* The client-facing name for the percentile, decided 12 December: the share of
+   the sample that is at or below this score. The number itself is unchanged. */
+function belowLabel(p) {
+  var n = pctNum(p);
+  if (n >= 100) return q("100% of the sample scored below you", "100٪ من العينة أقل منك");
+  if (n <= 0) return q("nobody in the sample scored below you", "لا أحد في العينة أقل منك");
+  return q("only " + n + "% scored below you", n + "٪ فقط أقل منك");
 }
+function psign() { return q("%", "٪"); }
 function band(p) {
   if (p >= 84) return { en: "Well above the sample average", ar: "أعلى بكثير من متوسط العينة" };
   if (p >= 60) return { en: "Above the sample average", ar: "أعلى من متوسط العينة" };
@@ -356,7 +357,7 @@ function viewPrelim(who, res) {
     var pct = (s.mean == null) ? null : percentile(t, s.mean);
     return '<div class="ps-prow"><span class="ps-prow-n">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
       '<span class="ps-prow-v">' + (s.mean == null ? "—" : s.mean.toFixed(1)) + '<span> / 5</span></span>' +
-      '<span class="ps-prow-p">' + (pct == null ? "—" : pctLabel(pct)) + '<span> ' + esc(q("pct", "المئين")) + '</span></span></div>';
+      '<span class="ps-prow-p">' + (pct == null ? "—" : pctNum(pct) + psign()) + '<span> ' + esc(q("below you", "أقل منك")) + '</span></span></div>';
   }).join("");
   return '<div class="card"><h2>' + esc(q("Preliminary result", "نتيجة مبدئية")) + '</h2>' +
     '<p class="q-ind">' + esc(whoName(who)) + ' · ' + esc(q("a first read from 20 of the 50 statements", "قراءة أولى من 20 عبارة من أصل 50")) + '</p>' +
@@ -375,7 +376,7 @@ function viewResult(who, res) {
   var cards = TRAITS.map(function (t) {
     var s = res.traits[t], b = band(s.pct);
     return '<div class="trcard"><div class="ps-trait-h"><span class="ps-trait-n">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-      '<span class="ps-trait-p">' + pctLabel(s.pct) + '<span>' + esc(q("percentile", "المئين")) + '</span></span></div>' +
+      '<span class="ps-trait-p">' + pctNum(s.pct) + psign() + '<span>' + esc(q("below you", "أقل منك")) + '</span></span></div>' +
       '<div class="ps-bar" style="margin-top:8px"><i style="width:' + Math.max(2, Math.min(100, s.pct)) + '%"></i></div>' +
       '<div class="ps-trait-m">' + esc(q("Mean", "المتوسط") + " " + s.mean.toFixed(1) + " / 5 · " + (isAr() ? b.ar : b.en)) + '</div></div>';
   }).join("");
@@ -385,11 +386,11 @@ function viewResult(who, res) {
     '<p class="q-ind">' + esc(whoName(who)) + when + '</p>' +
     '<div class="trgrid">' + cards + '</div>' +
     '<p class="q-ind">' + esc(q(
-      "Each score is the mean of that trait's 10 items after reverse scoring the negatively keyed ones. The percentile is the share of the reference sample that scored at or below the same mean.",
-      "كل درجة هي متوسط أسئلة السمة العشرة بعد عكس الأسئلة السلبية. والمئين هو نسبة العينة المرجعية التي حصلت على نفس المتوسط أو أقل.")) + '</p>' +
+      "Each score is the mean of that trait's 10 items after reverse scoring the negatively keyed ones. The share below you is the share of the reference sample that scored at or below the same mean.",
+      "كل درجة هي متوسط أسئلة السمة العشرة بعد عكس الأسئلة السلبية. ونسبة اللي أقل منك هي نسبة العينة المرجعية اللي درجتها أقل من درجتك أو زيها.")) + '</p>' +
     '<p class="ps-meta">' + esc(q(
-      "Percentiles compare your score with " + fmtN(NORM.n) + " complete responses to the same 50 items, collected online between 2016 and 2018. That sample is international and self-selected.",
-      "المئين يقارن درجتك بـ " + fmtN(NORM.n) + " استجابة كاملة لنفس الأسئلة الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم."
+      "The share below you is calculated from " + fmtN(NORM.n) + " complete responses to the same 50 items, collected online between 2016 and 2018. That sample is international and self-selected.",
+      "نسبة اللي أقل منك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس الأسئلة الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم."
     )) + '</p>' +
     '<div class="note" style="margin-top:12px">' + esc(q(
       "Development and feedback only: no type, no pass/fail, and not a hiring cut score.",
@@ -652,7 +653,7 @@ var DOC_CSS = [
   '.acdoc.capture h1{font-size:26px}.acdoc.capture h2{font-size:18px}',
   '.acdoc.capture .crow{padding:17px 0}',
   '.acdoc.capture.p1 .crow{padding:24px 0}',
-  '.acdoc.capture .ctext{width:212px}.acdoc.capture .cname{font-size:14.5px}.acdoc.capture .cmeta{font-size:11.5px}',
+  '.acdoc.capture .ctext{width:266px}.acdoc.capture .cname{font-size:14.5px}.acdoc.capture .cmeta{font-size:11.5px}',
   '.acdoc.capture .ctrack{height:14px}.acdoc.capture .cdot{width:16px;height:16px}.acdoc.capture .cmean{height:23px}',
   '.acdoc.capture .ptrack{height:7px;margin-top:8px}',
   '.acdoc.capture .dkey{font-size:11.5px;gap:4px 18px}',
@@ -708,9 +709,9 @@ function chartRow(t, res) {
   var lo = (t === sortedByPct(res)[0]);
   return '<div class="crow"><div class="ctext">' +
     '<div class="cname' + (lo ? ' lo' : '') + '">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</div>' +
-    '<div class="cmeta">' + esc(q("your mean ", "متوسطك ")) + s.mean.toFixed(1) +
+    '<div class="cmeta">' + esc(q("your score ", "درجتك ")) + s.mean.toFixed(1) +
       ' · ' + esc(q("sample mean ", "متوسط العينة ")) + sm.toFixed(1) +
-      ' · ' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + '</div>' +
+      ' · ' + esc(belowLabel(s.pct)) + '</div>' +
     '</div><div class="cchart">' +
     '<div class="ctrack"><i class="cfill" style="width:' + spos.toFixed(1) + '%"></i>' +
       '<i class="cdot" style="inset-inline-start:' + spos.toFixed(1) + '%"></i>' +
@@ -721,7 +722,7 @@ function chartRow(t, res) {
 function docKey() {
   return '<div class="dkey">' +
     '<span><i class="k1"></i>' + esc(q("your score, out of 5", "درجتك من 5")) + '</span>' +
-    '<span><i class="k2"></i>' + esc(q("your percentile", "مئينك")) + '</span>' +
+    '<span><i class="k2"></i>' + esc(q("the share below you", "نسبة اللي أقل منك")) + '</span>' +
     '<span><i class="k3"></i>' + esc(q("sample mean", "متوسط العينة")) + '</span>' +
     '</div>';
 }
@@ -742,8 +743,8 @@ function docExplain() {
 function docHowTo() {
   return '<div class="dhowto"><div class="dh">' + esc(q("How to read the chart", "كيف تُقرأ الرسوم")) + '</div>' +
     '<div class="dli">• <b>' + esc(q("Your score", "درجتك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Your percentile", "مئينك")) + ':</b> ' + esc(q("the share of the sample that scored at or below your mean on that trait.", "نسبة من في العينة حصلوا على متوسطك أو أقل في هذه السمة.")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Longer is higher", "كل ما الشريط أطول")) + ':</b> ' + esc(q("on both bars: the gold bar is your score out of 5, the navy bar is your percentile out of 100.", "في الشريطين: الذهبي درجتك من 5، والكحلي مئينك من 100.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("The share below you", "نسبة اللي أقل منك")) + ':</b> ' + esc(q("the share of people in the sample whose score is below yours or the same as yours.", "نسبة الناس في العينة اللي درجتهم أقل منك أو زي درجتك.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Longer is higher", "كل ما الشريط أطول")) + ':</b> ' + esc(q("on both bars: the gold bar is your score out of 5, the navy bar is the share below you out of 100.", "في الشريطين: الذهبي درجتك من 5، والكحلي نسبة اللي أقل منك من 100.")) + '</div>' +
     '</div>';
 }
 function docSummary(res) {
@@ -751,7 +752,7 @@ function docSummary(res) {
   function line(t, lbl) {
     return '<div class="dsrow"><span class="dsl">' + esc(lbl) + '</span><span class="dsv">' +
       esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span><span class="dsp">' +
-      esc(q("percentile ", "المئين ")) + pctLabel(res.traits[t].pct) + '</span></div>';
+      esc(belowLabel(res.traits[t].pct)) + '</span></div>';
   }
   return '<div class="dsummary">' +
     line(hi, q("Strongest", "الأقوى")) + line(lo, q("The gap to work on first", "أول فجوة للعمل عليها")) +
@@ -761,14 +762,14 @@ function docSummary(res) {
 }
 function docNorm() {
   return '<p class="dnorm">' + esc(q(
-    "Percentiles compare this score with " + fmtN(NORM.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
-    "المئين يقارن هذه الدرجة بعينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
+    "The share below you is calculated from " + fmtN(NORM.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
+    "نسبة اللي أقل منك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
 }
 function docGap(t, res) {
   var meta = metaOf(currentWho());
   var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
   return '<div class="dgap"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-    '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
+    '<span class="dtm">' + esc(belowLabel(s.pct)) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
     '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
     '<p class="dwhat">' + esc(roleLine(t, pos, meta)) + '</p>' +
     '<p class="dstep"><b>' + esc(q("A step this week:", "خطوة هذا الأسبوع:")) + '</b> ' + esc(stepLine(t, pos, meta)) + '</p></div>';
@@ -777,7 +778,7 @@ function docTrait(t, res) {
   var meta = metaOf(currentWho());
   var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
   return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-    '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
+    '<span class="dtm">' + esc(belowLabel(s.pct)) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
     '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
     '<p class="dwhat">' + esc(roleLine(t, pos, meta)) + '</p></div>';
 }
@@ -785,7 +786,7 @@ function docStep(t, res) {
   var meta = metaOf(currentWho());
   var s = res.traits[t], pos = pos3(s.pct);
   return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-    '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + '</span></div>' +
+    '<span class="dtm">' + esc(belowLabel(s.pct)) + '</span></div>' +
     '<p class="dstep">' + esc(stepLine(t, pos, meta)) + '</p></div>';
 }
 function docChallenge(who) {
