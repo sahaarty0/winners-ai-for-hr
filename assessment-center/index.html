@@ -396,6 +396,7 @@ html[dir="rtl"] #stage::after {left:50%;}
 <script src="./exercise-generator.js"></script>
 <script src="./report-enhancements.js?v=3.0.4"></script>
 <script src="./assessment-quality.js?v=3.0.3"></script>
+<script src="./personality.js?v=1.0.0"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -1715,11 +1716,13 @@ function renderStepper() {
     const locked = n > (state.maxStage || 1);
     return `<button class="step ${(state.maxStage || 1) > n && state.stage !== n ? "done" : ""} ${locked ? "locked" : ""}" data-go="${n}" ${locked ? 'disabled aria-disabled="true"' : ''} ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
   };
-  const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧","٨"] : [1,2,3,4,5,6,7,8];
+  const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧","٨","٩"] : [1,2,3,4,5,6,7,8,9];
   const stages = T[state.lang].stages, mgrLocked = (state.maxStage || 1) < 5 || ["assessor","candidate","line_manager"].includes(acRole);
   const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[6]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
+  // Personality has no prerequisites, so it is always open, even before the wizard reaches it.
+  const pers = `<button class="step" data-go="7" ${state.stage === 7 ? 'aria-current="step"' : ''}><span class="num">${nums[8]}</span><span class="lbl">${esc(state.lang === "ar" ? "الشخصية" : "Personality")}</span></button>`;
   const tools = ["assessor","candidate","line_manager"].includes(acRole) ? "" : `<div class="side-tools">${acRole === "admin" ? `<button class="step-tool" id="accessBtn">${esc(state.lang === "ar" ? "طلبات الوصول" : "Access requests")}</button>` : ""}<button class="step-tool" id="portfolioBtn">${esc(state.lang === "ar" ? "التقارير التجميعية" : "Consolidated Reports")}</button><a class="step-tool" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download>${esc(state.lang === "ar" ? "نماذج للطباعة" : "Printable Forms")}</a></div>`;
-  $("stepper").innerHTML = stepBtn(0, nums[0], state.lang === "ar" ? "الطلب" : "Request") + stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[7] : nums[i + 1], label)).join("") + tools;
+  $("stepper").innerHTML = stepBtn(0, nums[0], state.lang === "ar" ? "الطلب" : "Request") + stages.map((label, i) => (i === 5 ? mgr : "") + stepBtn(i + 1, i === 5 ? nums[7] : nums[i + 1], label)).join("") + pers + tools;
 }
 function navHtml(nextLabel, canNext = true) {
   return `<div class="nav"><button class="ghost" data-prev ${state.stage === 0 ? "disabled" : ""}>${esc(t("back"))}</button>
@@ -1794,10 +1797,11 @@ async function acCandidatePortal(){
  $("stage").querySelectorAll("[data-qsubmit]").forEach(btn=>btn.onclick=async()=>{const [i,j]=btn.dataset.qsubmit.split("_").map(Number),p=r.projects[i],e=p.exercises[j],key=i+"_"+j;btn.disabled=true;try{await acCall({action:"candidateSubmit",project_id:p.id,candidate_id:p.candidate_id,exercise_id:e.id,response:$("qResponse"+key).value});await acCandidatePortal();}catch(err){$("qSubmitMsg"+key).textContent=err.message;btn.disabled=false;}});
 }
 
+function rPers() { if (window.ACPersonality) return window.ACPersonality.stage(); $("stage").innerHTML = '<div class="card"><p class="warnbox">personality.js not loaded</p></div>'; }
 function render() {
   document.body.dataset.acStage = String(state.stage ?? 1);
   renderStepper();
-  const fn = [r0, r1, r2, r3, r4, r5, r6][state.stage];
+  const fn = [r0, r1, r2, r3, r4, r5, r6, rPers][state.stage];
   fn();
   qualityPanel();
   window.scrollTo({ top: 0 });
@@ -3016,11 +3020,11 @@ let dbRef;
 async function getDb() { if (acCfg().url && acRole) return acShim(); if (dbRef !== undefined) return dbRef; try { dbRef = window.claude ? await claude.use("db") : null; } catch (_) { dbRef = null; } return dbRef; }
 function snapshotState() {
   const s = state;
-  return JSON.stringify({ v: s.schemaVersion||3, quality:s.quality||null, company: s.company, request: s.request, reqDept: s.reqDept, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, coSched:s.coSched||{}, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId });
+  return JSON.stringify({ v: s.schemaVersion||3, quality:s.quality||null, company: s.company, request: s.request, reqDept: s.reqDept, dept: s.dept, title: s.title, required: s.required, manual: [...s.manual], customCompetencies:s.customCompetencies, jobProposal:s.jobProposal, exerciseDesign:currentExerciseDesign(), exerciseContext:s.exerciseContext||"", selComps: [...s.selComps], selEx: [...s.selEx], matrix: s.matrix, indicatorPlan:s.indicatorPlan, designInit: s.designInit, candidates: s.candidates, assessors: s.assessors, sched: s.sched, coSched:s.coSched||{}, notes: s.notes, ratings: s.ratings, final: s.final, checks: s.checks, startTime: s.startTime, method: s.method, nextId: s.nextId, personality: s.personality || null });
 }
 function restoreState(json) {
   const o = JSON.parse(json);
-  Object.assign(state, { schemaVersion:o.v||2,quality:o.quality||null,evidenceRecords:o.evidenceRecords||[], company: o.company || "Winners", request: o.request || { branch: "", admin: "", depts: [] }, reqDept: o.reqDept || "", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, coSched:o.coSched||{}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, cand: null, ex: null, asr: "", ai: {} });
+  Object.assign(state, { schemaVersion:o.v||2,quality:o.quality||null,evidenceRecords:o.evidenceRecords||[], company: o.company || "Winners", request: o.request || { branch: "", admin: "", depts: [] }, reqDept: o.reqDept || "", dept: o.dept, title: o.title, required: o.required || {}, manual: new Set(o.manual || []), customCompetencies:o.customCompetencies || [], jobProposal:o.jobProposal||null, exerciseDesign:o.exerciseDesign||null, exerciseContext:o.exerciseContext||o.exerciseDesign?.context||"", legacyExerciseDesign:!o.exerciseDesign, jobCandidateProposal:null, jobReading:false, jobSourceText:"", jobFileName:"", jobSourceKind:o.jobProposal?.kind||"JD", selComps: new Set(o.selComps || []), selEx: new Set(o.selEx || []), matrix: o.matrix || {}, indicatorPlan:o.indicatorPlan || {}, designInit: !!o.designInit, candidates: o.candidates || [], assessors: o.assessors || [], sched: o.sched || {}, coSched:o.coSched||{}, notes: o.notes || {}, ratings: o.ratings || {}, final: o.final || {}, checks: o.checks || {}, startTime: o.startTime || "09:00", method: o.method || "CAR", nextId: o.nextId || 1, personality: o.personality || null, cand: null, ex: null, asr: "", ai: {} });
   installCustomCompetencies();
   state.predicted = predictProfile(state.title, state.dept);
 }
@@ -3326,6 +3330,7 @@ function flash(msg) { const el = document.createElement("div"); el.className = "
 function go(n) {
   // guided wizard: a later step opens only after the previous one is completed
   const reach = state.maxStage || 1;
+  if (n === 7) { state.stage = 7; render(); window.scrollTo && window.scrollTo({ top: 0, behavior: "smooth" }); return; } // personality is always reachable
   if (n > state.stage) {
     if (n > Math.max(reach, state.stage + 1)) return;
     const why = canLeave(n); if (why) { flash(why); return; }
