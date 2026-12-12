@@ -623,7 +623,7 @@ var DOC_CSS = [
   '.acdoc .dstep b{color:#0B1F3A}',
   '.acdoc .dnorm{font-size:.72rem;color:#6b7789;margin:10px 0 0}',
   '.acdoc .dlimits{background:#f7f9fc;border-radius:10px;padding:10px 12px;font-size:.76rem;color:#3a4a63;margin:12px 0 0}',
-  '.acdoc .dlimits ul{margin:0;padding:0;list-style:disc inside}',
+
   '.acdoc .dcta{border:1px solid #c9d3e0;border-radius:10px;padding:12px;margin:14px 0 0;font-size:.84rem}',
   '.acdoc .dbtn{display:inline-block;margin-top:8px;background:#0B1F3A;color:#fff;font-weight:700;font-size:.84rem;padding:8px 18px;border-radius:8px;text-decoration:none}',
   '.acdoc.capture{width:794px;min-height:1123px;padding:58px 50px;border:none;border-radius:0;font-size:16px;line-height:1.8;position:relative}',
@@ -647,7 +647,7 @@ var DOC_CSS = [
   '.acdoc.capture .dsummary{font-size:14px}.acdoc.capture .dexpl{font-size:12.5px}.acdoc.capture .dsnote{font-size:11.5px}',
   '.acdoc .dhowto{border:1px solid #e2e8f2;border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:.8rem;color:#3a4a63}',
   '.acdoc .dhowto .dh{font-size:.72rem;font-weight:700;color:#B08500;margin-bottom:4px}',
-  '.acdoc .dhowto ul{margin:0;padding:0;list-style:disc inside}',
+  '.acdoc .dli{margin-bottom:3px}',
   '.acdoc .dhowto li{margin-bottom:3px}',
   '.acdoc.capture .dhowto{font-size:13px}.acdoc.capture .dhowto .dh{font-size:12px}',
   '.acdoc .dquote{background:#f7f9fc;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.84rem;color:#0B1F3A}',
@@ -691,11 +691,11 @@ function docExplain() {
     "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: 3.7 للانفتاح والتخيّل، و2.8 للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
 }
 function docHowTo() {
-  return '<div class="dhowto"><div class="dh">' + esc(q("How to read the table", "كيف تُقرأ الجدول")) + '</div><ul>' +
-    '<li><b>' + esc(q("Your mean", "متوسطك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</li>' +
-    '<li><b>' + esc(q("Sample mean", "متوسط العينة")) + ':</b> ' + esc(q("the same average in the reference sample, so the two columns are read side by side.", "المتوسط نفسه في العينة المرجعية، فالمقارنة تُقرأ بين العمودين جنبًا إلى جنب.")) + '</li>' +
-    '<li><b>' + esc(q("Percentile", "المئين")) + ':</b> ' + esc(q("the share of the sample that scored at or below your mean on that trait.", "نسبة من في العينة حصلوا على متوسطك أو أقل في هذه السمة.")) + '</li>' +
-    '</ul></div>';
+  return '<div class="dhowto"><div class="dh">' + esc(q("How to read the table", "كيف يُقرأ الجدول")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Your mean", "متوسطك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Sample mean", "متوسط العينة")) + ':</b> ' + esc(q("the same average in the reference sample, so the two columns are read side by side.", "المتوسط نفسه في العينة المرجعية، فالمقارنة تُقرأ بين العمودين جنبًا إلى جنب.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Percentile", "المئين")) + ':</b> ' + esc(q("the share of the sample that scored at or below your mean on that trait.", "نسبة من في العينة حصلوا على متوسطك أو أقل في هذه السمة.")) + '</div>' +
+    '</div>';
 }
 function docSummary(res) {
   var hi = sortedByPct(res)[TRAITS.length - 1], lo = sortedByPct(res)[0];
@@ -748,10 +748,10 @@ function docChallenge(who) {
   return '<div class="dquote"><span>' + esc(lbl) + '</span>«' + esc(ch) + '»</div>';
 }
 function docLimits() {
-  return '<div class="dlimits"><ul>' +
-    '<li>' + esc(q("Development and feedback only: no type, no pass/fail, and not a hiring cut score.", "للتطوير والتغذية الراجعة فقط: بلا تصنيف نمطي، وبلا نجاح أو رسوب، وليس درجة قطع للتوظيف.")) + '</li>' +
-    '<li>' + esc(q("The result describes how these statements were answered today, not ability, potential or mental health.", "النتيجة تصف كيف أُجيب على هذه العبارات اليوم، ولا تقيس القدرة ولا الإمكانات ولا الصحة النفسية.")) + '</li>' +
-    '</ul></div>';
+  return '<div class="dlimits">' +
+    '<div class="dli">• ' + esc(q("Development and feedback only: no type, no pass/fail, and not a hiring cut score.", "للتطوير والتغذية الراجعة فقط: بلا تصنيف نمطي، وبلا نجاح أو رسوب، وليس درجة قطع للتوظيف.")) + '</div>' +
+    '<div class="dli">• ' + esc(q("The result describes how these statements were answered today, not ability, potential or mental health.", "النتيجة تصف كيف أُجيب على هذه العبارات اليوم، ولا تقيس القدرة ولا الإمكانات ولا الصحة النفسية.")) + '</div>' +
+    '</div>';
 }
 function docCta() {
   if (!CTA_URL || CTA_URL === "#booking") return "";
