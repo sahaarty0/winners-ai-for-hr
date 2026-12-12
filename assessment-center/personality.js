@@ -757,8 +757,8 @@ function docHeader(sub, badge) {
 function docExplain(tbl) {
   var T = tbl || NORM;
   return '<p class="dexpl">' + esc(q(
-    "Each trait is compared with its own average in the sample, and those averages differ: " + T.means.O.toFixed(1) + " for openness, " + T.means.ES.toFixed(1) + " for emotional stability. That is why 3.0 in openness sits low and 2.8 in emotional stability sits in the middle.",
-    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: " + T.means.O.toFixed(1) + " للانفتاح والتخيّل، و" + T.means.ES.toFixed(1) + " للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
+    "Each trait is compared with its own average in the sample, and those averages differ: " + T.means.O.toFixed(1) + " for openness, " + T.means.ES.toFixed(1) + " for emotional stability. That is why the same score out of 5 can read differently on two traits.",
+    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: " + T.means.O.toFixed(1) + " للانفتاح والتخيّل، و" + T.means.ES.toFixed(1) + " للاستقرار الانفعالي. عشان كده الدرجة نفسها من 5 ممكن تتقرأ غير على سمتين مختلفتين.")) + '</p>';
 }
 function docHowTo(free) {
   return '<div class="dhowto"><div class="dh">' + esc(q("How to read the chart", "كيف تُقرأ الرسوم")) + '</div>' +
