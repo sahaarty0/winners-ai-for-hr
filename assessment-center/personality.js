@@ -104,6 +104,62 @@ var NORM = {
 /* The comparison table for the free twenty. Same rows, same years, same four
    statements per trait that the free part actually asks, so a four-item mean is
    read against four-item means. Built 12 December from the same raw file. */
+/* The public submission. One constant so the exec URL changes in one place.
+   Nothing here can block the report: every failure is logged and swallowed. */
+var SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec";
+function deviceId() {
+  try {
+    var k = "ac_device_id", v = localStorage.getItem(k);
+    if (v && /^[a-z0-9]{16,64}$/.test(v)) return v;
+    var a = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    v = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    localStorage.setItem(k, v);
+    return v;
+  } catch (e) { return "no-store"; }
+}
+var SUBMITTED = {};
+function submitPersonality(who) {
+  try {
+    var a = answersOf(who);
+    if (!a || a.indexOf(null) >= 0) return;            // only the completed fifty
+    var m = metaOf(who);
+    var email = String(m.email || "").trim().toLowerCase();
+    var key = who + "|" + email;
+    if (SUBMITTED[key]) return;
+    SUBMITTED[key] = 1;
+    var sc = scoreAnswers(a), body = {
+      action: "submitPersonalityPublic",
+      name: String(m.name || "").trim(),
+      email: email,
+      lang: isAr() ? "ar" : "en",
+      answers: a.map(function (v) { return Number(v); }),
+      scores: {}, pcts: {},
+      norm: "osp_ipip50_2018_n874434",
+      norm4: "osp_ipip50_2018_n874434_four",
+      ua: deviceId(),
+      hp: (document.getElementById("psHp") || {}).value || ""
+    };
+    TRAITS.forEach(function (t) {
+      var s = sc.traits[t];
+      body.scores[t] = (s && s.mean != null) ? Number(s.mean.toFixed(3)) : null;
+      body.pcts[t] = (s && s.pct != null) ? Math.round(s.pct) : null;
+    });
+    postPersonality(body, 1);
+  } catch (e) { try { console.warn("personality submit skipped:", e && e.message); } catch (_) {} }
+}
+function postPersonality(body, tries) {
+  try {
+    fetch(SUBMIT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), keepalive: true })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "rejected"); })
+      .catch(function (err) {
+        try { console.warn("personality submit failed:", (err && err.message) || err); } catch (_) {}
+        if (tries > 0) setTimeout(function () { postPersonality(body, tries - 1); }, 2500);
+      });
+  } catch (e) { try { console.warn("personality submit failed:", e && e.message); } catch (_) {} }
+}
+
 var NORM4 = {
   n: 874434,
   source: "Open-Source Psychometrics Project, IPIP-50, online 2016-2018; four statements per trait",
@@ -323,6 +379,7 @@ function viewIntro(who, res) {
       '<label for="psEmail">' + esc(q("Your email", "إيميلك")) + ' <b>*</b></label>' +
       '<input id="psEmail" type="email" inputmode="email" dir="ltr" maxlength="120" value="' + esc(meta.email || "") + '" placeholder="name@company.com">' +
       '<p class="ps-meta" id="psReqMsg" style="color:#B08500;min-height:1em"></p>' +
+      '<input id="psHp" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">' +
       '<label for="psJob">' + esc(q("Job title", "المسمى الوظيفي")) + '</label>' +
       '<input id="psJob" type="text" maxlength="60" value="' + esc(meta.job || "") + '" placeholder="' + esc(q("e.g. HR manager", "مثال: مدير موارد بشرية")) + '">' +
       '<label for="psSector">' + esc(q("Sector", "القطاع")) + '</label>' +
@@ -339,6 +396,7 @@ function viewIntro(who, res) {
         }).join("") +
       '</select>' +
       '<p class="ps-meta">' + esc(q("Name and email are required. The four below are optional: they are what lets the report talk about your work rather than about people in general.", "الاسم والإيميل مطلوبين. الأربعة اللي تحت اختيارية، وهي اللي بتخلي التقرير يتكلم عن شغلك مش عن الناس بشكل عام.")) + '</p>' +
+      '<p class="ps-meta">' + esc(q("When you finish the fifty, your answers and scores are saved with your name and email so the report can be sent to you. Development and feedback only; never sold.", "لما تخلص الخمسين، إجاباتك ودرجاتك بتتحفظ مع اسمك وإيميلك عشان التقرير يوصلك. للتطوير والتغذية الراجعة فقط، ومش بتتباع لأي جهة.")) + '</p>' +
     '</div>' +
     sel +
     '<div class="ps-actions"><button type="button" class="primary" id="psStart">' +
@@ -468,6 +526,7 @@ function bind(host) {
       ui.timer = setTimeout(function () {
         var a = answersOf(who);
         var ans = 0; for (var k = 0; k < a.length; k++) if (a[k]) ans++;
+        if (ans === ITEMS.length) submitPersonality(who);   // fire and forget; never blocks the report
         if (ans >= FREE && ans < ITEMS.length && !ui.cont) ui.view = "auto";   // the gate at 20
         else if (ui.idx < ITEMS.length - 1) ui.idx += 1;
         else { var miss = firstUnanswered(a); if (a[ITEMS.length - 1] && a.indexOf(null) < 0) ui.view = "auto"; else ui.idx = miss; }
