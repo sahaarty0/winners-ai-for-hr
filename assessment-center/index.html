@@ -2820,6 +2820,27 @@ async function acGateRequest() {
   } catch (e) { m.textContent = ql("Could not send the request: ", "تعذر إرسال الطلب: ") + (e.message === "too_many_requests" ? ql("too many pending requests, try later.", "عدد الطلبات كبير حاليًا، حاول لاحقًا.") : e.message); }
   $("gReq").disabled = false;
 }
+function acFreeOpen() {
+  /* An anonymous visitor lands on the personality stage. The other eight stages
+     call acGateShow() from go(), so the door is one click away and never in the way. */
+  if ($("gate")) $("gate").hidden = true;
+  if ($("workspaceLayout")) $("workspaceLayout").hidden = false;
+  document.querySelectorAll(".about").forEach(d => d.hidden = false);
+  state.stage = 7;
+  render();
+  var host = $("stage");
+  if (host && !document.getElementById("freeNote")) {
+    var bar = document.createElement("div");
+    bar.id = "freeNote"; bar.className = "warnbox"; bar.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0";
+    var txt = document.createElement("span");
+    txt.textContent = ql("The personality stage is open to everyone. The other eight stages need access.", "مرحلة الشخصية مفتوحة للجميع. المراحل التمانية التانية تحتاج وصول.");
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "ghost"; btn.textContent = ql("Request access", "طلب الوصول");
+    btn.onclick = function () { acGateShow(); };
+    bar.appendChild(txt); bar.appendChild(btn);
+    host.insertBefore(bar, host.firstChild);
+  }
+}
 function acGateHide() { if (!$("gate")) return; $("gate").hidden = true; $("workspaceLayout").hidden = false; document.querySelectorAll(".about").forEach(d => d.hidden = false); }
 const acCfg = () => { try { return { url: localStorage.getItem("ac_backend_url") || "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
 let acRole = "", acIdToken = "", acCatalog = null;
@@ -3331,6 +3352,8 @@ function canLeave(n) {
 }
 function flash(msg) { const el = document.createElement("div"); el.className = "warnbox"; el.textContent = msg; $("stage").prepend(el); setTimeout(() => el.remove(), 2400); }
 function go(n) {
+  // The free twenty are open to everyone; the other eight stages stay behind the door.
+  if (ACGATED && !acIdToken && n !== 7) { acGateShow(); return; }
   // guided wizard: a later step opens only after the previous one is completed
   const reach = state.maxStage || 1;
   if (n === 7) { state.stage = 7; render(); window.scrollTo && window.scrollTo({ top: 0, behavior: "smooth" }); return; } // personality is always reachable
@@ -3354,7 +3377,8 @@ document.addEventListener("click", e => {
 try { const s = localStorage.getItem("ac_lang"); if (s === "ar" || s === "en") state.lang = s; } catch (_) {}
 state.title = T[state.lang].sampleTitle;
 applyPrediction(); applyStatic(); render();
-if(ACGATED)acGateShow(); else if(new URLSearchParams(window.location.search).get("report")==="portfolio")openPortfolio();
+if (ACGATED && !acIdToken) { try { acFreeOpen(); } catch (_) { acGateShow(); } }
+else if(new URLSearchParams(window.location.search).get("report")==="portfolio")openPortfolio();
 </script>
 </body>
 </html>
