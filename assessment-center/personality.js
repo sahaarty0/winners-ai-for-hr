@@ -317,7 +317,12 @@ function viewIntro(who, res) {
     '<p class="q-ind">' + esc(q(
       "Rate how accurately each statement describes you as you generally are now, not as you would like to be. Answer for yourself; the result is a description, not a judgement.",
       "قيّم مدى انطباق كل عبارة عليك كما أنت الآن في الغالب، وليس كما تحب أن تكون. جاوب عن نفسك؛ والنتيجة وصف، مش حكم.")) + '</p>' +
-    '<div class="ps-form"><div class="ps-form-h">' + esc(q("Before you start — four short answers", "قبل ما تبدأ — أربع إجابات قصيرة")) + '</div>' +
+    '<div class="ps-form"><div class="ps-form-h">' + esc(q("Before you start — your name and email, then four short answers", "قبل ما تبدأ — اسمك وإيميلك، وبعدهم أربع إجابات قصيرة")) + '</div>' +
+      '<label for="psName">' + esc(q("Your name", "اسمك")) + ' <b>*</b></label>' +
+      '<input id="psName" type="text" maxlength="60" value="' + esc(meta.name || "") + '" placeholder="' + esc(q("As you want it on the report", "زي ما تحب يظهر في التقرير")) + '">' +
+      '<label for="psEmail">' + esc(q("Your email", "إيميلك")) + ' <b>*</b></label>' +
+      '<input id="psEmail" type="email" inputmode="email" dir="ltr" maxlength="120" value="' + esc(meta.email || "") + '" placeholder="name@company.com">' +
+      '<p class="ps-meta" id="psReqMsg" style="color:#B08500;min-height:1em"></p>' +
       '<label for="psJob">' + esc(q("Job title", "المسمى الوظيفي")) + '</label>' +
       '<input id="psJob" type="text" maxlength="60" value="' + esc(meta.job || "") + '" placeholder="' + esc(q("e.g. HR manager", "مثال: مدير موارد بشرية")) + '">' +
       '<label for="psSector">' + esc(q("Sector", "القطاع")) + '</label>' +
@@ -333,7 +338,7 @@ function viewIntro(who, res) {
           return '<option value="' + o[0] + '"' + (genderOf(meta) === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>';
         }).join("") +
       '</select>' +
-      '<p class="ps-meta">' + esc(q("All four are optional. They are what lets the report talk about your work rather than about people in general.", "الأربعة اختيارية. وهي اللي بتخلي التقرير يتكلم عن شغلك، مش عن الناس بشكل عام.")) + '</p>' +
+      '<p class="ps-meta">' + esc(q("Name and email are required. The four below are optional: they are what lets the report talk about your work rather than about people in general.", "الاسم والإيميل مطلوبين. الأربعة اللي تحت اختيارية، وهي اللي بتخلي التقرير يتكلم عن شغلك مش عن الناس بشكل عام.")) + '</p>' +
     '</div>' +
     sel +
     '<div class="ps-actions"><button type="button" class="primary" id="psStart">' +
@@ -470,7 +475,15 @@ function bind(host) {
       }, 170);
       return;
     }
-    if (t.closest && t.closest("#psStart")) { var st = answersOf(currentWho()); var an = 0; for (var z = 0; z < st.length; z++) if (st[z]) an++; if (an >= FREE) ui.cont = true; goToItem(firstUnanswered(st)); return; }
+    if (t.closest && t.closest("#psStart")) {
+      var whoNow = currentWho(), mNow = metaOf(whoNow), msg = document.getElementById("psReqMsg");
+      var nm = String(mNow.name || "").trim(), em = String(mNow.email || "").trim().toLowerCase();
+      if (nm.length < 2) { if (msg) msg.textContent = q("Please write your name.", "اكتب اسمك من فضلك."); var f1 = document.getElementById("psName"); if (f1) f1.focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { if (msg) msg.textContent = q("Please write a valid email address.", "اكتب إيميل صحيح من فضلك."); var f2 = document.getElementById("psEmail"); if (f2) f2.focus(); return; }
+      if (msg) msg.textContent = "";
+      setMeta(whoNow, { name: nm, email: em });
+      var st = answersOf(whoNow); var an = 0; for (var z = 0; z < st.length; z++) if (st[z]) an++; if (an >= FREE) ui.cont = true; goToItem(firstUnanswered(st)); return;
+    }
     if (t.closest && t.closest("#psPrev")) { goToItem(ui.idx - 1); return; }
     if (t.closest && t.closest("#psDone")) { ui.view = "auto"; paint(); return; }
     var dl = t.closest ? t.closest("[data-ps-pdf]") : null;
@@ -481,15 +494,17 @@ function bind(host) {
   });
   function saveMetaField(el) {
     var id = el && el.id;
-    if (id === "psJob") setMeta(currentWho(), { job: el.value });
+    if (id === "psName") setMeta(currentWho(), { name: el.value });
+    else if (id === "psEmail") setMeta(currentWho(), { email: String(el.value || "").trim().toLowerCase() });
+    else if (id === "psJob") setMeta(currentWho(), { job: el.value });
     else if (id === "psSector") setMeta(currentWho(), { sector: el.value });
     else if (id === "psChallenge") setMeta(currentWho(), { challenge: el.value });
     else if (id === "psGender") setMeta(currentWho(), { gender: el.value });
   }
-  host.addEventListener("input", function (e) { if (e.target && /^ps(Job|Challenge)$/.test(e.target.id)) saveMetaField(e.target); });
+  host.addEventListener("input", function (e) { if (e.target && /^ps(Name|Email|Job|Challenge)$/.test(e.target.id)) saveMetaField(e.target); });
   host.addEventListener("change", function (e) {
     if (e.target && e.target.id === "psWho") { ui.who = e.target.value; ui.view = "auto"; ui.cont = false; paint(); return; }
-    if (e.target && /^ps(Job|Sector|Challenge|Gender)$/.test(e.target.id)) saveMetaField(e.target);
+    if (e.target && /^ps(Name|Email|Job|Sector|Challenge|Gender)$/.test(e.target.id)) saveMetaField(e.target);
   });
 }
 
