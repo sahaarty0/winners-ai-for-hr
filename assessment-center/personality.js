@@ -90,15 +90,14 @@ var ITEMS = [
 var NORM = {
   n: 874434,
   source: "Open-Source Psychometrics Project, IPIP-50, online 2016-2018",
-  means: {"E": 2.959, "A": 3.774, "C": 3.366, "ES": 2.933, "O": 3.899},
-  sds: {"E": 0.91, "A": 0.729, "C": 0.737, "ES": 0.859, "O": 0.63},
-  // pct[t][k] = percent of the reference sample scoring at or below (1 + 0.1*k)
+  means: {E: 2.959, A: 3.612, C: 3.241, ES: 2.804, O: 3.658},
+  sds: {E: 0.910, A: 0.587, C: 0.659, ES: 0.383, O: 0.400},
   pct: {
     E: [0.7, 1.4, 2.3, 3.3, 4.8, 6.3, 8.2, 10.2, 12.5, 15.0, 17.9, 20.8, 24.1, 27.4, 31.0, 34.5, 38.3, 42.1, 46.1, 49.9, 54.1, 57.8, 61.7, 65.3, 68.9, 72.2, 75.5, 78.6, 81.6, 84.3, 86.8, 89.1, 91.2, 93.0, 94.6, 95.9, 97.1, 98.0, 98.8, 99.4, 100.0],
-    A: [0.1, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8, 1.1, 1.4, 1.8, 2.3, 2.9, 3.6, 4.4, 5.4, 6.6, 7.9, 9.5, 11.3, 13.4, 15.9, 18.7, 21.9, 25.4, 29.5, 33.8, 38.6, 43.7, 49.3, 54.9, 60.8, 66.4, 71.9, 76.8, 81.6, 85.8, 90.0, 93.1, 96.0, 98.1, 100.0],
-    C: [0.0, 0.1, 0.1, 0.2, 0.4, 0.6, 0.9, 1.4, 2.0, 2.8, 3.9, 5.2, 7.0, 8.9, 11.4, 14.1, 17.4, 20.9, 24.9, 29.2, 34.0, 38.7, 43.8, 48.8, 54.0, 58.9, 63.8, 68.5, 73.1, 77.1, 81.1, 84.4, 87.6, 90.2, 92.6, 94.5, 96.3, 97.5, 98.5, 99.2, 100.0],
-    ES: [0.5, 1.0, 1.6, 2.4, 3.7, 5.1, 6.8, 8.7, 11.2, 13.8, 16.7, 19.8, 23.3, 26.9, 30.8, 34.6, 38.8, 42.9, 47.2, 51.3, 55.7, 59.7, 63.8, 67.6, 71.4, 74.9, 78.3, 81.4, 84.3, 86.8, 89.2, 91.1, 93.0, 94.5, 95.8, 96.8, 97.9, 98.6, 99.1, 99.5, 100.0],
-    O: [0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.2, 0.2, 0.3, 0.5, 0.6, 0.9, 1.3, 1.8, 2.4, 3.3, 4.3, 5.8, 7.5, 10.0, 12.6, 15.9, 19.5, 23.7, 28.2, 33.3, 38.6, 44.5, 50.3, 56.4, 62.3, 68.2, 73.6, 78.9, 83.6, 88.1, 91.7, 94.9, 97.4, 100.0]
+    A: [0.0, 0.0, 0.0, 0.0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.9, 1.3, 1.7, 2.3, 3.0, 4.0, 5.2, 6.7, 8.4, 10.7, 13.3, 16.8, 20.5, 24.9, 29.8, 35.5, 41.6, 48.3, 55.1, 62.2, 68.9, 75.4, 81.1, 86.6, 90.8, 94.6, 97.4, 99.7, 99.9, 100.0, 100.0, 100.0],
+    C: [0.0, 0.0, 0.0, 0.1, 0.2, 0.3, 0.6, 1.0, 1.7, 2.5, 3.7, 5.2, 7.2, 9.6, 12.4, 15.7, 19.6, 23.7, 28.4, 33.4, 39.0, 44.4, 50.1, 55.6, 61.2, 66.5, 71.6, 76.3, 80.8, 84.6, 88.1, 91.0, 93.7, 95.7, 97.4, 98.5, 99.7, 99.9, 100.0, 100.0, 100.0],
+    ES: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.3, 0.6, 1.4, 2.9, 6.5, 11.3, 18.2, 26.5, 36.5, 46.5, 56.7, 65.9, 74.6, 81.3, 87.0, 91.2, 94.5, 96.6, 98.1, 99.0, 99.8, 99.9, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
+    O: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.2, 0.3, 0.5, 0.8, 1.3, 2.0, 3.2, 5.0, 7.8, 11.2, 15.9, 21.6, 28.6, 36.6, 45.8, 55.1, 65.0, 73.9, 82.5, 89.9, 96.6, 98.8, 99.6, 99.8, 100.0, 100.0, 100.0, 100.0, 100.0]
   }
 };
 
@@ -624,16 +623,33 @@ var DOC_CSS = [
   '.acdoc .dstep b{color:#0B1F3A}',
   '.acdoc .dnorm{font-size:.72rem;color:#6b7789;margin:10px 0 0}',
   '.acdoc .dlimits{background:#f7f9fc;border-radius:10px;padding:10px 12px;font-size:.76rem;color:#3a4a63;margin:12px 0 0}',
-  '.acdoc .dlimits ul{margin:0;padding-inline-start:16px}',
+  '.acdoc .dlimits ul{margin:0;padding:0;list-style:disc inside}',
   '.acdoc .dcta{border:1px solid #c9d3e0;border-radius:10px;padding:12px;margin:14px 0 0;font-size:.84rem}',
   '.acdoc .dbtn{display:inline-block;margin-top:8px;background:#0B1F3A;color:#fff;font-weight:700;font-size:.84rem;padding:8px 18px;border-radius:8px;text-decoration:none}',
-  '.acdoc.capture{width:794px;min-height:1123px;padding:56px 48px;border:none;border-radius:0;font-size:15px;line-height:1.72;position:relative}',
+  '.acdoc.capture{width:794px;min-height:1123px;padding:58px 50px;border:none;border-radius:0;font-size:16px;line-height:1.8;position:relative}',
+  '.acdoc.capture .dsrow{font-size:15px}.acdoc.capture .dsub{font-size:13px}',
+  '.acdoc.capture table.dscores td{padding:8px 8px}.acdoc.capture table.dscores th{padding:8px 8px}',
+  '.acdoc.capture .dsummary{padding:14px 16px}.acdoc.capture .dhowto{padding:14px 16px}',
+  '.acdoc.capture h2{margin-top:22px}',
   '.acdoc.capture h1{font-size:26px}.acdoc.capture h2{font-size:18px}',
   '.acdoc.capture table.dscores{font-size:13px}.acdoc.capture table.dscores th{font-size:11.5px}',
   '.acdoc.capture .dgloss{font-size:13px}.acdoc.capture .dstep{font-size:13.5px}',
   '.acdoc.capture .dnorm{font-size:11.5px}.acdoc.capture .dlimits{font-size:12px}.acdoc.capture .dcta{font-size:13px}',
   '.acdoc.capture .dfoot{position:absolute;bottom:26px;inset-inline:48px;display:flex;justify-content:space-between;font-size:11px;color:#8894a6}',
   '.ps-sheet{margin:14px 0 4px}',
+  '.acdoc .dsummary{border:1px solid #e2e8f2;border-radius:10px;padding:10px 12px;margin:10px 0 4px;background:#fbfcfe}',
+  '.acdoc .dsrow{display:flex;gap:8px;align-items:baseline;font-size:.86rem;margin-bottom:2px}',
+  '.acdoc .dsl{color:#6b7789;min-width:118px}',
+  '.acdoc .dsv{font-weight:700;color:#0B1F3A}',
+  '.acdoc .dsp{color:#244d78;font-size:.8rem}',
+  '.acdoc .dsnote{margin:6px 0 0;font-size:.74rem;color:#6b7789}',
+  '.acdoc .dexpl{font-size:.8rem;color:#244d78;margin:6px 0 0}',
+  '.acdoc.capture .dsummary{font-size:14px}.acdoc.capture .dexpl{font-size:12.5px}.acdoc.capture .dsnote{font-size:11.5px}',
+  '.acdoc .dhowto{border:1px solid #e2e8f2;border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:.8rem;color:#3a4a63}',
+  '.acdoc .dhowto .dh{font-size:.72rem;font-weight:700;color:#B08500;margin-bottom:4px}',
+  '.acdoc .dhowto ul{margin:0;padding:0;list-style:disc inside}',
+  '.acdoc .dhowto li{margin-bottom:3px}',
+  '.acdoc.capture .dhowto{font-size:13px}.acdoc.capture .dhowto .dh{font-size:12px}',
   '.acdoc .dquote{background:#f7f9fc;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.84rem;color:#0B1F3A}',
   '.acdoc .dquote span{display:block;font-size:.68rem;color:#B08500;font-weight:700;margin-bottom:2px}',
   '.acdoc.capture .dquote{font-size:13px}',
@@ -656,6 +672,7 @@ function traitRow(t, res) {
   var s = res.traits[t], b = bandOf(t, res);
   return '<tr><td><b>' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</b></td>' +
     '<td class="num">' + s.mean.toFixed(1) + '</td>' +
+    '<td class="num">' + NORM.means[t].toFixed(1) + '</td>' +
     '<td class="num">' + pctLabel(s.pct) + '</td>' +
     '<td>' + esc(isAr() ? b.ar : b.en) + '</td></tr>';
 }
@@ -665,8 +682,33 @@ function docHeader(sub, badge) {
     '<div class="dsub">' + esc(sub) + (badge ? ' · <b>' + esc(badge) + '</b>' : '') + '</div>';
 }
 function docScores(res) {
-  return '<table class="dscores"><thead><tr><th>' + esc(q("Trait", "السمة")) + '</th><th>' + esc(q("Mean /5", "المتوسط /5")) + '</th><th>' + esc(q("Percentile", "المئين")) + '</th><th>' + esc(q("Position", "الموضع")) + '</th></tr></thead><tbody>' +
+  return '<table class="dscores"><thead><tr><th>' + esc(q("Trait", "السمة")) + '</th><th>' + esc(q("Your mean", "متوسطك")) + '</th><th>' + esc(q("Sample mean", "متوسط العينة")) + '</th><th>' + esc(q("Percentile", "المئين")) + '</th><th>' + esc(q("Position", "الموضع")) + '</th></tr></thead><tbody>' +
     TRAITS.map(function (t) { return traitRow(t, res); }).join("") + '</tbody></table>';
+}
+function docExplain() {
+  return '<p class="dexpl">' + esc(q(
+    "Each trait is compared with its own average in the sample, and those averages differ: 3.7 for openness, 2.8 for emotional stability. That is why 3.0 in openness sits low and 2.8 in emotional stability sits in the middle.",
+    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: 3.7 للانفتاح والتخيّل، و2.8 للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
+}
+function docHowTo() {
+  return '<div class="dhowto"><div class="dh">' + esc(q("How to read the table", "كيف تُقرأ الجدول")) + '</div><ul>' +
+    '<li><b>' + esc(q("Your mean", "متوسطك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</li>' +
+    '<li><b>' + esc(q("Sample mean", "متوسط العينة")) + ':</b> ' + esc(q("the same average in the reference sample, so the two columns are read side by side.", "المتوسط نفسه في العينة المرجعية، فالمقارنة تُقرأ بين العمودين جنبًا إلى جنب.")) + '</li>' +
+    '<li><b>' + esc(q("Percentile", "المئين")) + ':</b> ' + esc(q("the share of the sample that scored at or below your mean on that trait.", "نسبة من في العينة حصلوا على متوسطك أو أقل في هذه السمة.")) + '</li>' +
+    '</ul></div>';
+}
+function docSummary(res) {
+  var hi = sortedByPct(res)[TRAITS.length - 1], lo = sortedByPct(res)[0];
+  function line(t, lbl) {
+    return '<div class="dsrow"><span class="dsl">' + esc(lbl) + '</span><span class="dsv">' +
+      esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span><span class="dsp">' +
+      esc(q("percentile ", "المئين ")) + pctLabel(res.traits[t].pct) + '</span></div>';
+  }
+  return '<div class="dsummary">' +
+    line(hi, q("Strongest", "الأقوى")) + line(lo, q("The gap to work on first", "أول فجوة للعمل عليها")) +
+    '<p class="dsnote">' + esc(q(
+      "Page 2 explains all five traits; page 3 gives five steps for the next thirty days.",
+      "الصفحة الثانية تشرح السمات الخمس، والثالثة خمس خطوات للثلاثين يومًا القادمة.")) + '</p></div>';
 }
 function docNorm() {
   return '<p class="dnorm">' + esc(q(
@@ -725,7 +767,7 @@ function sortedByPct(res) {
 function onePagerInner(res, who, withTable) {
   var gaps = sortedByPct(res).slice(0, 2);
   return docHeader(whoName(who) + ' · ' + today(), q("preliminary read, 20 of 50", "قراءة أولية، 20 من أصل 50")) +
-    (withTable === false ? "" : docScores(res)) +
+    (withTable === false ? "" : docScores(res) + docExplain()) +
     '<h2>' + esc(q("The two gaps to work on", "أهم فجوتين للعمل عليهما")) + '</h2>' +
     gaps.map(function (t) { return docGap(t, res); }).join("") +
     '<p class="dnorm">' + esc(q(
@@ -735,7 +777,7 @@ function onePagerInner(res, who, withTable) {
 }
 function fullPagesInner(res, who) {
   var head = docHeader(whoName(who) + ' · ' + today(), "");
-  var p1 = head + docScores(res) + docNorm() + docLimits();
+  var p1 = head + docSummary(res) + docScores(res) + docExplain() + docHowTo() + docNorm() + docLimits();
   var p2 = docChallenge(who) + '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("");
   var p3 = '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") + docCta();
   return [p1, p2, p3];
