@@ -111,7 +111,7 @@ var SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR
    are the ones the report prints. Setting this to 20 turns on the free-page capture
    as well, and nothing else has to change: the scores are computed from the answers
    that exist, and the request carries the count. */
-var SUBMIT_AT = 50;
+var SUBMIT_AT = 20;
 function deviceId() {
   try {
     var k = "ac_device_id", v = localStorage.getItem(k);
@@ -133,31 +133,31 @@ function submitPersonality(who) {
     if (answered < SUBMIT_AT) return;
     var m = metaOf(who);
     var email = String(m.email || "").trim().toLowerCase();
-    var key = who + "|" + email;
+    /* Twenty goes to its own tab with its own action; fifty to the full one.
+       Both can be sent for the same person, each once. */
+    var free = answered < ITEMS.length;
+    var action = free ? "submitPersonalityFreePublic" : "submitPersonalityPublic";
+    var count = free ? FREE : ITEMS.length;
+    var key = action + "|" + who + "|" + email;
     if (SUBMITTED[key]) return;
     SUBMITTED[key] = 1;
     var body = {
-      action: "submitPersonalityPublic",
+      action: action,
       name: String(m.name || "").trim(),
       email: email,
       lang: isAr() ? "ar" : "en",
-      /* The request carries the answers that exist, in the order they were asked,
-         with no padding: fifty items at SUBMIT_AT = 50, the first twenty at 20. */
-      answers: a.slice(0, answered >= ITEMS.length ? ITEMS.length : answered).map(function (v) { return v ? Number(v) : null; }),
-      n: answered,
+      answers: a.slice(0, count).map(function (v) { return v ? Number(v) : null; }),
+      n: count,
       scores: {}, pcts: {},
-      norm: "osp_ipip50_2018_n874434",
       norm4: "osp_ipip50_2018_n874434_four",
       ua: deviceId(),
       hp: (document.getElementById("psHp") || {}).value || ""
     };
-    /* The scores are the mean of the answers that exist, per trait, reverse scored
-       the same way the report scores them. At fifty that is the ten-item mean; at
-       twenty it is the four-item mean, read against the four-item table. */
-    var tbl = answered >= ITEMS.length ? NORM : NORM4;
+    if (!free) body.norm = "osp_ipip50_2018_n874434";
+    var tbl = free ? NORM4 : NORM;
     TRAITS.forEach(function (t) {
       var sum = 0, cnt = 0;
-      for (var i = 0; i < ITEMS.length; i++) {
+      for (var i = 0; i < count; i++) {
         if (ITEMS[i].t !== t || !a[i]) continue;
         sum += ITEMS[i].k ? Number(a[i]) : (6 - Number(a[i]));
         cnt += 1;
