@@ -107,6 +107,11 @@ var NORM = {
 /* The public submission. One constant so the exec URL changes in one place.
    Nothing here can block the report: every failure is logged and swallowed. */
 var SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec";
+/* How many answers the public submission needs. 50 is live: the fifty-item scores
+   are the ones the report prints. Setting this to 20 turns on the free-page capture
+   as well, and nothing else has to change: the scores are computed from the answers
+   that exist, and the request carries the count. */
+var SUBMIT_AT = 50;
 function deviceId() {
   try {
     var k = "ac_device_id", v = localStorage.getItem(k);
@@ -122,28 +127,43 @@ var SUBMITTED = {};
 function submitPersonality(who) {
   try {
     var a = answersOf(who);
-    if (!a || a.indexOf(null) >= 0) return;            // only the completed fifty
+    if (!a) return;
+    var answered = 0;
+    for (var q = 0; q < a.length; q++) if (a[q]) answered++;
+    if (answered < SUBMIT_AT) return;
     var m = metaOf(who);
     var email = String(m.email || "").trim().toLowerCase();
     var key = who + "|" + email;
     if (SUBMITTED[key]) return;
     SUBMITTED[key] = 1;
-    var sc = scoreAnswers(a), body = {
+    var body = {
       action: "submitPersonalityPublic",
       name: String(m.name || "").trim(),
       email: email,
       lang: isAr() ? "ar" : "en",
-      answers: a.map(function (v) { return Number(v); }),
+      answers: a.map(function (v) { return v ? Number(v) : null; }),
+      n: answered,
       scores: {}, pcts: {},
       norm: "osp_ipip50_2018_n874434",
       norm4: "osp_ipip50_2018_n874434_four",
       ua: deviceId(),
       hp: (document.getElementById("psHp") || {}).value || ""
     };
+    /* The scores are the mean of the answers that exist, per trait, reverse scored
+       the same way the report scores them. At fifty that is the ten-item mean; at
+       twenty it is the four-item mean, read against the four-item table. */
+    var tbl = answered >= ITEMS.length ? NORM : NORM4;
     TRAITS.forEach(function (t) {
-      var s = sc.traits[t];
-      body.scores[t] = (s && s.mean != null) ? Number(s.mean.toFixed(3)) : null;
-      body.pcts[t] = (s && s.pct != null) ? Math.round(s.pct) : null;
+      var sum = 0, cnt = 0;
+      for (var i = 0; i < ITEMS.length; i++) {
+        if (ITEMS[i].t !== t || !a[i]) continue;
+        sum += ITEMS[i].k ? Number(a[i]) : (6 - Number(a[i]));
+        cnt += 1;
+      }
+      if (!cnt) { body.scores[t] = null; body.pcts[t] = null; return; }
+      var mean = sum / cnt;
+      body.scores[t] = Number(mean.toFixed(3));
+      body.pcts[t] = Math.round(percentile(t, mean, tbl));
     });
     postPersonality(body, 1);
   } catch (e) { try { console.warn("personality submit skipped:", e && e.message); } catch (_) {} }
@@ -526,7 +546,7 @@ function bind(host) {
       ui.timer = setTimeout(function () {
         var a = answersOf(who);
         var ans = 0; for (var k = 0; k < a.length; k++) if (a[k]) ans++;
-        if (ans === ITEMS.length) submitPersonality(who);   // fire and forget; never blocks the report
+        if (ans >= SUBMIT_AT) submitPersonality(who);   // fire and forget; never blocks the report
         if (ans >= FREE && ans < ITEMS.length && !ui.cont) ui.view = "auto";   // the gate at 20
         else if (ui.idx < ITEMS.length - 1) ui.idx += 1;
         else { var miss = firstUnanswered(a); if (a[ITEMS.length - 1] && a.indexOf(null) < 0) ui.view = "auto"; else ui.idx = miss; }
