@@ -1023,72 +1023,72 @@ function downloadReport(kind, btn) {
    ========================================================================== */
 var HR_ROLE = {
   C: {
-    high: { ar: "عادةً ما تُغلق دورات التوظيف والتقييم في مواعيدها، والتفاصيل التي لا يتابعها أحد — العقود، الاستحقاقات، ملفات الموظفين — تبقى في مكانها. الثمن المعتاد أن ما ليس ملك صاحبه يُحمَل، لأن إعادة التوزيع تبدو أبطأ من الإنجاز بالنفس." },
-    mid:  { ar: "أغلب مهام الموارد البشرية تُنجَز في وقتها، مع تفاوت في الأمور الصغيرة التي لا يتابعها أحد. ترتيب الأولويات يقوم بالعمل هنا أكثر من النظام الصارم: يكفي في أغلب الأسابيع ولا يكفي في أسابيع المراجعة." },
-    low:  { ar: "العمل يتحرك بحسب ما يحدث، وقد تتأخر الملفات والإجراءات الورقية. الميزة أن الطوارئ — استقالة مفاجئة، شكوى، تفتيش — تُدار بسرعة ومرونة أعلى." }
+    high: { ar: "عادةً ما تُغلق دورات التوظيف والتقييم في مواعيدها، والتفاصيل التي لا يتابعها أحد — العقود، الاستحقاقات، ملفات الموظفين — تبقى في مكانها. الثمن المعتاد أن ما ليس ملك صاحبه يُحمَل، لأن إعادة التوزيع تبدو أبطأ من الإنجاز بالنفس.", en: "Hiring and review cycles close on their dates. Contracts, entitlements and employee files stay where they should, and work outside one's own patch is carried." },
+    mid:  { ar: "أغلب مهام الموارد البشرية تُنجَز في وقتها، مع تفاوت في الأمور الصغيرة التي لا يتابعها أحد. ترتيب الأولويات يقوم بالعمل هنا أكثر من النظام الصارم: يكفي في أغلب الأسابيع ولا يكفي في أسابيع المراجعة.", en: "Most HR tasks land on time, with variation in the small things nobody follows up. Priority order carries the work here more than a strict system." },
+    low:  { ar: "العمل يتحرك بحسب ما يحدث، وقد تتأخر الملفات والإجراءات الورقية. الميزة أن الطوارئ — استقالة مفاجئة، شكوى، تفتيش — تُدار بسرعة ومرونة أعلى.", en: "Work moves with what happens on the day. Files and paperwork can fall behind, but emergencies are handled faster and with more flexibility." }
   },
   A: {
-    high: { ar: "العلاقة مع المديرين والموظفين محمية، وضغط الطرفين يُمتص. الثمن أن طلب تعيين أو استثناءً لا تستطيع الشركة الوفاء به قد يُقبل، ثم يُنفَّذ على حساب الوقت." },
-    mid:  { ar: "التفاوض يجري على التفاصيل لا على المبدأ: قبول ما هو معقول، والدفع بالرأي عند حد واضح. موضع عملي في دور يقع بين الإدارة والموظفين." },
-    low:  { ar: "الرفض يُقال بسرعة ووضوح، والقواعد والحدود محمية. الثمن أن الحسم يُقرأ أحيانًا كبرود، وأن بعض المشكلات تُطرح متأخرة لأن أحدًا لم يشأ أن يفتحها." }
+    high: { ar: "العلاقة مع المديرين والموظفين محمية، وضغط الطرفين يُمتص. الثمن أن طلب تعيين أو استثناءً لا تستطيع الشركة الوفاء به قد يُقبل، ثم يُنفَّذ على حساب الوقت.", en: "Relationships with managers and employees are protected, and pressure from both sides is absorbed. Requests the company cannot meet may still be accepted and paid for in time." },
+    mid:  { ar: "التفاوض يجري على التفاصيل لا على المبدأ: قبول ما هو معقول، والدفع بالرأي عند حد واضح. موضع عملي في دور يقع بين الإدارة والموظفين.", en: "Negotiation happens on the detail rather than the principle. What is reasonable is accepted, and the position is pushed where the line is clear." },
+    low:  { ar: "الرفض يُقال بسرعة ووضوح، والقواعد والحدود محمية. الثمن أن الحسم يُقرأ أحيانًا كبرود، وأن بعض المشكلات تُطرح متأخرة لأن أحدًا لم يشأ أن يفتحها.", en: "A refusal is said quickly and plainly. Firmness is sometimes read as coldness, and some problems are raised late." }
   },
   E: {
-    high: { ar: "الحوار مع المديرين يُفتح قبل أن يُطلب، والاجتماعات تتحرك بسرعة. الثمن أن العمل الهادئ — المراجعة، الأرقام، الملفات — يتأخر لصالح اللقاءات." },
-    mid:  { ar: "حركة متوازنة بين الاجتماعات والعمل المكتبي: المشاركة في اللقاءات عندما يكون لها سبب، والمراجعة في وقتها. نقطة الانتباه أن الحوار يُنتظر بدءه من الآخرين." },
-    low:  { ar: "العمل أفضل في محادثة ثنائية أو مجموعة صغيرة، والاجتماعات الكبيرة تستهلك. الميزة أن الملف يُجهَّز قبل النقاش، والإنصات أطول من الكلام." }
+    high: { ar: "الحوار مع المديرين يُفتح قبل أن يُطلب، والاجتماعات تتحرك بسرعة. الثمن أن العمل الهادئ — المراجعة، الأرقام، الملفات — يتأخر لصالح اللقاءات.", en: "Conversations with managers open before they are asked for. Quiet work such as review and files is pushed back in favour of the room." },
+    mid:  { ar: "حركة متوازنة بين الاجتماعات والعمل المكتبي: المشاركة في اللقاءات عندما يكون لها سبب، والمراجعة في وقتها. نقطة الانتباه أن الحوار يُنتظر بدءه من الآخرين.", en: "Meetings and desk work stay in balance, and review happens on time. The first word is often left to other people." },
+    low:  { ar: "العمل أفضل في محادثة ثنائية أو مجموعة صغيرة، والاجتماعات الكبيرة تستهلك. الميزة أن الملف يُجهَّز قبل النقاش، والإنصات أطول من الكلام.", en: "The work goes better in a two-person conversation or a small group. Large meetings take energy, but the file is ready before the discussion." }
   },
   O: {
-    high: { ar: "أدوات وتنظيمات جديدة تُجرَّب — نظام تقييم، مسار توظيف، برنامج تدريب — والقراءة تمتد خارج ما يتطلبه العمل. الثمن أن بعض الأفكار تبدأ قبل أن يكون الفريق جاهزًا لها." },
-    mid:  { ar: "الفكرة الجديدة تُقبل إذا كان لها فائدة عملية، وما هو مجرب يُفضَّل. مناسب في دور يحتاج تحسينًا مستمرًا بلا مخاطرة زائدة." },
-    low:  { ar: "الإجراءات المجربة والأنظمة الواضحة تُفضَّل، والخلل العملي في الفكرة الجديدة يُلاحَظ قبل غيره. الثمن أن بعض الفرص — أدوات، أسواق عمل، أجيال جديدة — تُؤجَّل أكثر من اللازم." }
+    high: { ar: "أدوات وتنظيمات جديدة تُجرَّب — نظام تقييم، مسار توظيف، برنامج تدريب — والقراءة تمتد خارج ما يتطلبه العمل. الثمن أن بعض الأفكار تبدأ قبل أن يكون الفريق جاهزًا لها.", en: "New tools and arrangements get tried, from an appraisal system to a training programme. Some ideas start before the team is ready for them." },
+    mid:  { ar: "الفكرة الجديدة تُقبل إذا كان لها فائدة عملية، وما هو مجرب يُفضَّل. مناسب في دور يحتاج تحسينًا مستمرًا بلا مخاطرة زائدة.", en: "A new idea is accepted when it has a practical use. What is proven is preferred, which suits a role that needs steady improvement." },
+    low:  { ar: "الإجراءات المجربة والأنظمة الواضحة تُفضَّل، والخلل العملي في الفكرة الجديدة يُلاحَظ قبل غيره. الثمن أن بعض الفرص — أدوات، أسواق عمل، أجيال جديدة — تُؤجَّل أكثر من اللازم.", en: "Tried procedures and clear systems are preferred. The practical flaw in a new idea is seen first, and some openings are put off longer than they should be." }
   },
   ES: {
-    high: { ar: "الحكم يبقى سليمًا في شكوى محتدة أو مقابلة إنهاء خدمة، واللجوء إليه في الأزمات. الثمن أن الضغط الخاص قد لا يُلاحَظ إلا متأخرًا." },
-    mid:  { ar: "المواقف الصعبة المعتادة تُحمَّل، والأزمة غير المتوقعة تُربك بعض الوقت ثم يعود الاتزان. طبيعي في دور يتعامل مع الناس أكثر من الأرقام." },
-    low:  { ar: "الموقف يبقى بعد أن ينتهي: الانشغال بما قيل وما كان يجب أن يُقال. الميزة أن التوتر في الفريق يُلاحَظ مبكرًا، قبل أن يتحول إلى استقالة أو شكوى رسمية." }
+    high: { ar: "الحكم يبقى سليمًا في شكوى محتدة أو مقابلة إنهاء خدمة، واللجوء إليه في الأزمات. الثمن أن الضغط الخاص قد لا يُلاحَظ إلا متأخرًا.", en: "Judgement holds in a heated complaint or a termination meeting. Personal pressure may go unnoticed until late, and others come for that calm in a crisis." },
+    mid:  { ar: "المواقف الصعبة المعتادة تُحمَّل، والأزمة غير المتوقعة تُربك بعض الوقت ثم يعود الاتزان. طبيعي في دور يتعامل مع الناس أكثر من الأرقام.", en: "Ordinary hard conversations are carried without much strain. An unexpected crisis unsettles things for a while before balance returns." },
+    low:  { ar: "الموقف يبقى بعد أن ينتهي: الانشغال بما قيل وما كان يجب أن يُقال. الميزة أن التوتر في الفريق يُلاحَظ مبكرًا، قبل أن يتحول إلى استقالة أو شكوى رسمية.", en: "The moment stays after it ends, and time goes into what was said. Tension in the team is noticed early, before it becomes a resignation or a complaint." }
   }
 };
 
 /* The steps, in the second person. f = feminine, m = masculine. */
 var STEPS = {
   E: {
-    low:  { f: "قبل كل اجتماع كبير، اكتبي ثلاث نقاط مطلوب الخروج بها، واطلبي دورًا محددًا في نقطة واحدة من مُيسِّر الاجتماع.",
+    low:  { f: "قبل كل اجتماع كبير، اكتبي ثلاث نقاط مطلوب الخروج بها، واطلبي دورًا محددًا في نقطة واحدة من مُيسِّر الاجتماع.", en: "Before a large meeting, write the three outcomes it has to produce. Ask the chair for a defined part in one of them.",
             m: "قبل كل اجتماع كبير، اكتب ثلاث نقاط مطلوب الخروج بها، واطلب دورًا محددًا في نقطة واحدة من مُيسِّر الاجتماع." },
-    mid:  { f: "ابدئي محادثة عمل واحدة كل أسبوع مع مدير أو زميل لم يكن هناك تواصل معه هذا الأسبوع.",
+    mid:  { f: "ابدئي محادثة عمل واحدة كل أسبوع مع مدير أو زميل لم يكن هناك تواصل معه هذا الأسبوع.", en: "Start one work conversation a week with a manager or a colleague there has been no contact with that week.",
             m: "ابدأ محادثة عمل واحدة كل أسبوع مع مدير أو زميل لم يكن هناك تواصل معه هذا الأسبوع." },
-    high: { f: "احجزي ساعتين أسبوعيًا مغلقتين بلا اجتماعات للمراجعة والملفات، وثبّتيهما في التقويم قبل أي شيء آخر.",
+    high: { f: "احجزي ساعتين أسبوعيًا مغلقتين بلا اجتماعات للمراجعة والملفات، وثبّتيهما في التقويم قبل أي شيء آخر.", en: "Hold two closed hours a week with no meetings for review and files. Fix them in the calendar before anything else.",
             m: "احجز ساعتين أسبوعيًا مغلقتين بلا اجتماعات للمراجعة والملفات، وثبّتهما في التقويم قبل أي شيء آخر." }
   },
   A: {
-    low:  { f: "عند كل رفض، اذكري سببًا واحدًا وبديلًا واحدًا في الجملة نفسها.",
+    low:  { f: "عند كل رفض، اذكري سببًا واحدًا وبديلًا واحدًا في الجملة نفسها.", en: "On every refusal, give one reason and one alternative in the same sentence.",
             m: "عند كل رفض، اذكر سببًا واحدًا وبديلًا واحدًا في الجملة نفسها." },
-    mid:  { f: "قبل الخلاف القادم، اكتبي موقفك في سطر واحد، وأبقي السطر أمامك أثناء الاجتماع.",
+    mid:  { f: "قبل الخلاف القادم، اكتبي موقفك في سطر واحد، وأبقي السطر أمامك أثناء الاجتماع.", en: "Before the next disagreement, write the position in one line. Keep that line in view during the meeting.",
             m: "قبل الخلاف القادم، اكتب موقفك في سطر واحد، وأبقِ السطر أمامك أثناء الاجتماع." },
-    high: { f: "قبل أي التزام جديد، اكتبي الرقم — العدد أو الميزانية — وجملة واحدة تقولينها عندما يتجاوز الطلب هذا الرقم.",
+    high: { f: "قبل أي التزام جديد، اكتبي الرقم — العدد أو الميزانية — وجملة واحدة تقولينها عندما يتجاوز الطلب هذا الرقم.", en: "Before any new commitment, write the number, headcount or budget. Write one sentence to say when a request goes past that number.",
             m: "قبل أي التزام جديد، اكتب الرقم — العدد أو الميزانية — وجملة واحدة تقولها عندما يتجاوز الطلب هذا الرقم." }
   },
   C: {
-    low:  { f: "اختاري إجراءً واحدًا يعتمد عليه غيرك، واجعليه مهمة يومية مدتها عشر دقائق في الوقت نفسه كل يوم.",
+    low:  { f: "اختاري إجراءً واحدًا يعتمد عليه غيرك، واجعليه مهمة يومية مدتها عشر دقائق في الوقت نفسه كل يوم.", en: "Pick one procedure other people depend on. Make it a ten-minute daily task at the same time each day.",
             m: "اختر إجراءً واحدًا يعتمد عليه غيرك، واجعله مهمة يومية مدتها عشر دقائق في الوقت نفسه كل يوم." },
-    mid:  { f: "اكتبي قائمة أسبوعية من خمس مهام فقط، وراجعيها كل خميس قبل إغلاق الأسبوع.",
+    mid:  { f: "اكتبي قائمة أسبوعية من خمس مهام فقط، وراجعيها كل خميس قبل إغلاق الأسبوع.", en: "Write a weekly list of five tasks only. Review it every Thursday before the week closes.",
             m: "اكتب قائمة أسبوعية من خمس مهام فقط، وراجعها كل خميس قبل إغلاق الأسبوع." },
-    high: { f: "اختاري مهمة متكررة واحدة، وسلّميها بموعد نهائي ومالك واضح بدل إبقاء ملكيتها.",
+    high: { f: "اختاري مهمة متكررة واحدة، وسلّميها بموعد نهائي ومالك واضح بدل إبقاء ملكيتها.", en: "Pick one recurring task and hand it over with a deadline and a named owner, instead of keeping it.",
             m: "اختر مهمة متكررة واحدة، وسلّمها بموعد نهائي ومالك واضح بدل إبقاء ملكيتها." }
   },
   ES: {
-    low:  { f: "افصلي بين تسجيل الشكوى وحلها: سجّليها في اليوم نفسه، وحددي موعدًا لاحقًا للتعامل معها، وأخرجيها من ذهنك في الفترة بينهما.",
+    low:  { f: "افصلي بين تسجيل الشكوى وحلها: سجّليها في اليوم نفسه، وحددي موعدًا لاحقًا للتعامل معها، وأخرجيها من ذهنك في الفترة بينهما.", en: "Separate logging a complaint from resolving it. Log it the same day, set a later slot to deal with it, and leave it out of mind in between.",
             m: "افصل بين تسجيل الشكوى وحلها: سجّلها في اليوم نفسه، وحدد موعدًا لاحقًا للتعامل معها، وأخرجها من ذهنك في الفترة بينهما." },
-    mid:  { f: "قبل المقابلات الصعبة، خذي خمس دقائق لكتابة أسوأ رد متوقع، واكتبي الرد عليه.",
+    mid:  { f: "قبل المقابلات الصعبة، خذي خمس دقائق لكتابة أسوأ رد متوقع، واكتبي الرد عليه.", en: "Before a hard interview, take five minutes to write the worst expected answer and the reply to it.",
             m: "قبل المقابلات الصعبة، خذ خمس دقائق لكتابة أسوأ رد متوقع، واكتب الرد عليه." },
-    high: { f: "بعد كل موقف صعب، اكتبي سطرين: ما حدث، وما احتجتِ إليه. وراجعيها آخر كل شهر.",
+    high: { f: "بعد كل موقف صعب، اكتبي سطرين: ما حدث، وما احتجتِ إليه. وراجعيها آخر كل شهر.", en: "After each hard situation, write two lines: what happened, and what was needed. Review them at the end of every month.",
             m: "بعد كل موقف صعب، اكتب سطرين: ما حدث، وما احتجت إليه. وراجعها آخر كل شهر." }
   },
   O: {
-    low:  { f: "خصصي نصف ساعة شهريًا لقراءة ما يفعله قسم آخر أو شركة أخرى في القطاع نفسه.",
+    low:  { f: "خصصي نصف ساعة شهريًا لقراءة ما يفعله قسم آخر أو شركة أخرى في القطاع نفسه.", en: "Spend half an hour a month reading how another department or company in the same sector works.",
             m: "خصص نصف ساعة شهريًا لقراءة ما يفعله قسم آخر أو شركة أخرى في القطاع نفسه." },
-    mid:  { f: "خذي فكرة واحدة من فريقك هذا الشهر، وجرّبيها في نطاق صغير: قسم واحد، أو شهر واحد.",
+    mid:  { f: "خذي فكرة واحدة من فريقك هذا الشهر، وجرّبيها في نطاق صغير: قسم واحد، أو شهر واحد.", en: "Take one idea from the team this month and try it at a small scale: one department, or one month.",
             m: "خذ فكرة واحدة من فريقك هذا الشهر، وجرّبها في نطاق صغير: قسم واحد، أو شهر واحد." },
-    high: { f: "قبل أي تغيير جديد، حددي مؤشرًا واحدًا (KPI) سيقيس نجاحه بعد ثلاثة أشهر، واكتبيه في ورقة القرار نفسها.",
+    high: { f: "قبل أي تغيير جديد، حددي مؤشرًا واحدًا (KPI) سيقيس نجاحه بعد ثلاثة أشهر، واكتبيه في ورقة القرار نفسها.", en: "Before any new change, name one indicator that will measure its success after three months. Write it on the decision page itself.",
             m: "قبل أي تغيير جديد، حدد مؤشرًا واحدًا (KPI) سيقيس نجاحه بعد ثلاثة أشهر، واكتبه في ورقة القرار نفسها." }
   }
 };
@@ -1111,15 +1111,18 @@ function isHR(meta) {
 }
 function genderOf(meta) { return meta && (meta.gender === "f" || meta.gender === "m") ? meta.gender : ""; }
 function roleLine(t, pos, meta) {
-  /* The HR role lines are written in Arabic only for now. In English the report
-     falls back to the neutral line rather than mixing a paragraph of Arabic
-     into an English page. */
-  if (isAr() && isHR(meta) && HR_ROLE[t] && HR_ROLE[t][pos]) return HR_ROLE[t][pos].ar;
+  /* HR role lines exist in both languages now, so an English HR page reads the
+     English line instead of falling back to the neutral paragraph. */
+  if (isHR(meta) && HR_ROLE[t] && HR_ROLE[t][pos]) {
+    var line = isAr() ? HR_ROLE[t][pos].ar : HR_ROLE[t][pos].en;
+    if (line) return line;
+  }
   return cText(CONTENT[t][pos].what);
 }
 function stepLine(t, pos, meta) {
   var g = genderOf(meta);
-  if (g && STEPS[t] && STEPS[t][pos]) return STEPS[t][pos][g];
+  if (!isAr() && isHR(meta) && STEPS[t] && STEPS[t][pos] && STEPS[t][pos].en) return STEPS[t][pos].en;
+  if (isAr() && g && STEPS[t] && STEPS[t][pos] && STEPS[t][pos][g]) return STEPS[t][pos][g];
   return cText(CONTENT[t][pos].step);
 }
 function sectorLabel(v) {
