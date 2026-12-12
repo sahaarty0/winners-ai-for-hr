@@ -217,7 +217,10 @@ function belowLabel(p) {
   var n = pctNum(p);
   if (n >= 100) return q("100% of the sample scored below you", "100٪ من العينة أقل منك");
   if (n <= 0) return q("nobody in the sample scored below you", "لا أحد في العينة أقل منك");
-  return q("only " + n + "% scored below you", n + "٪ فقط أقل منك");
+  /* «فقط» only where it is true: below half the sample it says the number is
+     small, above half it would read as if the score were low. */
+  if (n < 50) return q("only " + n + "% scored below you", n + "٪ فقط أقل منك");
+  return q(n + "% scored below you", n + "٪ أقل منك");
 }
 function psign() { return q("%", "٪"); }
 function band(p) {
@@ -692,7 +695,6 @@ function injectDocCss() {
   document.head.appendChild(s);
 }
 function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-function bandOf(t, res) { return band(res.traits[t].pct); }
 /* The row that carries a score: a gold bar for the mean on the 1-5 scale with
    the sample mean as a navy tick, and under it the percentile as a navy bar
    against the sample median. Longer is always higher, so the row reads before
@@ -767,18 +769,18 @@ function docNorm() {
 }
 function docGap(t, res) {
   var meta = metaOf(currentWho());
-  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
+  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct);
   return '<div class="dgap"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-    '<span class="dtm">' + esc(belowLabel(s.pct)) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
+    '<span class="dtm">' + esc(belowLabel(s.pct)) + '</span></div>' +
     '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
     '<p class="dwhat">' + esc(roleLine(t, pos, meta)) + '</p>' +
     '<p class="dstep"><b>' + esc(q("A step this week:", "خطوة هذا الأسبوع:")) + '</b> ' + esc(stepLine(t, pos, meta)) + '</p></div>';
 }
 function docTrait(t, res) {
   var meta = metaOf(currentWho());
-  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
+  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct);
   return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-    '<span class="dtm">' + esc(belowLabel(s.pct)) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
+    '<span class="dtm">' + esc(belowLabel(s.pct)) + '</span></div>' +
     '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
     '<p class="dwhat">' + esc(roleLine(t, pos, meta)) + '</p></div>';
 }
