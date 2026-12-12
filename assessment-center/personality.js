@@ -275,6 +275,7 @@ function injectCss() {
 /* ---------- views ---------- */
 function viewIntro(who, res) {
   var rs = respondents();
+  var meta = metaOf(who);
   var sel = rs.length > 1
     ? '<label for="psWho">' + esc(q("Who is answering?", "مين اللي بيجاوب؟")) + '</label><select id="psWho">' +
       rs.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === who ? " selected" : "") + '>' + esc(r.name) + '</option>'; }).join("") + '</select>'
@@ -296,6 +297,24 @@ function viewIntro(who, res) {
     '<p class="q-ind">' + esc(q(
       "Rate how accurately each statement describes you as you generally are now, not as you would like to be. Answer for yourself; the result is a description, not a judgement.",
       "قيّم مدى انطباق كل عبارة عليك كما أنت الآن في الغالب، وليس كما تحب أن تكون. جاوب عن نفسك؛ والنتيجة وصف، مش حكم.")) + '</p>' +
+    '<div class="ps-form"><div class="ps-form-h">' + esc(q("Before you start — three short answers", "قبل ما تبدأ — ثلاث إجابات قصيرة")) + '</div>' +
+      '<label for="psJob">' + esc(q("Job title", "المسمى الوظيفي")) + '</label>' +
+      '<input id="psJob" type="text" maxlength="60" value="' + esc(meta.job || "") + '" placeholder="' + esc(q("e.g. HR manager", "مثال: مدير موارد بشرية")) + '">' +
+      '<label for="psSector">' + esc(q("Sector", "القطاع")) + '</label>' +
+      '<select id="psSector">' +
+        [["", q("Choose", "اختر")], ["hr", q("Human resources", "موارد بشرية")], ["ops", q("Operations", "تشغيل")], ["sales", q("Sales", "مبيعات")], ["tech", q("Technology", "تكنولوجيا")], ["finance", q("Finance", "مالية")], ["health", q("Health", "صحة")], ["edu", q("Education", "تعليم")], ["other", q("Other", "أخرى")]]
+          .map(function (o) { return '<option value="' + o[0] + '"' + ((meta.sector || "") === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") +
+      '</select>' +
+      '<label for="psChallenge">' + esc(q("The biggest challenge in your work right now", "أكبر تحدي في شغلك دلوقتي")) + '</label>' +
+      '<textarea id="psChallenge" rows="2" maxlength="140" placeholder="' + esc(q("One sentence is enough", "جملة واحدة تكفي")) + '">' + esc(meta.challenge || "") + '</textarea>' +
+      '<label for="psGender">' + esc(q("The report addresses you as", "التقرير يكلمك بصيغة")) + '</label>' +
+      '<select id="psGender">' +
+        [["", q("Choose", "اختر")], ["f", q("She", "أنثى")], ["m", q("He", "ذكر")]].map(function (o) {
+          return '<option value="' + o[0] + '"' + (genderOf(meta) === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>';
+        }).join("") +
+      '</select>' +
+      '<p class="ps-meta">' + esc(q("All four are optional. They are what lets the report talk about your work rather than about people in general.", "الأربعة اختيارية. وهي اللي بتخلي التقرير يتكلم عن شغلك، مش عن الناس بشكل عام.")) + '</p>' +
+    '</div>' +
     sel +
     '<div class="ps-actions"><button type="button" class="primary" id="psStart">' +
       esc(started ? q("Continue", "استكمال") : q("Start", "ابدأ")) + '</button>' +
@@ -440,8 +459,17 @@ function bind(host) {
     if (t.closest && t.closest("#psReview")) { goToItem(0); return; }
     if (t.closest && t.closest("#psRetake")) { clearRecord(currentWho()); ui.view = "item"; ui.idx = 0; ui.cont = false; paint(); return; }
   });
+  function saveMetaField(el) {
+    var id = el && el.id;
+    if (id === "psJob") setMeta(currentWho(), { job: el.value });
+    else if (id === "psSector") setMeta(currentWho(), { sector: el.value });
+    else if (id === "psChallenge") setMeta(currentWho(), { challenge: el.value });
+    else if (id === "psGender") setMeta(currentWho(), { gender: el.value });
+  }
+  host.addEventListener("input", function (e) { if (e.target && /^ps(Job|Challenge)$/.test(e.target.id)) saveMetaField(e.target); });
   host.addEventListener("change", function (e) {
-    if (e.target && e.target.id === "psWho") { ui.who = e.target.value; ui.view = "auto"; ui.cont = false; paint(); }
+    if (e.target && e.target.id === "psWho") { ui.who = e.target.value; ui.view = "auto"; ui.cont = false; paint(); return; }
+    if (e.target && /^ps(Job|Sector|Challenge|Gender)$/.test(e.target.id)) saveMetaField(e.target);
   });
 }
 
@@ -606,6 +634,14 @@ var DOC_CSS = [
   '.acdoc.capture .dnorm{font-size:11.5px}.acdoc.capture .dlimits{font-size:12px}.acdoc.capture .dcta{font-size:13px}',
   '.acdoc.capture .dfoot{position:absolute;bottom:26px;inset-inline:48px;display:flex;justify-content:space-between;font-size:11px;color:#8894a6}',
   '.ps-sheet{margin:14px 0 4px}',
+  '.acdoc .dquote{background:#f7f9fc;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.84rem;color:#0B1F3A}',
+  '.acdoc .dquote span{display:block;font-size:.68rem;color:#B08500;font-weight:700;margin-bottom:2px}',
+  '.acdoc.capture .dquote{font-size:13px}',
+  '.ps-form{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 4px;background:var(--surface)}',
+  '.ps-form-h{font-weight:700;font-size:.9rem;margin-bottom:8px;color:var(--fg)}',
+  '.ps-form label{display:block;font-size:.78rem;color:var(--muted);margin:8px 0 3px}',
+  '.ps-form input,.ps-form select,.ps-form textarea{width:100%;font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}',
+  '.ps-form textarea{resize:vertical;min-height:44px}',
   '.ps-dl{font-size:.9rem}'
 ].join("\n");
 function injectDocCss() {
@@ -638,25 +674,36 @@ function docNorm() {
     "المئين يقارن هذه الدرجة بعينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
 }
 function docGap(t, res) {
+  var meta = metaOf(currentWho());
   var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
   return '<div class="dgap"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
     '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
     '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
-    '<p class="dwhat">' + esc(cText(c[pos].what)) + '</p>' +
-    '<p class="dstep"><b>' + esc(q("A step this week:", "خطوة هذا الأسبوع:")) + '</b> ' + esc(cText(c[pos].step)) + '</p></div>';
+    '<p class="dwhat">' + esc(roleLine(t, pos, meta)) + '</p>' +
+    '<p class="dstep"><b>' + esc(q("A step this week:", "خطوة هذا الأسبوع:")) + '</b> ' + esc(stepLine(t, pos, meta)) + '</p></div>';
 }
 function docTrait(t, res) {
+  var meta = metaOf(currentWho());
   var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct), b = bandOf(t, res);
   return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
     '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + ' · ' + esc(isAr() ? b.ar : b.en) + '</span></div>' +
     '<p class="dgloss">' + esc(cText(c.def)) + '</p>' +
-    '<p class="dwhat">' + esc(cText(c[pos].what)) + '</p></div>';
+    '<p class="dwhat">' + esc(roleLine(t, pos, meta)) + '</p></div>';
 }
 function docStep(t, res) {
-  var s = res.traits[t], c = CONTENT[t], pos = pos3(s.pct);
+  var meta = metaOf(currentWho());
+  var s = res.traits[t], pos = pos3(s.pct);
   return '<div class="dtrait"><div class="dth"><span class="dtn">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
     '<span class="dtm">' + esc(q("percentile ", "المئين ")) + pctLabel(s.pct) + '</span></div>' +
-    '<p class="dstep">' + esc(cText(c[pos].step)) + '</p></div>';
+    '<p class="dstep">' + esc(stepLine(t, pos, meta)) + '</p></div>';
+}
+function docChallenge(who) {
+  var meta = metaOf(who);
+  var ch = String(meta.challenge || "").trim();
+  if (!ch) return "";
+  var g = genderOf(meta);
+  var lbl = q("The challenge you named", g === "f" ? "التحدي الذي ذكرتِه" : (g === "m" ? "التحدي الذي ذكرتَه" : "التحدي المذكور"));
+  return '<div class="dquote"><span>' + esc(lbl) + '</span>«' + esc(ch) + '»</div>';
 }
 function docLimits() {
   return '<div class="dlimits"><ul>' +
@@ -689,12 +736,12 @@ function onePagerInner(res, who, withTable) {
 function fullPagesInner(res, who) {
   var head = docHeader(whoName(who) + ' · ' + today(), "");
   var p1 = head + docScores(res) + docNorm() + docLimits();
-  var p2 = '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("");
+  var p2 = docChallenge(who) + '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("");
   var p3 = '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") + docCta();
   return [p1, p2, p3];
 }
 function fullSheetInner(res, who) {
-  return docHeader(whoName(who) + ' · ' + today(), "") +
+  return docHeader(whoName(who) + ' · ' + today(), "") + docChallenge(who) +
     '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("") +
     '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") +
     docCta();
@@ -751,6 +798,124 @@ function downloadReport(kind, btn) {
     if (btn) { btn.disabled = false; btn.textContent = label; }
     try { flash(q("The file could not be built here. Your result is still on screen.", "الملف لم يُبنَ على هذا الجهاز. نتيجتك لسه على الشاشة.")); } catch (_) {}
   });
+}
+
+
+/* ============================================================================
+   The three job answers, the gender, and the role lines they feed.
+   Role lines are written with no second person, so they never guess whether
+   the reader is a man or a woman; the steps are the place where Arabic has to
+   agree, and that is what the gender answer is for. A missing answer falls
+   back to the neutral wording instead of blocking the test.
+   ========================================================================== */
+var HR_ROLE = {
+  C: {
+    high: { ar: "عادةً ما تُغلق دورات التوظيف والتقييم في مواعيدها، والتفاصيل التي لا يتابعها أحد — العقود، الاستحقاقات، ملفات الموظفين — تبقى في مكانها. الثمن المعتاد أن ما ليس ملك صاحبه يُحمَل، لأن إعادة التوزيع تبدو أبطأ من الإنجاز بالنفس." },
+    mid:  { ar: "أغلب مهام الموارد البشرية تُنجَز في وقتها، مع تفاوت في الأمور الصغيرة التي لا يتابعها أحد. ترتيب الأولويات يقوم بالعمل هنا أكثر من النظام الصارم: يكفي في أغلب الأسابيع ولا يكفي في أسابيع المراجعة." },
+    low:  { ar: "العمل يتحرك بحسب ما يحدث، وقد تتأخر الملفات والإجراءات الورقية. الميزة أن الطوارئ — استقالة مفاجئة، شكوى، تفتيش — تُدار بسرعة ومرونة أعلى." }
+  },
+  A: {
+    high: { ar: "العلاقة مع المديرين والموظفين محمية، وضغط الطرفين يُمتص. الثمن أن طلب تعيين أو استثناءً لا تستطيع الشركة الوفاء به قد يُقبل، ثم يُنفَّذ على حساب الوقت." },
+    mid:  { ar: "التفاوض يجري على التفاصيل لا على المبدأ: قبول ما هو معقول، والدفع بالرأي عند حد واضح. موضع عملي في دور يقع بين الإدارة والموظفين." },
+    low:  { ar: "الرفض يُقال بسرعة ووضوح، والقواعد والحدود محمية. الثمن أن الحسم يُقرأ أحيانًا كبرود، وأن بعض المشكلات تُطرح متأخرة لأن أحدًا لم يشأ أن يفتحها." }
+  },
+  E: {
+    high: { ar: "الحوار مع المديرين يُفتح قبل أن يُطلب، والاجتماعات تتحرك بسرعة. الثمن أن العمل الهادئ — المراجعة، الأرقام، الملفات — يتأخر لصالح اللقاءات." },
+    mid:  { ar: "حركة متوازنة بين الاجتماعات والعمل المكتبي: المشاركة في اللقاءات عندما يكون لها سبب، والمراجعة في وقتها. نقطة الانتباه أن الحوار يُنتظر بدءه من الآخرين." },
+    low:  { ar: "العمل أفضل في محادثة ثنائية أو مجموعة صغيرة، والاجتماعات الكبيرة تستهلك. الميزة أن الملف يُجهَّز قبل النقاش، والإنصات أطول من الكلام." }
+  },
+  O: {
+    high: { ar: "أدوات وتنظيمات جديدة تُجرَّب — نظام تقييم، مسار توظيف، برنامج تدريب — والقراءة تمتد خارج ما يتطلبه العمل. الثمن أن بعض الأفكار تبدأ قبل أن يكون الفريق جاهزًا لها." },
+    mid:  { ar: "الفكرة الجديدة تُقبل إذا كان لها فائدة عملية، وما هو مجرب يُفضَّل. مناسب في دور يحتاج تحسينًا مستمرًا بلا مخاطرة زائدة." },
+    low:  { ar: "الإجراءات المجربة والأنظمة الواضحة تُفضَّل، والخلل العملي في الفكرة الجديدة يُلاحَظ قبل غيره. الثمن أن بعض الفرص — أدوات، أسواق عمل، أجيال جديدة — تُؤجَّل أكثر من اللازم." }
+  },
+  ES: {
+    high: { ar: "الحكم يبقى سليمًا في شكوى محتدة أو مقابلة إنهاء خدمة، واللجوء إليه في الأزمات. الثمن أن الضغط الخاص قد لا يُلاحَظ إلا متأخرًا." },
+    mid:  { ar: "المواقف الصعبة المعتادة تُحمَّل، والأزمة غير المتوقعة تُربك بعض الوقت ثم يعود الاتزان. طبيعي في دور يتعامل مع الناس أكثر من الأرقام." },
+    low:  { ar: "الموقف يبقى بعد أن ينتهي: الانشغال بما قيل وما كان يجب أن يُقال. الميزة أن التوتر في الفريق يُلاحَظ مبكرًا، قبل أن يتحول إلى استقالة أو شكوى رسمية." }
+  }
+};
+
+/* The steps, in the second person. f = feminine, m = masculine. */
+var STEPS = {
+  E: {
+    low:  { f: "قبل كل اجتماع كبير، اكتبي ثلاث نقاط مطلوب الخروج بها، واطلبي دورًا محددًا في نقطة واحدة من مُيسِّر الاجتماع.",
+            m: "قبل كل اجتماع كبير، اكتب ثلاث نقاط مطلوب الخروج بها، واطلب دورًا محددًا في نقطة واحدة من مُيسِّر الاجتماع." },
+    mid:  { f: "ابدئي محادثة عمل واحدة كل أسبوع مع مدير أو زميل لم يكن هناك تواصل معه هذا الأسبوع.",
+            m: "ابدأ محادثة عمل واحدة كل أسبوع مع مدير أو زميل لم يكن هناك تواصل معه هذا الأسبوع." },
+    high: { f: "احجزي ساعتين أسبوعيًا مغلقتين بلا اجتماعات للمراجعة والملفات، وثبّتيهما في التقويم قبل أي شيء آخر.",
+            m: "احجز ساعتين أسبوعيًا مغلقتين بلا اجتماعات للمراجعة والملفات، وثبّتهما في التقويم قبل أي شيء آخر." }
+  },
+  A: {
+    low:  { f: "عند كل رفض، اذكري سببًا واحدًا وبديلًا واحدًا في الجملة نفسها.",
+            m: "عند كل رفض، اذكر سببًا واحدًا وبديلًا واحدًا في الجملة نفسها." },
+    mid:  { f: "قبل الخلاف القادم، اكتبي موقفك في سطر واحد، وأبقي السطر أمامك أثناء الاجتماع.",
+            m: "قبل الخلاف القادم، اكتب موقفك في سطر واحد، وأبقِ السطر أمامك أثناء الاجتماع." },
+    high: { f: "قبل أي التزام جديد، اكتبي الرقم — العدد أو الميزانية — وجملة واحدة تقولينها عندما يتجاوز الطلب هذا الرقم.",
+            m: "قبل أي التزام جديد، اكتب الرقم — العدد أو الميزانية — وجملة واحدة تقولها عندما يتجاوز الطلب هذا الرقم." }
+  },
+  C: {
+    low:  { f: "اختاري إجراءً واحدًا يعتمد عليه غيرك، واجعليه مهمة يومية مدتها عشر دقائق في الوقت نفسه كل يوم.",
+            m: "اختر إجراءً واحدًا يعتمد عليه غيرك، واجعله مهمة يومية مدتها عشر دقائق في الوقت نفسه كل يوم." },
+    mid:  { f: "اكتبي قائمة أسبوعية من خمس مهام فقط، وراجعيها كل خميس قبل إغلاق الأسبوع.",
+            m: "اكتب قائمة أسبوعية من خمس مهام فقط، وراجعها كل خميس قبل إغلاق الأسبوع." },
+    high: { f: "اختاري مهمة متكررة واحدة، وسلّميها بموعد نهائي ومالك واضح بدل إبقاء ملكيتها.",
+            m: "اختر مهمة متكررة واحدة، وسلّمها بموعد نهائي ومالك واضح بدل إبقاء ملكيتها." }
+  },
+  ES: {
+    low:  { f: "افصلي بين تسجيل الشكوى وحلها: سجّليها في اليوم نفسه، وحددي موعدًا لاحقًا للتعامل معها، وأخرجيها من ذهنك في الفترة بينهما.",
+            m: "افصل بين تسجيل الشكوى وحلها: سجّلها في اليوم نفسه، وحدد موعدًا لاحقًا للتعامل معها، وأخرجها من ذهنك في الفترة بينهما." },
+    mid:  { f: "قبل المقابلات الصعبة، خذي خمس دقائق لكتابة أسوأ رد متوقع، واكتبي الرد عليه.",
+            m: "قبل المقابلات الصعبة، خذ خمس دقائق لكتابة أسوأ رد متوقع، واكتب الرد عليه." },
+    high: { f: "بعد كل موقف صعب، اكتبي سطرين: ما حدث، وما احتجتِ إليه. وراجعيها آخر كل شهر.",
+            m: "بعد كل موقف صعب، اكتب سطرين: ما حدث، وما احتجت إليه. وراجعها آخر كل شهر." }
+  },
+  O: {
+    low:  { f: "خصصي نصف ساعة شهريًا لقراءة ما يفعله قسم آخر أو شركة أخرى في القطاع نفسه.",
+            m: "خصص نصف ساعة شهريًا لقراءة ما يفعله قسم آخر أو شركة أخرى في القطاع نفسه." },
+    mid:  { f: "خذي فكرة واحدة من فريقك هذا الشهر، وجرّبيها في نطاق صغير: قسم واحد، أو شهر واحد.",
+            m: "خذ فكرة واحدة من فريقك هذا الشهر، وجرّبها في نطاق صغير: قسم واحد، أو شهر واحد." },
+    high: { f: "قبل أي تغيير جديد، حددي مؤشرًا واحدًا (KPI) سيقيس نجاحه بعد ثلاثة أشهر، واكتبيه في ورقة القرار نفسها.",
+            m: "قبل أي تغيير جديد، حدد مؤشرًا واحدًا (KPI) سيقيس نجاحه بعد ثلاثة أشهر، واكتبه في ورقة القرار نفسها." }
+  }
+};
+
+function metaOf(who) {
+  var r = null;
+  try { r = store().by[who]; } catch (e) {}
+  return (r && r.meta) || {};
+}
+function setMeta(who, patch) {
+  var s = store(), r = s.by[who];
+  if (!r || !Array.isArray(r.a)) r = s.by[who] = { a: new Array(ITEMS.length).fill(null), at: null, v: VERSION };
+  r.meta = r.meta || {};
+  for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) r.meta[k] = patch[k];
+}
+function isHR(meta) {
+  var j = String((meta && meta.job) || "");
+  return /(^|[^a-z])(hr|human resources|talent|recruit|people ops|personnel)([^a-z]|$)/i.test(j) ||
+         /موارد\s*بشرية|موارد بشريه|توظيف|شؤون العاملين|إدارة الموارد/.test(j);
+}
+function genderOf(meta) { return meta && (meta.gender === "f" || meta.gender === "m") ? meta.gender : ""; }
+function roleLine(t, pos, meta) {
+  /* The HR role lines are written in Arabic only for now. In English the report
+     falls back to the neutral line rather than mixing a paragraph of Arabic
+     into an English page. */
+  if (isAr() && isHR(meta) && HR_ROLE[t] && HR_ROLE[t][pos]) return HR_ROLE[t][pos].ar;
+  return cText(CONTENT[t][pos].what);
+}
+function stepLine(t, pos, meta) {
+  var g = genderOf(meta);
+  if (g && STEPS[t] && STEPS[t][pos]) return STEPS[t][pos][g];
+  return cText(CONTENT[t][pos].step);
+}
+function sectorLabel(v) {
+  var map = {
+    "": "", "hr": q("Human resources","موارد بشرية"), "ops": q("Operations","تشغيل"), "sales": q("Sales","مبيعات"),
+    "tech": q("Technology","تكنولوجيا"), "finance": q("Finance","مالية"), "health": q("Health","صحة"),
+    "edu": q("Education","تعليم"), "other": q("Other","أخرى")
+  };
+  return map[v] || v;
 }
 
 /* ---------- public surface ---------- */
