@@ -141,7 +141,9 @@ function submitPersonality(who) {
       name: String(m.name || "").trim(),
       email: email,
       lang: isAr() ? "ar" : "en",
-      answers: a.map(function (v) { return v ? Number(v) : null; }),
+      /* The request carries the answers that exist, in the order they were asked,
+         with no padding: fifty items at SUBMIT_AT = 50, the first twenty at 20. */
+      answers: a.slice(0, answered >= ITEMS.length ? ITEMS.length : answered).map(function (v) { return v ? Number(v) : null; }),
       n: answered,
       scores: {}, pcts: {},
       norm: "osp_ipip50_2018_n874434",
@@ -175,7 +177,9 @@ function postPersonality(body, tries) {
       .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "rejected"); })
       .catch(function (err) {
         try { console.warn("personality submit failed:", (err && err.message) || err); } catch (_) {}
-        if (tries > 0) setTimeout(function () { postPersonality(body, tries - 1); }, 2500);
+        /* A rejection on the payload itself will not get better by asking again. */
+        var fatal = /invalid_answers|scores_mismatch|bad_request|too_many/i.test(String((err && err.message) || ""));
+        if (tries > 0 && !fatal) setTimeout(function () { postPersonality(body, tries - 1); }, 2500);
       });
   } catch (e) { try { console.warn("personality submit failed:", e && e.message); } catch (_) {} }
 }
