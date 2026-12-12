@@ -32,7 +32,8 @@
 (function (root) {
 "use strict";
 
-var VERSION = "ipip50-v1";
+var VERSION = "ipip50-v2";
+var FREE = 20;   // the first 20 items are free: the instrument cycles the five traits, so items 1-20 are four per trait
 var ITEMS = [
   {n:1, t:"E", k:1, en:"I am the life of the party", ar:"أنا ممتع في الحفلات و المناسبات"},
   {n:2, t:"A", k:0, en:"I feel little concern for others.", ar:"أشعر بالقليل من الإهتمام تجاه الآخرين"},
@@ -189,6 +190,24 @@ function scoreAnswers(answers) {
   });
   return out;
 }
+/* The free part scores four items per trait, so the mean is real but the trait
+   has only four of its ten items. No percentile and no band is shown there:
+   the percentile table is built for the ten-item mean. */
+function scoreFree(answers) {
+  var sums = {}, counts = {}, answered = 0;
+  TRAITS.forEach(function (t) { sums[t] = 0; counts[t] = 0; });
+  for (var i = 0; i < ITEMS.length; i++) {
+    var v = Number(answers[i]);
+    if (!(v >= 1 && v <= 5)) continue;
+    answered++;
+    var it = ITEMS[i];
+    sums[it.t] += it.k ? v : (6 - v);
+    counts[it.t] += 1;
+  }
+  var traits = {};
+  TRAITS.forEach(function (t) { traits[t] = { mean: counts[t] ? sums[t] / counts[t] : null, n: counts[t] }; });
+  return { answered: answered, traits: traits };
+}
 function pctLabel(p) {
   if (p >= 99.5) return "99+";
   if (p < 1) return "<1";
@@ -208,7 +227,7 @@ function band(p) {
 function fmtN(n) { try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); } }
 
 /* ---------- view state ---------- */
-var ui = { view: "auto", who: null, idx: 0, timer: null };
+var ui = { view: "auto", who: null, idx: 0, timer: null, cont: false };
 
 /* ---------- styles: kept here so index.html only needs three small edits ---------- */
 var CSS = [
@@ -232,6 +251,14 @@ var CSS = [
   '.ps-trait-p span{font-size:.68rem;font-weight:600;color:var(--muted);margin-inline-start:4px}',
   '.ps-trait-m{font-size:.8rem;color:var(--muted);margin-top:6px}',
   '.ps-meta{font-size:.82rem;color:var(--muted);margin-top:10px}',
+  '.ps-badge{display:inline-block;vertical-align:middle;font-size:.66rem;font-weight:700;letter-spacing:0;padding:3px 9px;border-radius:999px;background:#fff4d6;color:#8a5a00;border:1px solid #f0d79a;margin-inline-start:6px}',
+  '.ps-prelim{display:grid;gap:8px;margin:14px 0 4px}',
+  '.ps-prow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}',
+  '.ps-prow-n{font-weight:600}',
+  '.ps-prow-v{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}',
+  '.ps-prow-v span{font-size:.72rem;font-weight:600;color:var(--muted)}',
+  '.ps-prow-p{font-size:1rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px;text-align:end}',
+  '.ps-prow-p span{font-size:.7rem;font-weight:600}',
   '.ps-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}',
   '@media (max-width:520px){.ps-item{font-size:1.06rem}}'
 ].join("\n");
@@ -255,11 +282,14 @@ function viewIntro(who, res) {
       "A self-report questionnaire on five broad personality traits: how you usually think, feel and act. It is not an exercise and it has no right answers.",
       "استبيان تقييم ذاتي عن خمس سمات شخصية عامة: طريقتك المعتادة في التفكير والإحساس والسلوك. ليس تمرينًا، ومفيش إجابات صح أو غلط.")) + '</p>' +
     '<div class="ps-facts">' +
-      '<span class="ps-fact"><b>50</b> ' + esc(q("items", "سؤال")) + '</span>' +
-      '<span class="ps-fact"><b>10</b> ' + esc(q("per trait", "لكل سمة")) + '</span>' +
+      '<span class="ps-fact"><b>20</b> ' + esc(q("free", "مجانًا")) + '</span>' +
+      '<span class="ps-fact"><b>50</b> ' + esc(q("for the full result", "للنتيجة الكاملة")) + '</span>' +
       '<span class="ps-fact"><b>~8</b> ' + esc(q("minutes", "دقائق")) + '</span>' +
       '<span class="ps-fact"><b>1–5</b> ' + esc(q("agreement scale", "مقياس الموافقة")) + '</span>' +
     '</div>' +
+    '<p class="q-ind">' + esc(q(
+      "The first twenty questions are free and cover all five traits. Answering the last thirty opens the full result.",
+      "أول عشرين سؤال مجانًا وبيغطّوا السمات الخمسة كلها. وتكملة الثلاثين الباقية هي اللي بتفتح النتيجة الكاملة.")) + '</p>' +
     '<p class="q-ind">' + esc(q(
       "Rate how accurately each statement describes you as you generally are now, not as you would like to be. Answer for yourself; the result is a description, not a judgement.",
       "قيّم مدى انطباق كل عبارة عليك كما أنت الآن في الغالب، وليس كما تحب أن تكون. جاوب عن نفسك؛ والنتيجة وصف، مش حكم.")) + '</p>' +
@@ -286,7 +316,7 @@ function viewItem(who, a) {
       '<span class="ps-opt-n">' + v + '</span><span class="ps-opt-l">' + esc(isAr() ? l.ar : l.en) + '</span></button>';
   }).join("");
   return '<div class="card"><h2>' + esc(q("Personality", "الشخصية")) + '</h2>' +
-    '<p class="q-ind">' + esc(q("Item " + (i + 1) + " of 50", "السؤال " + (i + 1) + " من 50")) +
+    '<p class="q-ind">' + esc(q("Statement " + (i + 1) + " of 50", "العبارة " + (i + 1) + " من 50")) +
       ' · ' + esc(whoName(who)) + '</p>' +
     '<div class="ps-prog" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="' + answered + '"><i style="width:' + pctDone + '%"></i></div>' +
     '<p class="ps-item">' + esc(isAr() ? it.ar : it.en) + '</p>' +
@@ -294,8 +324,31 @@ function viewItem(who, a) {
     '<div class="ps-actions">' +
       '<button type="button" class="ghost" id="psPrev"' + (i === 0 ? " disabled" : "") + '>' + esc(q("Previous", "السابق")) + '</button>' +
       (last ? '<button type="button" class="primary" id="psDone">' + esc(q("See result", "اعرض النتيجة")) + '</button>' : '') +
-      '<span class="ps-meta">' + esc(q(answered + " answered", answered + " تمت الإجابة")) + '</span>' +
+      '<span class="ps-meta">' + esc(q(answered + " answered", "تمت الإجابة على " + answered)) + '</span>' +
     '</div></div>' + nav();
+}
+
+function viewPrelim(who, res) {
+  var free = scoreFree(answersOf(who));
+  var rows = TRAITS.map(function (t) {
+    var s = free.traits[t];
+    var pct = (s.mean == null) ? null : percentile(t, s.mean);
+    return '<div class="ps-prow"><span class="ps-prow-n">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
+      '<span class="ps-prow-v">' + (s.mean == null ? "—" : s.mean.toFixed(1)) + '<span> / 5</span></span>' +
+      '<span class="ps-prow-p">' + (pct == null ? "—" : pctLabel(pct)) + '<span> ' + esc(q("pct", "المئين")) + '</span></span></div>';
+  }).join("");
+  return '<div class="card"><h2>' + esc(q("Preliminary result", "نتيجة مبدئية")) + '</h2>' +
+    '<p class="q-ind">' + esc(whoName(who)) + ' · ' + esc(q("a first read from 20 of the 50 statements", "قراءة أولى من 20 عبارة من أصل 50")) + '</p>' +
+    '<div class="ps-prelim">' + rows + '</div>' +
+    '<div class="note" style="margin-top:12px">' + esc(q(
+      "A first read from 20 of the 50 statements: five numbers and where they sit, nothing more. No interpretation, no actions and no report yet. Those come with the full result after the remaining thirty.",
+      "دي قراءة أولى من 20 عبارة من أصل 50: خمسة أرقام وموقعها من العينة، وبس. مفيش تفسير ولا خطوات ولا تقرير لسه. كل ده مع النتيجة الكاملة بعد الثلاثين الباقية.")) + '</div>' +
+    '<div class="ps-actions"><button type="button" class="primary" id="psContinue">' +
+      esc(q("Answer the last 30", "كمّل الـ30 الباقية")) + '</button>' +
+      '<button type="button" class="ghost" id="psReview">' + esc(q("Review my answers", "راجع إجاباتي")) + '</button>' +
+    '</div>' +
+    '<p class="ps-meta">' + esc(q("Your 20 answers are kept; you are not starting over.", "إجاباتك العشرين محفوظة، ومش هتبدأ من الأول.")) + '</p>' +
+    '</div>' + nav();
 }
 
 function viewResult(who, res) {
@@ -308,7 +361,7 @@ function viewResult(who, res) {
   }).join("");
   var rec = recordOf(who);
   var when = (rec && rec.at) ? ' · <span dir="ltr">' + esc(rec.at.slice(0, 10)) + '</span>' : "";
-  return '<div class="card"><h2>' + esc(q("Personality result", "نتيجة الشخصية")) + '</h2>' +
+  return '<div class="card"><h2>' + esc(q("Full result", "النتيجة الكاملة")) + '</h2>' +
     '<p class="q-ind">' + esc(whoName(who)) + when + '</p>' +
     '<div class="trgrid">' + cards + '</div>' +
     '<p class="q-ind">' + esc(q(
@@ -339,6 +392,7 @@ function paint() {
   var html;
   if (ui.view === "item") html = viewItem(who, a);
   else if (res.answered === ITEMS.length) html = viewResult(who, res);
+  else if (res.answered >= FREE && !ui.cont) html = viewPrelim(who, res);
   else html = viewIntro(who, res);
   host.innerHTML = html;
   bind(host);
@@ -363,19 +417,23 @@ function bind(host) {
       if (ui.timer) clearTimeout(ui.timer);
       ui.timer = setTimeout(function () {
         var a = answersOf(who);
-        if (ui.idx < ITEMS.length - 1) ui.idx += 1;
+        var ans = 0; for (var k = 0; k < a.length; k++) if (a[k]) ans++;
+        if (ans >= FREE && ans < ITEMS.length && !ui.cont) ui.view = "auto";   // the gate at 20
+        else if (ui.idx < ITEMS.length - 1) ui.idx += 1;
         else { var miss = firstUnanswered(a); if (a[ITEMS.length - 1] && a.indexOf(null) < 0) ui.view = "auto"; else ui.idx = miss; }
         paint();
       }, 170);
       return;
     }
-    if (t.closest && t.closest("#psStart")) { goToItem(firstUnanswered(answersOf(currentWho()))); return; }
+    if (t.closest && t.closest("#psStart")) { var st = answersOf(currentWho()); var an = 0; for (var z = 0; z < st.length; z++) if (st[z]) an++; if (an >= FREE) ui.cont = true; goToItem(firstUnanswered(st)); return; }
     if (t.closest && t.closest("#psPrev")) { goToItem(ui.idx - 1); return; }
     if (t.closest && t.closest("#psDone")) { ui.view = "auto"; paint(); return; }
-    if (t.closest && t.closest("#psRetake")) { clearRecord(currentWho()); ui.view = "item"; ui.idx = 0; paint(); return; }
+    if (t.closest && t.closest("#psContinue")) { ui.cont = true; goToItem(firstUnanswered(answersOf(currentWho()))); return; }
+    if (t.closest && t.closest("#psReview")) { goToItem(0); return; }
+    if (t.closest && t.closest("#psRetake")) { clearRecord(currentWho()); ui.view = "item"; ui.idx = 0; ui.cont = false; paint(); return; }
   });
   host.addEventListener("change", function (e) {
-    if (e.target && e.target.id === "psWho") { ui.who = e.target.value; ui.view = "auto"; paint(); }
+    if (e.target && e.target.id === "psWho") { ui.who = e.target.value; ui.view = "auto"; ui.cont = false; paint(); }
   });
 }
 
