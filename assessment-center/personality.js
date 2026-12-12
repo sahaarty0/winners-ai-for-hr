@@ -101,6 +101,23 @@ var NORM = {
   }
 };
 
+/* The comparison table for the free twenty. Same rows, same years, same four
+   statements per trait that the free part actually asks, so a four-item mean is
+   read against four-item means. Built 12 December from the same raw file. */
+var NORM4 = {
+  n: 874434,
+  source: "Open-Source Psychometrics Project, IPIP-50, online 2016-2018; four statements per trait",
+  means: {E: 2.995, A: 3.827, C: 3.441, ES: 2.677, O: 3.918},
+  sds: {E: 0.978, A: 0.809, C: 0.821, ES: 0.899, O: 0.750},
+  pct: {
+    E: [2.2, 2.2, 5.0, 5.0, 5.0, 9.1, 9.1, 9.1, 14.2, 14.2, 21.1, 21.1, 28.4, 28.4, 28.4, 36.9, 36.9, 36.9, 45.4, 45.4, 55.0, 55.0, 63.4, 63.4, 63.4, 71.9, 71.9, 71.9, 79.0, 79.0, 86.0, 86.0, 91.1, 91.1, 91.1, 95.2, 95.2, 95.2, 98.0, 98.0, 100.0],
+    A: [0.2, 0.2, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.8, 1.8, 3.3, 3.3, 5.3, 5.3, 5.3, 8.4, 8.4, 8.4, 12.6, 12.6, 19.2, 19.2, 26.9, 26.9, 26.9, 36.9, 36.9, 36.9, 47.7, 47.7, 60.3, 60.3, 71.5, 71.5, 71.5, 82.1, 82.1, 82.1, 91.4, 91.4, 100.0],
+    C: [0.2, 0.2, 0.6, 0.6, 0.6, 1.4, 1.4, 1.4, 3.0, 3.0, 6.1, 6.1, 10.5, 10.5, 10.5, 17.0, 17.0, 17.0, 24.9, 24.9, 35.4, 35.4, 45.9, 45.9, 45.9, 57.4, 57.4, 57.4, 67.9, 67.9, 78.3, 78.3, 86.0, 86.0, 86.0, 92.4, 92.4, 92.4, 96.6, 96.6, 100.0],
+    ES: [2.8, 2.8, 6.7, 6.7, 6.7, 12.6, 12.6, 12.6, 19.7, 19.7, 29.5, 29.5, 39.5, 39.5, 39.5, 50.4, 50.4, 50.4, 60.3, 60.3, 70.3, 70.3, 77.8, 77.8, 77.8, 84.4, 84.4, 84.4, 89.2, 89.2, 93.4, 93.4, 95.9, 95.9, 95.9, 97.7, 97.7, 97.7, 98.9, 98.9, 100.0],
+    O: [0.1, 0.1, 0.1, 0.1, 0.1, 0.4, 0.4, 0.4, 0.7, 0.7, 1.6, 1.6, 2.9, 2.9, 2.9, 5.5, 5.5, 5.5, 9.3, 9.3, 16.0, 16.0, 23.6, 23.6, 23.6, 33.4, 33.4, 33.4, 44.1, 44.1, 56.7, 56.7, 68.3, 68.3, 68.3, 79.9, 79.9, 79.9, 90.3, 90.3, 100.0]
+  }
+};
+
 /* ---------- small helpers (the page owns state/esc/ql; these stay local) ---------- */
 function isAr() { try { return state.lang === "ar"; } catch (e) { return false; } }
 function q(en, ar) { return isAr() ? ar : en; }
@@ -168,10 +185,10 @@ function whoName(who) {
 }
 
 /* ---------- scoring: published key, mean of the 10 items per trait ---------- */
-function percentile(t, mean) {
+function percentile(t, mean, tbl) {
   var k = Math.round((mean - 1) * 10);
   if (k < 0) k = 0; if (k > 40) k = 40;
-  return NORM.pct[t][k];
+  return (tbl || NORM).pct[t][k];
 }
 function scoreAnswers(answers) {
   var sums = { E: 0, A: 0, C: 0, ES: 0, O: 0 }, counts = { E: 0, A: 0, C: 0, ES: 0, O: 0 }, missing = [];
@@ -189,9 +206,8 @@ function scoreAnswers(answers) {
   });
   return out;
 }
-/* The free part scores four items per trait, so the mean is real but the trait
-   has only four of its ten items. No percentile and no band is shown there:
-   the percentile table is built for the ten-item mean. */
+/* The free part scores four items per trait, so its mean is read against NORM4:
+   the same four statements, scored the same way, in the same 874,434 rows. */
 function scoreFree(answers) {
   var sums = {}, counts = {}, answered = 0;
   TRAITS.forEach(function (t) { sums[t] = 0; counts[t] = 0; });
@@ -206,7 +222,7 @@ function scoreFree(answers) {
   var traits = {};
   TRAITS.forEach(function (t) {
     var m = counts[t] ? sums[t] / counts[t] : null;
-    traits[t] = { mean: m, pct: m == null ? null : percentile(t, m), n: counts[t] };
+    traits[t] = { mean: m, pct: m == null ? null : percentile(t, m, NORM4), n: counts[t] };
   });
   return { answered: answered, traits: traits };
 }
@@ -358,7 +374,7 @@ function viewPrelim(who, res) {
   var free = scoreFree(answersOf(who));
   var rows = TRAITS.map(function (t) {
     var s = free.traits[t];
-    var pct = (s.mean == null) ? null : percentile(t, s.mean);
+    var pct = (s.mean == null) ? null : percentile(t, s.mean, NORM4);
     return '<div class="ps-prow"><span class="ps-prow-n">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
       '<span class="ps-prow-v">' + (s.mean == null ? "—" : s.mean.toFixed(1)) + '<span> / 5</span></span>' +
       '<span class="ps-prow-p">' + (pct == null ? "—" : pctNum(pct) + psign()) + '<span> ' + esc(q("at or below yours", "أقل منك أو زيك")) + '</span></span></div>';
@@ -702,10 +718,10 @@ function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.
    any number is read. When the score sits on the sample mean the tick is
    nudged 2.5 points so both marks stay visible. */
 function chartPos(v) { return Math.max(0, Math.min(100, (v - 1) / 4 * 100)); }
-function chartRow(t, res) {
+function chartRow(t, res, tbl) {
   var s = res.traits[t];
   if (!s || s.mean == null || s.pct == null) return "";
-  var sm = NORM.means[t];
+  var sm = (tbl || NORM).means[t];
   var spos = chartPos(s.mean), mpos = chartPos(sm);
   if (Math.abs(spos - mpos) < 2.5) mpos = Math.max(2, Math.min(98, mpos + (spos > 50 ? -2.5 : 2.5)));
   var pct = Math.max(0, Math.min(100, s.pct));
@@ -729,8 +745,8 @@ function docKey() {
     '<span><i class="k3"></i>' + esc(q("sample mean", "متوسط العينة")) + '</span>' +
     '</div>';
 }
-function docChart(res) {
-  var rows = TRAITS.map(function (t) { return chartRow(t, res); }).join("");
+function docChart(res, tbl) {
+  var rows = TRAITS.map(function (t) { return chartRow(t, res, tbl); }).join("");
   return rows ? '<div class="dchart">' + rows + '</div>' : "";
 }
 function docHeader(sub, badge) {
@@ -738,14 +754,15 @@ function docHeader(sub, badge) {
     '<h1>' + esc(q("Personality report", "تقرير الشخصية")) + '</h1>' +
     '<div class="dsub">' + esc(sub) + (badge ? ' · <b>' + esc(badge) + '</b>' : '') + '</div>';
 }
-function docExplain() {
+function docExplain(tbl) {
+  var T = tbl || NORM;
   return '<p class="dexpl">' + esc(q(
-    "Each trait is compared with its own average in the sample, and those averages differ: " + NORM.means.O.toFixed(1) + " for openness, " + NORM.means.ES.toFixed(1) + " for emotional stability. That is why 3.0 in openness sits low and 2.8 in emotional stability sits in the middle.",
-    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: " + NORM.means.O.toFixed(1) + " للانفتاح والتخيّل، و" + NORM.means.ES.toFixed(1) + " للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
+    "Each trait is compared with its own average in the sample, and those averages differ: " + T.means.O.toFixed(1) + " for openness, " + T.means.ES.toFixed(1) + " for emotional stability. That is why 3.0 in openness sits low and 2.8 in emotional stability sits in the middle.",
+    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: " + T.means.O.toFixed(1) + " للانفتاح والتخيّل، و" + T.means.ES.toFixed(1) + " للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
 }
-function docHowTo() {
+function docHowTo(free) {
   return '<div class="dhowto"><div class="dh">' + esc(q("How to read the chart", "كيف تُقرأ الرسوم")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Your score", "درجتك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Your score", "درجتك")) + ':</b> ' + esc(free ? q("the average of your answers on that trait's four statements, out of 5.", "متوسط إجاباتك على عبارات السمة الأربع، من 5.") : q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
     '<div class="dli">• <b>' + esc(q("The share at or below your score", "نسبة اللي أقل منك أو زيك في العينة")) + ':</b> ' + esc(q("the share of people in the sample whose score is at or below yours.", "نسبة الناس في العينة اللي درجتهم أقل منك أو زي درجتك.")) + '</div>' +
     '<div class="dli">• <b>' + esc(q("Longer is higher", "كل ما الشريط أطول")) + ':</b> ' + esc(q("on both bars: the gold bar is your score out of 5, the navy bar is the share at or below yours out of 100.", "في الشريطين: الذهبي درجتك من 5، والكحلي نسبة اللي أقل منك أو زيك من 100.")) + '</div>' +
     '</div>';
@@ -763,10 +780,13 @@ function docSummary(res) {
       "Page 2 explains all five traits; page 3 gives five steps for the next thirty days.",
       "الصفحة الثانية تشرح السمات الخمس، والثالثة خمس خطوات للثلاثين يومًا القادمة.")) + '</p></div>';
 }
-function docNorm() {
-  return '<p class="dnorm">' + esc(q(
-    "The share at or below your score is calculated from " + fmtN(NORM.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
-    "نسبة اللي أقل منك أو زيك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
+function docNorm(free) {
+  var T = free ? NORM4 : NORM;
+  return '<p class="dnorm">' + esc(free ? q(
+    "The share at or below your score is calculated from a reference sample of " + fmtN(T.n) + " complete responses to the same four statements per trait, collected online between 2016 and 2018. That sample is international and self-selected.",
+    "نسبة اللي أقل منك أو زيك تُحسب من عينة مرجعية دولية من " + fmtN(T.n) + " استجابة كاملة لنفس العبارات الأربع في كل سمة، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.") : q(
+    "The share at or below your score is calculated from " + fmtN(T.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
+    "نسبة اللي أقل منك أو زيك تُحسب من عينة مرجعية دولية من " + fmtN(T.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
 }
 function docGap(t, res) {
   var meta = metaOf(currentWho());
@@ -820,17 +840,17 @@ function sortedByPct(res) {
 function onePagerInner(res, who) {
   var gaps = sortedByPct(res).slice(0, 2);
   return docHeader(whoName(who) + ' · ' + today(), q("preliminary read, 20 of 50", "قراءة أولية، 20 من أصل 50")) +
-    docKey() + docChart(res) + docExplain() +
+    docKey() + docChart(res, NORM4) + docExplain(NORM4) +
     '<h2>' + esc(q("The two gaps to work on", "أهم فجوتين للعمل عليهما")) + '</h2>' +
     gaps.map(function (t) { return docGap(t, res); }).join("") +
     '<p class="dnorm">' + esc(q(
       "Read from the first 20 of the 50 statements, so each trait rests on four statements. The full report, with all five traits and a step for each, opens after the remaining thirty.",
       "القراءة من أول 20 عبارة من أصل 50، أي أن كل سمة تقوم على أربع عبارات. التقرير الكامل، بتفسير السمات الخمس وخطوة لكل سمة، يُفتح بعد الثلاثين الباقية.")) + '</p>' +
-    docNorm();
+    docNorm(true);
 }
 function fullPagesInner(res, who) {
   var head = docHeader(whoName(who) + ' · ' + today(), "");
-  var p1 = head + docSummary(res) + docKey() + docChart(res) + docExplain() + docHowTo() + docNorm() + docLimits();
+  var p1 = head + docSummary(res) + docKey() + docChart(res, NORM) + docExplain(NORM) + docHowTo(false) + docNorm(false) + docLimits();
   var p2 = docChallenge(who) + '<h2>' + esc(q("What the scores say", "ماذا تعني الدرجات")) + '</h2>' + TRAITS.map(function (t) { return docTrait(t, res); }).join("");
   var p3 = '<h2>' + esc(q("What to do next", "نقاط التحسين")) + '</h2>' + TRAITS.map(function (t) { return docStep(t, res); }).join("") + docCta();
   return [p1, p2, p3];

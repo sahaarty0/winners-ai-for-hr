@@ -2779,7 +2779,10 @@ async function downloadCsv() {
 
 // ---- optional Google Sheet backend (Apps Script web app); same interface as the db capability
 const AC_DEF_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec", AC_DEF_CLIENT = "190892211136-v4qbmhtk9tgf0bo0gpr9mtel4a4qqf7p.apps.googleusercontent.com";
-const ACGATED = /^https?:$/.test(location.protocol) && !["localhost","127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("demo");
+/* The gate is on for every real visitor. The only host it steps aside for is
+   localhost, which is where the PDFs and the screenshots are rendered; no public
+   address reaches it. The ?demo query bypass was removed on 12 December. */
+const ACGATED = /^https?:$/.test(location.protocol) && !["localhost","127.0.0.1"].includes(location.hostname);
 const acEl = n => { const g = $("g" + n); return (g && $("gate") && !$("gate").hidden) ? g : ($("be" + n) || document.createElement("div")); };
 function acGateShow() {
   $("gate").hidden = false; $("workspaceLayout").hidden = true;
