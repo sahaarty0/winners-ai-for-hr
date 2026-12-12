@@ -90,14 +90,14 @@ var ITEMS = [
 var NORM = {
   n: 874434,
   source: "Open-Source Psychometrics Project, IPIP-50, online 2016-2018",
-  means: {E: 2.959, A: 3.612, C: 3.241, ES: 2.804, O: 3.658},
-  sds: {E: 0.910, A: 0.587, C: 0.659, ES: 0.383, O: 0.400},
+  means: {E: 2.959, A: 3.774, C: 3.366, ES: 2.933, O: 3.899},
+  sds: {E: 0.910, A: 0.729, C: 0.737, ES: 0.859, O: 0.630},
   pct: {
     E: [0.7, 1.4, 2.3, 3.3, 4.8, 6.3, 8.2, 10.2, 12.5, 15.0, 17.9, 20.8, 24.1, 27.4, 31.0, 34.5, 38.3, 42.1, 46.1, 49.9, 54.1, 57.8, 61.7, 65.3, 68.9, 72.2, 75.5, 78.6, 81.6, 84.3, 86.8, 89.1, 91.2, 93.0, 94.6, 95.9, 97.1, 98.0, 98.8, 99.4, 100.0],
-    A: [0.0, 0.0, 0.0, 0.0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.9, 1.3, 1.7, 2.3, 3.0, 4.0, 5.2, 6.7, 8.4, 10.7, 13.3, 16.8, 20.5, 24.9, 29.8, 35.5, 41.6, 48.3, 55.1, 62.2, 68.9, 75.4, 81.1, 86.6, 90.8, 94.6, 97.4, 99.7, 99.9, 100.0, 100.0, 100.0],
-    C: [0.0, 0.0, 0.0, 0.1, 0.2, 0.3, 0.6, 1.0, 1.7, 2.5, 3.7, 5.2, 7.2, 9.6, 12.4, 15.7, 19.6, 23.7, 28.4, 33.4, 39.0, 44.4, 50.1, 55.6, 61.2, 66.5, 71.6, 76.3, 80.8, 84.6, 88.1, 91.0, 93.7, 95.7, 97.4, 98.5, 99.7, 99.9, 100.0, 100.0, 100.0],
-    ES: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.3, 0.6, 1.4, 2.9, 6.5, 11.3, 18.2, 26.5, 36.5, 46.5, 56.7, 65.9, 74.6, 81.3, 87.0, 91.2, 94.5, 96.6, 98.1, 99.0, 99.8, 99.9, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
-    O: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.2, 0.3, 0.5, 0.8, 1.3, 2.0, 3.2, 5.0, 7.8, 11.2, 15.9, 21.6, 28.6, 36.6, 45.8, 55.1, 65.0, 73.9, 82.5, 89.9, 96.6, 98.8, 99.6, 99.8, 100.0, 100.0, 100.0, 100.0, 100.0]
+    A: [0.1, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8, 1.1, 1.4, 1.8, 2.3, 2.9, 3.6, 4.4, 5.4, 6.6, 7.9, 9.5, 11.3, 13.4, 15.9, 18.7, 21.9, 25.4, 29.5, 33.8, 38.6, 43.7, 49.3, 54.9, 60.8, 66.4, 71.9, 76.8, 81.6, 85.8, 90.0, 93.1, 96.0, 98.1, 100.0],
+    C: [0.0, 0.1, 0.1, 0.2, 0.4, 0.6, 0.9, 1.4, 2.0, 2.8, 3.9, 5.2, 7.0, 8.9, 11.4, 14.1, 17.4, 20.9, 24.9, 29.2, 34.0, 38.7, 43.8, 48.8, 54.0, 58.9, 63.8, 68.5, 73.1, 77.1, 81.1, 84.4, 87.6, 90.2, 92.6, 94.5, 96.3, 97.5, 98.5, 99.2, 100.0],
+    ES: [0.5, 1.0, 1.6, 2.4, 3.7, 5.1, 6.8, 8.7, 11.2, 13.8, 16.7, 19.8, 23.3, 26.9, 30.8, 34.6, 38.8, 42.9, 47.2, 51.3, 55.7, 59.7, 63.8, 67.6, 71.4, 74.9, 78.3, 81.4, 84.3, 86.8, 89.2, 91.1, 93.0, 94.5, 95.8, 96.8, 97.9, 98.6, 99.1, 99.5, 100.0],
+    O: [0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.1, 0.2, 0.2, 0.3, 0.5, 0.6, 0.9, 1.3, 1.8, 2.4, 3.3, 4.3, 5.8, 7.5, 10.0, 12.6, 15.9, 19.5, 23.7, 28.2, 33.3, 38.6, 44.5, 50.3, 56.4, 62.3, 68.2, 73.6, 78.9, 83.6, 88.1, 91.7, 94.9, 97.4, 100.0]
   }
 };
 
@@ -211,16 +211,17 @@ function scoreFree(answers) {
   return { answered: answered, traits: traits };
 }
 function pctNum(p) { return Math.max(0, Math.min(100, Math.round(p))); }
-/* The client-facing name for the percentile, decided 12 December: the share of
-   the sample that is at or below this score. The number itself is unchanged. */
+/* The client-facing name for the percentile. The table is cumulative: every cell
+   is the share of the sample whose mean was at or below that score, so the label
+   says "at or below" and not "below". Decided 12 December, second pass. */
 function belowLabel(p) {
   var n = pctNum(p);
-  if (n >= 100) return q("100% of the sample scored below you", "100٪ من العينة أقل منك");
-  if (n <= 0) return q("nobody in the sample scored below you", "لا أحد في العينة أقل منك");
+  if (n >= 100) return q("100% of the sample scored at or below your score", "100٪ من العينة درجتهم أقل منك أو زيك");
+  if (n <= 0) return q("nobody in the sample scored at or below your score", "لا أحد في العينة درجته أقل منك أو زيك");
   /* «فقط» only where it is true: below half the sample it says the number is
      small, above half it would read as if the score were low. */
-  if (n < 50) return q("only " + n + "% scored below you", n + "٪ فقط أقل منك");
-  return q(n + "% scored below you", n + "٪ أقل منك");
+  if (n < 50) return q("only " + n + "% at or below your score", n + "٪ فقط أقل منك أو زيك");
+  return q(n + "% at or below your score", n + "٪ أقل منك أو زيك");
 }
 function psign() { return q("%", "٪"); }
 function band(p) {
@@ -360,7 +361,7 @@ function viewPrelim(who, res) {
     var pct = (s.mean == null) ? null : percentile(t, s.mean);
     return '<div class="ps-prow"><span class="ps-prow-n">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
       '<span class="ps-prow-v">' + (s.mean == null ? "—" : s.mean.toFixed(1)) + '<span> / 5</span></span>' +
-      '<span class="ps-prow-p">' + (pct == null ? "—" : pctNum(pct) + psign()) + '<span> ' + esc(q("below you", "أقل منك")) + '</span></span></div>';
+      '<span class="ps-prow-p">' + (pct == null ? "—" : pctNum(pct) + psign()) + '<span> ' + esc(q("at or below yours", "أقل منك أو زيك")) + '</span></span></div>';
   }).join("");
   return '<div class="card"><h2>' + esc(q("Preliminary result", "نتيجة مبدئية")) + '</h2>' +
     '<p class="q-ind">' + esc(whoName(who)) + ' · ' + esc(q("a first read from 20 of the 50 statements", "قراءة أولى من 20 عبارة من أصل 50")) + '</p>' +
@@ -379,7 +380,7 @@ function viewResult(who, res) {
   var cards = TRAITS.map(function (t) {
     var s = res.traits[t], b = band(s.pct);
     return '<div class="trcard"><div class="ps-trait-h"><span class="ps-trait-n">' + esc(isAr() ? TRAIT_NAME[t].ar : TRAIT_NAME[t].en) + '</span>' +
-      '<span class="ps-trait-p">' + pctNum(s.pct) + psign() + '<span>' + esc(q("below you", "أقل منك")) + '</span></span></div>' +
+      '<span class="ps-trait-p">' + pctNum(s.pct) + psign() + '<span>' + esc(q("at or below yours", "أقل منك أو زيك")) + '</span></span></div>' +
       '<div class="ps-bar" style="margin-top:8px"><i style="width:' + Math.max(2, Math.min(100, s.pct)) + '%"></i></div>' +
       '<div class="ps-trait-m">' + esc(q("Mean", "المتوسط") + " " + s.mean.toFixed(1) + " / 5 · " + (isAr() ? b.ar : b.en)) + '</div></div>';
   }).join("");
@@ -389,11 +390,11 @@ function viewResult(who, res) {
     '<p class="q-ind">' + esc(whoName(who)) + when + '</p>' +
     '<div class="trgrid">' + cards + '</div>' +
     '<p class="q-ind">' + esc(q(
-      "Each score is the mean of that trait's 10 items after reverse scoring the negatively keyed ones. The share below you is the share of the reference sample that scored at or below the same mean.",
-      "كل درجة هي متوسط أسئلة السمة العشرة بعد عكس الأسئلة السلبية. ونسبة اللي أقل منك هي نسبة العينة المرجعية اللي درجتها أقل من درجتك أو زيها.")) + '</p>' +
+      "Each score is the mean of that trait's 10 items after reverse scoring the negatively keyed ones. The share at or below your score is the share of the reference sample whose mean was at or below yours.",
+      "كل درجة هي متوسط أسئلة السمة العشرة بعد عكس الأسئلة السلبية. ونسبة اللي أقل منك أو زيك هي نسبة العينة المرجعية اللي درجتها أقل من درجتك أو زيها.")) + '</p>' +
     '<p class="ps-meta">' + esc(q(
-      "The share below you is calculated from " + fmtN(NORM.n) + " complete responses to the same 50 items, collected online between 2016 and 2018. That sample is international and self-selected.",
-      "نسبة اللي أقل منك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس الأسئلة الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم."
+      "The share at or below your score is calculated from a reference sample of " + fmtN(NORM.n) + " complete responses collected online between 2016 and 2018. That sample is international and self-selected.",
+      "نسبة اللي أقل منك أو زيك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم."
     )) + '</p>' +
     '<div class="note" style="margin-top:12px">' + esc(q(
       "Development and feedback only: no type, no pass/fail, and not a hiring cut score.",
@@ -724,7 +725,7 @@ function chartRow(t, res) {
 function docKey() {
   return '<div class="dkey">' +
     '<span><i class="k1"></i>' + esc(q("your score, out of 5", "درجتك من 5")) + '</span>' +
-    '<span><i class="k2"></i>' + esc(q("the share below you", "نسبة اللي أقل منك")) + '</span>' +
+    '<span><i class="k2"></i>' + esc(q("the share at or below yours", "نسبة اللي أقل منك أو زيك")) + '</span>' +
     '<span><i class="k3"></i>' + esc(q("sample mean", "متوسط العينة")) + '</span>' +
     '</div>';
 }
@@ -739,14 +740,14 @@ function docHeader(sub, badge) {
 }
 function docExplain() {
   return '<p class="dexpl">' + esc(q(
-    "Each trait is compared with its own average in the sample, and those averages differ: 3.7 for openness, 2.8 for emotional stability. That is why 3.0 in openness sits low and 2.8 in emotional stability sits in the middle.",
-    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: 3.7 للانفتاح والتخيّل، و2.8 للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
+    "Each trait is compared with its own average in the sample, and those averages differ: " + NORM.means.O.toFixed(1) + " for openness, " + NORM.means.ES.toFixed(1) + " for emotional stability. That is why 3.0 in openness sits low and 2.8 in emotional stability sits in the middle.",
+    "كل سمة تُقارن بمتوسطها هي في العينة، والمتوسطات مختلفة: " + NORM.means.O.toFixed(1) + " للانفتاح والتخيّل، و" + NORM.means.ES.toFixed(1) + " للاستقرار الانفعالي. عشان كده درجة 3.0 في الانفتاح منخفضة، ودرجة 2.8 في الاستقرار الانفعالي في المنتصف.")) + '</p>';
 }
 function docHowTo() {
   return '<div class="dhowto"><div class="dh">' + esc(q("How to read the chart", "كيف تُقرأ الرسوم")) + '</div>' +
     '<div class="dli">• <b>' + esc(q("Your score", "درجتك")) + ':</b> ' + esc(q("the average of your answers on that trait's ten statements, out of 5.", "متوسط إجاباتك على عبارات السمة العشر، من 5.")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("The share below you", "نسبة اللي أقل منك")) + ':</b> ' + esc(q("the share of people in the sample whose score is below yours or the same as yours.", "نسبة الناس في العينة اللي درجتهم أقل منك أو زي درجتك.")) + '</div>' +
-    '<div class="dli">• <b>' + esc(q("Longer is higher", "كل ما الشريط أطول")) + ':</b> ' + esc(q("on both bars: the gold bar is your score out of 5, the navy bar is the share below you out of 100.", "في الشريطين: الذهبي درجتك من 5، والكحلي نسبة اللي أقل منك من 100.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("The share at or below your score", "نسبة اللي أقل منك أو زيك في العينة")) + ':</b> ' + esc(q("the share of people in the sample whose score is at or below yours.", "نسبة الناس في العينة اللي درجتهم أقل منك أو زي درجتك.")) + '</div>' +
+    '<div class="dli">• <b>' + esc(q("Longer is higher", "كل ما الشريط أطول")) + ':</b> ' + esc(q("on both bars: the gold bar is your score out of 5, the navy bar is the share at or below yours out of 100.", "في الشريطين: الذهبي درجتك من 5، والكحلي نسبة اللي أقل منك أو زيك من 100.")) + '</div>' +
     '</div>';
 }
 function docSummary(res) {
@@ -764,8 +765,8 @@ function docSummary(res) {
 }
 function docNorm() {
   return '<p class="dnorm">' + esc(q(
-    "The share below you is calculated from " + fmtN(NORM.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
-    "نسبة اللي أقل منك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
+    "The share at or below your score is calculated from " + fmtN(NORM.n) + " complete responses to the same 50 statements, collected online between 2016 and 2018. That sample is international and self-selected.",
+    "نسبة اللي أقل منك أو زيك تُحسب من عينة مرجعية دولية من " + fmtN(NORM.n) + " استجابة كاملة لنفس العبارات الخمسين، جُمعت عبر الإنترنت بين 2016 و 2018. العينة دولية ومتطوعون اختاروا المشاركة بأنفسهم.")) + '</p>';
 }
 function docGap(t, res) {
   var meta = metaOf(currentWho());
