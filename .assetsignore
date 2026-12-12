@@ -28,3 +28,7 @@ assessment-center/qa/ten-job-fixtures.json
 README.md
 **/README.md
 **/INSTALL.md
+
+# Worker source and config are not site content
+worker/
+wrangler.jsonc
