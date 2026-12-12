@@ -297,7 +297,7 @@ function viewIntro(who, res) {
     '<p class="q-ind">' + esc(q(
       "Rate how accurately each statement describes you as you generally are now, not as you would like to be. Answer for yourself; the result is a description, not a judgement.",
       "قيّم مدى انطباق كل عبارة عليك كما أنت الآن في الغالب، وليس كما تحب أن تكون. جاوب عن نفسك؛ والنتيجة وصف، مش حكم.")) + '</p>' +
-    '<div class="ps-form"><div class="ps-form-h">' + esc(q("Before you start — three short answers", "قبل ما تبدأ — ثلاث إجابات قصيرة")) + '</div>' +
+    '<div class="ps-form"><div class="ps-form-h">' + esc(q("Before you start — four short answers", "قبل ما تبدأ — أربع إجابات قصيرة")) + '</div>' +
       '<label for="psJob">' + esc(q("Job title", "المسمى الوظيفي")) + '</label>' +
       '<input id="psJob" type="text" maxlength="60" value="' + esc(meta.job || "") + '" placeholder="' + esc(q("e.g. HR manager", "مثال: مدير موارد بشرية")) + '">' +
       '<label for="psSector">' + esc(q("Sector", "القطاع")) + '</label>' +
