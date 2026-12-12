@@ -1712,13 +1712,18 @@ function renderStepper() {
   $("stepper").classList.remove("hidden");
   $("stepper").setAttribute("data-heading", state.lang === "ar" ? "مراحل التقييم" : "ASSESSMENT STAGES");
   $("stepper").setAttribute("aria-label", state.lang === "ar" ? "مراحل التقييم" : "Assessment stages");
+  /* A visitor who is not signed in sees the free stage; every other stage stays
+     clickable so the click itself opens the access screen instead of dying on a
+     disabled button. */
+  const anon = ACGATED && !acIdToken;
   const stepBtn = (n, num, label) => {
     const locked = n > (state.maxStage || 1);
-    return `<button class="step ${(state.maxStage || 1) > n && state.stage !== n ? "done" : ""} ${locked ? "locked" : ""}" data-go="${n}" ${locked ? 'disabled aria-disabled="true"' : ''} ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
+    const dead = locked && !anon;
+    return `<button class="step ${(state.maxStage || 1) > n && state.stage !== n ? "done" : ""} ${locked ? "locked" : ""}" data-go="${n}" ${dead ? 'disabled aria-disabled="true"' : ''} ${state.stage === n ? 'aria-current="step"' : ''}><span class="num">${num}</span><span class="lbl">${esc(label)}</span></button>`;
   };
   const nums = state.lang === "ar" ? ["١","٢","٣","٤","٥","٦","٧","٨","٩"] : [1,2,3,4,5,6,7,8,9];
   const stages = T[state.lang].stages, mgrLocked = (state.maxStage || 1) < 5 || ["assessor","candidate","line_manager"].includes(acRole);
-  const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[6]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
+  const mgr = `<button class="step ${mgrLocked ? "locked" : ""}" data-mgr ${mgrLocked && !anon ? 'disabled aria-disabled="true"' : ''}><span class="num">${nums[6]}</span><span class="lbl">${esc(state.lang === "ar" ? "المدير المباشر" : "Line Manager")}</span></button>`;
   // Personality has no prerequisites, so it is always open, even before the wizard reaches it.
   const pers = `<button class="step" data-go="7" ${state.stage === 7 ? 'aria-current="step"' : ''}><span class="num">${nums[8]}</span><span class="lbl">${esc(state.lang === "ar" ? "الشخصية" : "Personality")}</span></button>`;
   const tools = ["assessor","candidate","line_manager"].includes(acRole) ? "" : `<div class="side-tools">${acRole === "admin" ? `<button class="step-tool" id="accessBtn">${esc(state.lang === "ar" ? "طلبات الوصول" : "Access requests")}</button>` : ""}<button class="step-tool" id="portfolioBtn">${esc(state.lang === "ar" ? "التقارير التجميعية" : "Consolidated Reports")}</button><a class="step-tool" id="formsBtn" href="assets/PMS_Forms_Winners.docx" download>${esc(state.lang === "ar" ? "نماذج للطباعة" : "Printable Forms")}</a></div>`;
@@ -3367,7 +3372,7 @@ function go(n) {
 document.addEventListener("click", e => {
   if(e.target.closest("#accessBtn")){go(1);const d=document.querySelector("details.guide");if(d)d.open=true;acAdminPanel().then(()=>{const b=$("beAccess");if(b)b.scrollIntoView({behavior:"smooth",block:"start"});});return;}
   if(e.target.closest("#portfolioBtn")){openPortfolio();return;}
-  if(e.target.closest("[data-mgr]")){openManager();return;}
+  if(e.target.closest("[data-mgr]")){ if (ACGATED && !acIdToken) { acGateShow(); return; } openManager();return;}
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
   if (e.target.closest("[data-next]")) { go(state.stage + 1); return; }
   if (e.target.closest("[data-prev]")) { go(state.stage - 1); return; }
