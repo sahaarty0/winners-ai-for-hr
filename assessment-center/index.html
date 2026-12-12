@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- The webfonts load without blocking the first paint: the page draws at once in its fallback stack and swaps when the fonts arrive. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Next-Gen: Assessment Center Tool</title>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root {
   --bg: #FFFFFF; --surface: #FFFFFF; --fg: #0B1F3A; --muted: #4A5670; --line: #D5DCE8;
@@ -2896,7 +2899,17 @@ const AC_DEF_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10Lb
    address reaches it. The ?demo query bypass was removed on 12 December. */
 const ACGATED = /^https?:$/.test(location.protocol) && !["localhost","127.0.0.1"].includes(location.hostname);
 const acEl = n => { const g = $("g" + n); return (g && $("gate") && !$("gate").hidden) ? g : ($("be" + n) || document.createElement("div")); };
+/* Google Identity is loaded when a sign-in screen opens, not on every page view:
+   most visitors only read the personality stage and never need it. */
+function acLoadGsi() {
+  if (window.google && google.accounts && google.accounts.id) return;
+  if (document.getElementById("gsiScript")) return;
+  var s = document.createElement("script");
+  s.id = "gsiScript"; s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.defer = true;
+  document.head.appendChild(s);
+}
 function acGateShow() {
+  acGateTries = 0; acLoadGsi();
   $("gate").hidden = false; $("workspaceLayout").hidden = true;
   document.querySelectorAll(".about").forEach(d => d.hidden = true);
   $("gTitle").textContent = ql("Request access", "طلب الوصول");
@@ -3074,8 +3087,13 @@ async function acBeginLogin(u, cid) {
   }
   try {localStorage.setItem("ac_backend_url",url);localStorage.setItem("ac_google_client_id",clientId);localStorage.removeItem("ac_access_code");}catch(_){}
   if (!(window.google && google.accounts && google.accounts.id)) {
+    acLoadGsi();
+    acBeginLogin.wait = (acBeginLogin.wait || 0) + 1;
+    if (acBeginLogin.wait <= 40) { setTimeout(function () { acBeginLogin(u, cid); }, 250); return; }
+    acBeginLogin.wait = 0;
     acEl("Msg").textContent = ql("Google sign-in did not load. Open the page in a browser and retry.", "لم يتم تحميل نافذة تسجيل الدخول. افتح الصفحة من المتصفح وأعد المحاولة.");return;
   }
+  acBeginLogin.wait = 0;
   google.accounts.id.initialize({client_id:clientId,callback:async function(response){
     acIdToken=response.credential||"";
     try { await acFinishLogin(await acCall({action:"ping"})); }
