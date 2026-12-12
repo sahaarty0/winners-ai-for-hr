@@ -1,0 +1,30 @@
+# Files excluded from the Cloudflare deployment (site content is unaffected).
+# Wrangler-generated files
+.wrangler
+.dev.vars*
+node_modules
+
+# Git / CI
+.git
+.github
+
+# Backend source (Apps Script / Firebase) - not needed by the browser
+**/backend/
+arena/apps-script/
+premium-access/Code.gs
+premium-access/INSTALL.md
+company-xray-v3/Research.gs
+company-xray-v3/SuccessHandlerReplacement.js
+company-xray-v3/ReportUIFix.html
+**/*.gs
+**/*.gs.txt
+
+# Tests and QA tooling (qa/ten-job-report.json is still served: the page fetches it)
+**/tests/
+assessment-center/qa/build-ten-job-report.cjs
+assessment-center/qa/ten-job-fixtures.json
+
+# Docs
+README.md
+**/README.md
+**/INSTALL.md
