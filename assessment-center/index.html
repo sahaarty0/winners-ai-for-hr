@@ -9,6 +9,7 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://accounts.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com https://cdnjs.cloudflare.com; worker-src 'self' blob:; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self';">
 <title>Next-Gen: Assessment Center Tool</title>
 <style>
 :root {
@@ -2096,8 +2097,8 @@ function drawProfile() {
     (showProjectOnly?"عرض كل كفاءات المكتبة":"عرض كفاءات المشروع فقط"):
     (showProjectOnly?"Show full competency library":"Show project competencies only");
   $("toggleProfileView").style.display=state.jobProposal?.applied?"":"none";
-  $("profBody").innerHTML = visible.map(c => `<tr><td>${c.code}</td><td>${esc(nm(c.code))}${state.jobProposal?.applied&&state.jobProposal.mappings.some(m=>m.code===c.code)?` <span class="tag">JD/JA</span>`:""}${c.custom?` <span class="tag manual">${state.lang==="ar"?"مضافة":"Custom"}</span>`:""}</td>
-    <td><select data-req="${c.code}" ${exerciseLocked()?"disabled":""} aria-label="${esc(nm(c.code))}">${[1,2,3,4,5].map(v => `<option ${state.required[c.code] === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+  $("profBody").innerHTML = visible.map(c => `<tr><td>${esc(c.code)}</td><td>${esc(nm(c.code))}${state.jobProposal?.applied&&state.jobProposal.mappings.some(m=>m.code===c.code)?` <span class="tag">JD/JA</span>`:""}${c.custom?` <span class="tag manual">${state.lang==="ar"?"مضافة":"Custom"}</span>`:""}</td>
+    <td><select data-req="${esc(c.code)}" ${exerciseLocked()?"disabled":""} aria-label="${esc(nm(c.code))}">${[1,2,3,4,5].map(v => `<option ${state.required[c.code] === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
     <td>${state.manual.has(c.code) ? `<span class="tag manual">${esc(t("manual"))}</span>` : `<span class="tag">${esc(t("predicted"))}</span>`}</td>
     <td class="q-ind">${esc(state.jobProposal?.applied?(state.lang==="ar"?state.jobProposal.mappings.find(m=>m.code===c.code)?.reasonAr:state.jobProposal.mappings.find(m=>m.code===c.code)?.reason)||(p.codes[c.code]?.why||""):(p.codes[c.code]?.why||""))}</td></tr>`).join("");
   $("profBody").querySelectorAll("[data-req]").forEach(s => s.onchange = () => {
@@ -2255,11 +2256,11 @@ function drawCustomCompetencyList(){
   });
 }
 function drawDesign() {
-  $("compChips").innerHTML = COMPS.map(c => `<label class="chip ${state.selComps.has(c.code) ? "on" : ""}"><input type="checkbox" data-comp="${c.code}" ${state.selComps.has(c.code) ? "checked" : ""}>${esc(nm(c.code))} <span class="q-ind" style="margin:0">L${state.required[c.code]}</span></label>`).join("");
-  $("exChips").innerHTML = EX.map(e => `<label class="chip ${state.selEx.has(e.id) ? "on" : ""}"><input type="checkbox" data-ex="${e.id}" ${state.selEx.has(e.id) ? "checked" : ""}>${esc(L(e))} <span class="q-ind" style="margin:0">${e.min} ${esc(t("min"))}</span></label>`).join("");
+  $("compChips").innerHTML = COMPS.map(c => `<label class="chip ${state.selComps.has(c.code) ? "on" : ""}"><input type="checkbox" data-comp="${esc(c.code)}" ${state.selComps.has(c.code) ? "checked" : ""}>${esc(nm(c.code))} <span class="q-ind" style="margin:0">L${state.required[c.code]}</span></label>`).join("");
+  $("exChips").innerHTML = EX.map(e => `<label class="chip ${state.selEx.has(e.id) ? "on" : ""}"><input type="checkbox" data-ex="${esc(e.id)}" ${state.selEx.has(e.id) ? "checked" : ""}>${esc(L(e))} <span class="q-ind" style="margin:0">${e.min} ${esc(t("min"))}</span></label>`).join("");
   const exs = EX.filter(e => state.selEx.has(e.id)), comps = COMPS.filter(c => state.selComps.has(c.code));
   $("matTable").innerHTML = `<thead><tr><th>${esc(t("hComp"))}</th>${exs.map(e => `<th class="c">${esc(L(e))}</th>`).join("")}</tr></thead><tbody>
-    ${comps.map(c => `<tr><td>${esc(nm(c.code))}</td>${exs.map(e => `<td class="c"><input type="checkbox" data-cell="${e.id}|${c.code}" aria-label="${esc(nm(c.code))} · ${esc(L(e))}" ${state.matrix[e.id + "|" + c.code] ? "checked" : ""}></td>`).join("")}</tr>`).join("")}</tbody>`;
+    ${comps.map(c => `<tr><td>${esc(nm(c.code))}</td>${exs.map(e => `<td class="c"><input type="checkbox" data-cell="${esc(e.id)}|${esc(c.code)}" aria-label="${esc(nm(c.code))} · ${esc(L(e))}" ${state.matrix[e.id + "|" + c.code] ? "checked" : ""}></td>`).join("")}</tr>`).join("")}</tbody>`;
   const v = validateDesign();
   $("valid").innerHTML = v.length ? v.map(m=>`<div class="warnbox">${esc(m)}</div>`).join("") : `<div class="okbox">${esc(t("v_ok"))}</div>`;
   $("valid").innerHTML += designHints().map(m=>`<p class="q-ind">${esc(m)}</p>`).join("");
@@ -2295,7 +2296,7 @@ function drawIndicatorPlanner(){
       ${codes.map(code=>{
         const picked=new Set(chosenIndicators(e.id,code).map(i=>i.key)),options=indicatorPool(code);
         return `<div class="comp-card"><b>${esc(nm(code))}</b> — ${picked.size} / 5
-          <div class="list" style="margin-top:7px">${options.map(i=>`<label class="ckrow"><input type="checkbox" data-indicator="${e.id}|${code}" data-indkey="${i.key}" ${picked.has(i.key)?"checked":""}>
+          <div class="list" style="margin-top:7px">${options.map(i=>`<label class="ckrow"><input type="checkbox" data-indicator="${esc(e.id)}|${esc(code)}" data-indkey="${esc(i.key)}" ${picked.has(i.key)?"checked":""}>
           <span><small>L${i.lv}</small> ${esc(state.lang==="ar"&&i.ar?i.ar:i.txt)}</span></label>`).join("")}</div></div>`;
       }).join("")}</details>`;
   }).join("");
@@ -2338,7 +2339,7 @@ function r3() {
   $("addA").onclick = () => { state.assessors.push({ id: uid("a"), name: t("aName", state.assessors.length + 1) }); ensurePeople(); drawPeople(exs); };
 }
 function drawPeople(exs) {
-  const row = (kind, o) => `<div class="item"><input type="text" data-${kind}="${o.id}" value="${esc(o.name)}" aria-label="${esc(t("nameLbl"))}"><button class="ghost" data-del${kind}="${o.id}">${esc(t("remove"))}</button></div>`;
+  const row = (kind, o) => `<div class="item"><input type="text" data-${kind}="${esc(o.id)}" value="${esc(o.name)}" aria-label="${esc(t("nameLbl"))}"><button class="ghost" data-del${kind}="${esc(o.id)}">${esc(t("remove"))}</button></div>`;
   $("candList").innerHTML = state.candidates.map(c => row("cname", c)).join("");
   if ($("groupHint")) {
     const n = state.candidates.length, grp = state.selEx.has("group");
@@ -2351,10 +2352,10 @@ function drawPeople(exs) {
   $("assList").innerHTML = state.assessors.map(a => row("aname", a) +
     '<input type="email" data-aemail="' + esc(a.id) + '" value="' + esc(a.email || '') +
     '" placeholder="بريد المقيم في Google" aria-label="Assessor Google Email" style="margin:4px 0 10px">').join("");
-  const aOpts = '<option value="">' + ql("Set all…","تحديد للكل…") + '</option>' + state.assessors.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  const aOpts = '<option value="">' + ql("Set all…","تحديد للكل…") + '</option>' + state.assessors.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
   if ($("schedBulk")) $("schedBulk").innerHTML = `<div class="grow"><label>${ql("One assessor for ALL candidates and exercises","مقيم واحد لكل المرشحين وكل التمارين")}</label><select id="bulkAll">${aOpts}</select></div><div class="grow"><label>${ql("Second assessor for ALL (optional)","مقيم ثانٍ للكل (اختياري)")}</label><select id="bulkCo">${aOpts.replace(ql("Set all…","تحديد للكل…"), "—")}</select></div><button class="ghost" id="bulkRot">${ql("Restore rotation","استعادة التدوير التلقائي")}</button>`;
-  $("schedTable").innerHTML = `<thead><tr><th>${esc(t("candidates"))}</th>${exs.map(e => `<th>${esc(L(e))}<select data-colall="${e.id}" aria-label="${ql("Set all candidates for this exercise","تحديد كل المرشحين لهذا التمرين")}" style="margin-top:6px">${aOpts}</select></th>`).join("")}</tr></thead><tbody>
-    ${state.candidates.map(c => `<tr><td>${esc(c.name)}<select data-rowall="${c.id}" aria-label="${ql("Set all exercises for this candidate","تحديد كل التمارين لهذا المرشح")}" style="margin-top:6px">${aOpts}</select></td>${exs.map(e => `<td><select data-sched="${c.id}|${e.id}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${a.id}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select><label class="q-ind">${ql("Second assessor (optional)","مقيم ثانٍ (اختياري)")}</label><select data-cosched="${c.id}|${e.id}" aria-label="${ql("Second assessor","مقيم ثانٍ")}"><option value="">—</option>${state.assessors.filter(a=>a.id!==state.sched[c.id+"|"+e.id]).map(a=>`<option value="${a.id}" ${state.coSched?.[c.id+"|"+e.id]===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
+  $("schedTable").innerHTML = `<thead><tr><th>${esc(t("candidates"))}</th>${exs.map(e => `<th>${esc(L(e))}<select data-colall="${esc(e.id)}" aria-label="${ql("Set all candidates for this exercise","تحديد كل المرشحين لهذا التمرين")}" style="margin-top:6px">${aOpts}</select></th>`).join("")}</tr></thead><tbody>
+    ${state.candidates.map(c => `<tr><td>${esc(c.name)}<select data-rowall="${esc(c.id)}" aria-label="${ql("Set all exercises for this candidate","تحديد كل التمارين لهذا المرشح")}" style="margin-top:6px">${aOpts}</select></td>${exs.map(e => `<td><select data-sched="${esc(c.id)}|${esc(e.id)}" aria-label="${esc(c.name)} · ${esc(L(e))}">${state.assessors.map(a => `<option value="${esc(a.id)}" ${state.sched[c.id + "|" + e.id] === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select><label class="q-ind">${ql("Second assessor (optional)","مقيم ثانٍ (اختياري)")}</label><select data-cosched="${esc(c.id)}|${esc(e.id)}" aria-label="${ql("Second assessor","مقيم ثانٍ")}"><option value="">—</option>${state.assessors.filter(a=>a.id!==state.sched[c.id+"|"+e.id]).map(a=>`<option value="${esc(a.id)}" ${state.coSched?.[c.id+"|"+e.id]===a.id?"selected":""}>${esc(a.name)}</option>`).join("")}</select></td>`).join("")}</tr>`).join("")}</tbody>`;
   $("candList").querySelectorAll("[data-cname]").forEach(i => i.onchange = () => { state.candidates.find(c => c.id === i.dataset.cname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aname]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aname).name = i.value; drawPeople(exs); });
   $("assList").querySelectorAll("[data-aemail]").forEach(i => i.onchange = () => { state.assessors.find(a => a.id === i.dataset.aemail).email = i.value.trim().toLowerCase(); });
@@ -2703,8 +2704,8 @@ function r4() {
   $("stage").innerHTML = `<div class="card"><h2>${esc(t("s4"))}</h2><p class="q-ind">${esc(t("rateGuide"))}</p>
     <div class="row">
       <div class="grow"><label for="selCand">${esc(t("lCand"))}</label><select id="selCand">${state.candidates.map(c => `<option value="${c.id}" ${c.id === state.cand ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-      <div class="grow"><label for="selEx">${esc(t("lEx"))}</label><select id="selEx">${exs.map(e => `<option value="${e.id}" ${e.id === state.ex ? "selected" : ""}>${esc(L(e))}</option>`).join("")}</select></div>
-      <div class="grow"><label for="selAs">${esc(t("recAs"))}</label><select id="selAs"><option value="">${esc(t("recAsAssigned"))}</option>${state.assessors.map(a => `<option value="${a.id}" ${a.id === state.asr ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
+      <div class="grow"><label for="selEx">${esc(t("lEx"))}</label><select id="selEx">${exs.map(e => `<option value="${esc(e.id)}" ${e.id === state.ex ? "selected" : ""}>${esc(L(e))}</option>`).join("")}</select></div>
+      <div class="grow"><label for="selAs">${esc(t("recAs"))}</label><select id="selAs"><option value="">${esc(t("recAsAssigned"))}</option>${state.assessors.map(a => `<option value="${esc(a.id)}" ${a.id === state.asr ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
       
     </div><p class="q-ind" id="assLine"></p><p class="q-ind">${esc(t("recAsNote"))}</p></div>
     ${guideHtml()}
@@ -2830,7 +2831,7 @@ function drawIntegration() {
     return `<tr><td>${esc(nm(c.code))} ${spread >= 2 || cellSpread >= 2 ? `<span class="flag" title="${esc(t("flagLbl"))}">⚠</span>` : ""}</td><td class="c">${req}</td>
       ${exs.map(e => { const cr = cellRatings(cid, e.id, c.code); return `<td class="c">${state.matrix[e.id + "|" + c.code] ? (cr.length ? cr.map(x => x.v).join(" · ") : "·") : ""}</td>`; }).join("")}
       <td class="c">${avg === undefined ? "—" : avg.toFixed(1)}</td>
-      <td class="c"><select data-final="${c.code}" aria-label="${esc(nm(c.code))}" ${state.approvedDecisions[cid] ? "disabled" : ""}><option value="">—</option>${[1,2,3,4,5].map(v => `<option value="${v}" ${fin === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+      <td class="c"><select data-final="${esc(c.code)}" aria-label="${esc(nm(c.code))}" ${state.approvedDecisions[cid] ? "disabled" : ""}><option value="">—</option>${[1,2,3,4,5].map(v => `<option value="${v}" ${fin === v ? "selected" : ""}>${v}</option>`).join("")}</select></td>
       <td class="c ${gap === undefined ? "" : gap < 0 ? "neg" : "pos"}">${gap === undefined ? "—" : Math.max(0,-gap)}</td><td class="c">${gap===undefined?"—":Math.max(0,gap)}</td></tr>`;
   }).join("")}</tbody>`;
   $("intSum").textContent = rated ? t("meets", meet, comps.length) : t("notRated");
@@ -2861,7 +2862,7 @@ function levelInds(code, n) { const a = state.lang === "ar" && WIND_AR[code] && 
 function candReco(cid) { const r = reportFor(cid); return r ? r.reco : null; }
 function drawCohort() {
   const comps = COMPS.filter(c => state.selComps.has(c.code));
-  $("cohort").innerHTML = `${kpiHtml()}<h2>${esc(t("cohortTitle"))}</h2>${washHtml()}${calibHtml()}<div class="table-wrap"><table><thead><tr><th>${esc(t("candidate"))}</th>${comps.map(c => `<th class="c" title="${esc(nm(c.code))}">${c.code}</th>`).join("")}<th>${esc(t("reco"))}</th></tr></thead><tbody>
+  $("cohort").innerHTML = `${kpiHtml()}<h2>${esc(t("cohortTitle"))}</h2>${washHtml()}${calibHtml()}<div class="table-wrap"><table><thead><tr><th>${esc(t("candidate"))}</th>${comps.map(c => `<th class="c" title="${esc(nm(c.code))}">${esc(c.code)}</th>`).join("")}<th>${esc(t("reco"))}</th></tr></thead><tbody>
     <tr><td><i>${esc(t("req"))}</i></td>${comps.map(c => `<td class="c"><i>${state.required[c.code]}</i></td>`).join("")}<td></td></tr>
     ${state.candidates.map(cd => { const rc = candReco(cd.id); return `<tr><td>${esc(cd.name)}</td>${comps.map(c => { const f = finalOf(cd.id, c.code), g = f === undefined ? undefined : f - state.required[c.code]; return `<td class="c ${g === undefined ? "" : g < 0 ? "neg" : "pos"}">${f === undefined ? "—" : f}</td>`; }).join("")}<td>${rc ? esc(t(rc)) : "—"}</td></tr>`; }).join("")}</tbody></table></div>
     <p><button class="primary" id="pdfBtn">${state.lang==="ar"?"تصدير PDF":"Export PDF"}</button> <button class="ghost" id="docBtn">${esc(t("docBtn"))}</button> <span class="q-ind" id="csvMsg"></span></p>`;
@@ -2921,8 +2922,11 @@ function acGateShow() {
   go();
 }
 let acGateTries = 0, acGatePoll = null;
+const acValidBackendUrl = u => String(u || "").trim() === AC_DEF_URL;
 async function acPublic(body) {
-  const r = await fetch(acCfg().url || AC_DEF_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  const target = acCfg().url || AC_DEF_URL;
+  if (!acValidBackendUrl(target)) throw new Error("invalid_backend_url");
+  const r = await fetch(target, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
   const j = await r.json(); if (!j.ok) throw new Error(j.error || "request_failed"); return j;
 }
 function acGateState(st) {
@@ -2938,9 +2942,10 @@ async function acGateRequest() {
   try {
     const r = await acPublic({ action: "requestAccessPublic", email });
     acGateState(r.state);
-    if (r.state === "pending") {
+    if (r.state === "pending" && r.status_token) {
       if (acGatePoll) clearInterval(acGatePoll);
-      acGatePoll = setInterval(async () => { try { acGateState((await acPublic({ action: "accessStatus", email })).state); } catch (_) {} }, 8000);
+      const stTok = r.status_token;
+      acGatePoll = setInterval(async () => { try { acGateState((await acPublic({ action: "accessStatus", email, status_token: stTok })).state); } catch (_) {} }, 8000);
     }
   } catch (e) { m.textContent = ql("Could not send the request: ", "تعذر إرسال الطلب: ") + (e.message === "too_many_requests" ? ql("too many pending requests, try later.", "عدد الطلبات كبير حاليًا، حاول لاحقًا.") : e.message); }
   $("gReq").disabled = false;
@@ -2967,11 +2972,12 @@ function acFreeOpen() {
   }
 }
 function acGateHide() { if (!$("gate")) return; $("gate").hidden = true; $("workspaceLayout").hidden = false; document.querySelectorAll(".about").forEach(d => d.hidden = false); }
-const acCfg = () => { try { return { url: localStorage.getItem("ac_backend_url") || "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
+const acCfg = () => { try { const u = String(localStorage.getItem("ac_backend_url") || "").trim(); return { url: acValidBackendUrl(u) ? u : "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
 let acRole = "", acIdToken = "", acCatalog = null;
 async function acCall(body) {
   const c = acCfg();
   if (!c.url || !acIdToken) throw new Error("login_required");
+  if (!acValidBackendUrl(c.url)) throw new Error("invalid_backend_url");
   const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...body, id_token: acIdToken }) });
   const j = await r.json(); if (!j.ok) throw new Error(j.error || "request_failed"); return j;
 }
@@ -3082,7 +3088,7 @@ async function acAdminPanel(){
 }
 async function acBeginLogin(u, cid) {
   const url = (u || $("beUrl").value).trim(), clientId = (cid || $("beCode").value).trim();
-  if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(url) || !clientId.endsWith(".apps.googleusercontent.com")) {
+  if (!acValidBackendUrl(url) || !clientId.endsWith(".apps.googleusercontent.com")) {
     acEl("Msg").textContent = "تأكد من رابط Apps Script ومعرّف تسجيل الدخول من Google.";return;
   }
   try {localStorage.setItem("ac_backend_url",url);localStorage.setItem("ac_google_client_id",clientId);localStorage.removeItem("ac_access_code");}catch(_){}
@@ -3454,7 +3460,7 @@ function washHtml() {
   const comps = COMPS.filter(c => state.selComps.has(c.code));
   const score = cd => { const r = reportFor(cd.id); return r ? r.rows.reduce((s, x) => s + x.fin, 0) / r.rows.length : -1; };
   const cs = [...state.candidates].sort((a, b) => score(b) - score(a));
-  return `<h3>${esc(t("washT"))}</h3><div class="table-wrap"><table class="washtab"><thead><tr><th>${esc(t("candidate"))}</th>${comps.map(c => `<th class="c" title="${esc(nm(c.code))}">${c.code}</th>`).join("")}<th class="c">${esc(t("rank"))}</th></tr></thead><tbody>${cs.map(cd => { const s = score(cd); return `<tr><td>${esc(cd.name)}</td>${comps.map(c => heatCell(finalOf(cd.id, c.code), state.required[c.code])).join("")}<td class="c"><b>${s < 0 ? "—" : s.toFixed(1)}</b></td></tr>`; }).join("")}</tbody></table></div>`;
+  return `<h3>${esc(t("washT"))}</h3><div class="table-wrap"><table class="washtab"><thead><tr><th>${esc(t("candidate"))}</th>${comps.map(c => `<th class="c" title="${esc(nm(c.code))}">${esc(c.code)}</th>`).join("")}<th class="c">${esc(t("rank"))}</th></tr></thead><tbody>${cs.map(cd => { const s = score(cd); return `<tr><td>${esc(cd.name)}</td>${comps.map(c => heatCell(finalOf(cd.id, c.code), state.required[c.code])).join("")}<td class="c"><b>${s < 0 ? "—" : s.toFixed(1)}</b></td></tr>`; }).join("")}</tbody></table></div>`;
 }
 function calibHtml() {
   const by = {}; let tot = 0, cnt = 0;

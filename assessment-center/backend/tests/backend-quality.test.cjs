@@ -30,6 +30,7 @@ const H = {
   Job_Profile_Proposals:['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
 H.Team_Access=['project_id','candidate_id','manager_email','view_mode','assessor_ids','status','granted_by','granted_at'];
+H.Personality_Responses=['submission_id','kind','name','email','lang','item_count','answers_json','scores_json','pcts_json','norm','device_id','submitted_at'];
 Object.entries(H).forEach(([name,h])=>db[name]=[h]);
 db.Access.push(['','admin','Admin','active','','owner@example.test'],
   ['','assessor','Assessor 1','active','','a1@example.test'],
@@ -56,9 +57,12 @@ function sheet(name) {
 const ids={admin:'admin-'.repeat(18),a1:'a1-'.repeat(40),a2:'a2-'.repeat(40),viewer:'viewer-'.repeat(16)};
 const emails={ [ids.admin]:'owner@example.test',[ids.a1]:'a1@example.test',[ids.a2]:'a2@example.test',[ids.viewer]:'v@example.test'};
 let uuid=0;
+const crypto = require('node:crypto');
+const memCache = {};
 const ctx={
   SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:n=>db[n]?sheet(n):null,insertSheet:n=>{db[n]=[H[n]||[]];return sheet(n);}})},
-  Utilities:{DigestAlgorithm:{SHA_256:'SHA_256'},Charset:{UTF_8:'UTF_8'},computeDigest:()=>Array(32).fill(1),getUuid:()=>('mock-'+(++uuid))},
+  Utilities:{DigestAlgorithm:{SHA_256:'SHA_256'},Charset:{UTF_8:'UTF_8'},computeDigest:(_,s)=>Array.from(crypto.createHash('sha256').update(String(s)).digest()),getUuid:()=>('mock-'+(++uuid))},
+  CacheService:{getScriptCache:()=>({get:k=>memCache[k]??null,put:(k,v)=>{memCache[k]=String(v);},remove:k=>{delete memCache[k];}})},
   PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'test-client.apps.googleusercontent.com'})},
   UrlFetchApp:{fetch:url=>{const email=emails[decodeURIComponent(url.split('id_token=')[1]||'')];return {
     getResponseCode:()=>email?200:400,getContentText:()=>JSON.stringify({email,aud:'test-client.apps.googleusercontent.com',iss:'https://accounts.google.com',email_verified:true,exp:Math.floor(Date.now()/1000)+3600})
@@ -341,21 +345,91 @@ check('Admin pre-approves by email and sends invitation (admin only, validated)'
   const l=call('admin','accessList').items.find(x=>x.email==='inv1@example.test');assert.equal(l.status,'active');assert.equal(l.role,'assessor');
   const r2=call('admin','accessInvite',{email:'inv3@example.test',role:'viewer',send:false});assert.equal(r2.results[0].mailed,false);assert.equal((ctx.__mail||[]).length,2);
   assert.ok(db.Audit_Log.map(x=>x[1]).includes('access_invite'));});
-check('Public email-only request: grants nothing, validated, deduped, status coarse',()=>{
+check('Public email-only request: grants nothing, validated, deduped, enumeration-safe, token-scoped status',()=>{
   const pub=(a,r)=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({action:a,...r})}}).text);
   assert.equal(pub('requestAccessPublic',{email:'bad'}).error,'bad_request');
-  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'none');
+  // Without matching status_token, arbitrary email status cannot be enumerated
+  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'unknown');
+  assert.equal(pub('accessStatus',{email:'owner@example.test'}).state,'unknown');
   db.Access.forEach((r,i)=>{if(i>0&&String(r[3])==='pending')r[3]='rejected';});
-  const r1=pub('requestAccessPublic',{email:'Pub1@Example.test',name:'<b>P</b>'});assert.equal(r1.state,'pending');
+  const r1=pub('requestAccessPublic',{email:'Pub1@Example.test',name:'<b>P</b>'});
+  assert.equal(r1.state,'pending');assert.ok(r1.status_token);
   assert.equal(pub('requestAccessPublic',{email:'pub1@example.test'}).state,'pending');
   assert.equal(db.Access.filter(r=>String(r[5]).toLowerCase()==='pub1@example.test').length,1);
-  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'pending');
+  // Mismatched token cannot probe another email
+  assert.equal(pub('accessStatus',{email:'owner@example.test',status_token:r1.status_token}).state,'unknown');
+  // Matching token sees real state progression
+  assert.equal(pub('accessStatus',{email:'pub1@example.test',status_token:r1.status_token}).state,'pending');
   assert.equal(call('admin','accessDecide',{email:'pub1@example.test',decision:'approve',role:'viewer'}).status,'active');
-  assert.equal(pub('accessStatus',{email:'pub1@example.test'}).state,'active');
-  assert.equal(pub('requestAccessPublic',{email:'owner@example.test'}).state,'active');
-  assert.ok(!JSON.stringify(call('admin','accessList')).includes('<b>'));});
+  assert.equal(pub('accessStatus',{email:'pub1@example.test',status_token:r1.status_token}).state,'active');
+  // Uniform response hides whether owner@example.test already exists
+  assert.equal(pub('requestAccessPublic',{email:'owner@example.test'}).state,'pending');
+  assert.ok(!JSON.stringify(call('admin','accessList')).includes('<b>'));
+  // Per-email rate limit blocks repeated spam (>2 / 10m)
+  assert.equal(pub('requestAccessPublic',{email:'pub1@example.test'}).error,'too_many_requests');
+  // Honeypot silently ignored without adding a row
+  const before=db.Access.length;
+  assert.equal(pub('requestAccessPublic',{email:'bot@example.test',hp:'spam'}).state,'pending');
+  assert.equal(db.Access.length,before);
+});
+check('Public personality endpoints validate, deduplicate, audit, and align with SUBMIT_AT=50',()=>{
+  const pub=(a,r)=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({action:a,...r})}}).text);
+  const ans50=Array(50).fill(4), ans20=Array(20).fill(3);
+  assert.equal(pub('submitPersonalityPublic',{name:'Al',email:'bad',answers:ans50}).error,'bad_request');
+  assert.equal(pub('submitPersonalityPublic',{name:'Ali',email:'ali@example.test',answers:ans20}).error,'bad_request');
+  assert.equal(pub('submitPersonalityPublic',{name:'Ali',email:'ali@example.test',answers:Array(50).fill(9)}).error,'bad_request');
+  assert.equal(pub('submitPersonalityPublic',{name:'Ali',email:'ali@example.test',answers:ans50,hp:'bot'}).ignored,true);
+  const ok50=pub('submitPersonalityPublic',{name:'=Ali',email:'ali@example.test',lang:'ar',answers:ans50,scores:{E:4},pcts:{E:75},norm:'osp',ua:'dev1234567890123456'});
+  assert.equal(ok50.ok,true);assert.ok(ok50.submission_id);
+  assert.equal(db.Personality_Responses.length,2);
+  assert.equal(db.Personality_Responses[1][2],"'=Ali"); // formula-safe
+  assert.equal(pub('submitPersonalityPublic',{name:'Ali',email:'ali@example.test',answers:ans50}).duplicate,true);
+  assert.equal(pub('submitPersonalityFreePublic',{name:'Sara',email:'sara@example.test',answers:ans20}).ok,true);
+  assert.ok(db.Audit_Log.map(r=>r[1]).includes('personality_submitted'));
+  const pSrc=fs.readFileSync(path.resolve(__dirname,'../../personality.js'),'utf8');
+  assert.ok(/var SUBMIT_AT = 50;/.test(pSrc),'SUBMIT_AT must equal 50');
+  assert.ok(/INFLIGHT\[key\] = 1;/.test(pSrc),'INFLIGHT must guard pending fetch');
+});
 check('Removing a manager revokes access',()=>{
   assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr2@example.test'],view_mode:'final'}).ok,true);
   assert.equal(team('mgr1').items.length,0);assert.equal(team('mgr2').items.length,1);});
 check('Team assignment and reads are audited',()=>{const a=db.Audit_Log.map(r=>r[1]);assert.ok(a.includes('team_set'));assert.ok(a.includes('team_read'));});
+check('Backend URL is pinned to AC_DEF_URL and pdf.js uses 4.10.38 with SRI and isEvalSupported:false',()=>{
+  const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+  assert.ok(html.includes('const acValidBackendUrl = u => String(u || "").trim() === AC_DEF_URL;'));
+  assert.ok(html.includes('Content-Security-Policy'));
+  assert.ok(!html.includes('${c.code}</td>'));
+  assert.ok(!html.includes('data-cell="${e.id}|${c.code}"'));
+  const jd=fs.readFileSync(path.resolve(__dirname,'../../job-document.js'),'utf8');
+  assert.ok(!jd.includes('3.11.174'));
+  assert.ok(jd.includes('pdf.js/4.10.38/pdf.min.mjs'));
+  assert.ok(jd.includes('pdf.js/4.10.38/pdf.worker.min.mjs'));
+  assert.ok(jd.includes('isEvalSupported:false'));
+  assert.ok(jd.includes('SRI_MAMMOTH')&&jd.includes('SRI_PDFJS')&&jd.includes('SRI_PDFJS_WORKER'));
+});
+check('Chunk budget, candidateJobs_ allowlist, parseJson_, and tokeninfo caching work',()=>{
+  assert.equal(ctx.CHUNK,48000);
+  assert.equal(ctx.parseJson_('{bad',null),null);
+  assert.equal(JSON.stringify(ctx.parseJson_('{"a":1}',null)),'{"a":1}');
+  const bg=fs.readFileSync(path.resolve(__dirname,'../Code.gs'),'utf8');
+  assert.ok(bg.includes("'Job-specific brief'")&&bg.includes("'Candidate task & expected output'"));
+  assert.ok(bg.includes("'موجز خاص بالوظيفة'")&&bg.includes("'تكليف المرشح والمخرج المتوقع'"));
+  assert.ok(!bg.includes("'Assessor interview questions — confidential'"));
+  assert.ok(bg.includes('exercise_design_too_large'));
+  assert.ok(bg.includes("var tokKey='actok_'+hash_"));
+});
+check('groupSize partitions cohorts and job-document negation preserves qualified hits',()=>{
+  const w={};new Function('window',fs.readFileSync(path.resolve(__dirname,'../../assessment-quality.js'),'utf8'))(w);
+  const cands=Array.from({length:20},(_,i)=>({id:'c'+i})),exs=[{id:'group',min:45}],asgn=Object.fromEntries(cands.map((c,i)=>[c.id+'|group','a'+i%5]));
+  const s4=w.ACQuality.schedule(cands,exs,asgn,5,540,4);
+  assert.equal(s4.sessions.length,5); // 20 / 4 = 5 groups
+  const s6=w.ACQuality.schedule(cands,exs,asgn,5,540,6);
+  assert.equal(s6.sessions.length,4); // ceil(20/6) = 4 groups
+  const jw={};new Function('window',fs.readFileSync(path.resolve(__dirname,'../../job-document.js'),'utf8'))(jw);
+  const comps=[{code:'FC01',en:'Commercial',ar:'تجاري'}];
+  const kept=jw.AssessmentJobTools.analyze('Responsibilities: Without compromising accuracy, manage the annual budget and forecast profit targets across business units.',comps,{},[],'Finance Lead');
+  const skipped=jw.AssessmentJobTools.analyze('Responsibilities: This coordinator position does not manage the budget and has no budget authority in the current structure.',comps,{},[],'Coordinator');
+  assert.ok(kept.mappings.some(x=>x.code==='FC01'),'Expected FC01 to be preserved on "Without compromising accuracy, manage the annual budget"');
+  assert.equal(skipped.mappings.filter(x=>x.code==='FC01').length,0,'Expected FC01 to be skipped when negated');
+});
 console.log('Assessment Center backend mock checks completed: '+total+' tests.');

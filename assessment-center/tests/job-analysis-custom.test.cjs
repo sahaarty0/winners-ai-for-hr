@@ -37,7 +37,8 @@ check('Reading a plain TXT file works locally',async()=>{
 });
 check('Document file types and safety are explicit',()=>{
  assert.ok(helperCode.includes('mammoth.browser.min.js'));
- assert.ok(helperCode.includes('pdf.min.js'));
+ assert.ok(helperCode.includes('pdf.min.mjs'));
+ assert.ok(helperCode.includes('isEvalSupported:false'));
  assert.ok(helperCode.includes('10*1024*1024'));
  assert.ok(html.includes('accept=".pdf,.docx,.txt,.md"'));
 });
