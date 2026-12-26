@@ -804,11 +804,14 @@ var DOC_CSS = [
   '.acdoc .dquote{background:#f7f9fc;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.84rem;color:#0B1F3A}',
   '.acdoc .dquote span{display:block;font-size:.68rem;color:#B08500;font-weight:700;margin-bottom:2px}',
   '.acdoc.capture .dquote{font-size:13px}',
-  '.ps-form{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 4px;background:var(--surface)}',
-  '.ps-form-h{font-weight:700;font-size:.9rem;margin-bottom:8px;color:var(--fg)}',
-  '.ps-form label{display:block;font-size:.78rem;color:var(--muted);margin:8px 0 3px}',
-  '.ps-form input,.ps-form select,.ps-form textarea{width:100%;font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}',
-  '.ps-form textarea{resize:vertical;min-height:44px}',
+  '.ps-form{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0 4px;background:#fff;text-align:start}',
+  '.ps-form-h{font-weight:700;font-size:.94rem;margin-bottom:8px;color:var(--fg);text-align:start}',
+  '.ps-form label{display:block;font-size:.82rem;color:var(--muted);margin:10px 0 4px;text-align:start}',
+  '.ps-form input,.ps-form select,.ps-form textarea{width:100%;font:inherit;font-size:.94rem;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--fg);text-align:start;min-height:44px;position:relative;z-index:2}',
+  '.ps-form input[dir="ltr"]{text-align:left}',
+  '.ps-form textarea{resize:vertical;min-height:56px}',
+  'html[dir="rtl"] .ps-form,html[dir="rtl"] .ps-form-h,html[dir="rtl"] .ps-form label,html[dir="rtl"] .ps-form select,html[dir="rtl"] .ps-form textarea,html[dir="rtl"] .ps-meta{text-align:right}',
+  'html[dir="rtl"] .ps-form input:not([dir="ltr"]){text-align:right}',
   '.ps-dl{font-size:.9rem}'
 ].join("\n");
 function injectDocCss() {

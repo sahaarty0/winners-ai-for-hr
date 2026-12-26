@@ -10,6 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://accounts.google.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com https://cdnjs.cloudflare.com; worker-src 'self' blob:; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self';">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1F3A'/%3E%3Ccircle cx='20' cy='38' r='5' fill='%23E0B000'/%3E%3Ccircle cx='34' cy='24' r='5' fill='%23E0B000'/%3E%3Ccircle cx='46' cy='34' r='5' fill='%23E0B000'/%3E%3Cpath d='M20 38L34 24L46 34' stroke='%23E0B000' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <title>Next-Gen: Assessment Center Tool</title>
 <style>
 :root {
@@ -352,14 +353,14 @@ html[dir="ltr"] .stepper .step {text-align:left;}
 #stage::after {
   content:"";
   position:fixed;
-  z-index:30;
+  z-index:0;
   top:50%;
   left:50%;
   transform:translate(-50%,-50%);
   width:clamp(340px,42vw,540px);
   aspect-ratio:754/751;
   background: url("./assets/koliverastein-watermark.svg") center/contain no-repeat;
-  opacity:.045;
+  opacity:.038;
   pointer-events:none;
   user-select:none;
 }
@@ -368,11 +369,67 @@ html[dir="rtl"] #stage::after {left:50%;}
   #stage::after, html[dir="rtl"] #stage::after {
     left:50%;
     width:min(88vw,440px);
-    opacity:.038;
+    opacity:.03;
   }
 }
 @media print {
   #stage::after {display:none;}
+}
+
+/* Global overflow, opaque inputs, RTL header stacking & mobile tap-targets */
+html, body { overflow-x: clip; max-width: 100%; }
+.wrap, .hero, .card, #stage, .workspace-layout { max-width: 100%; }
+#stage > * { position: relative; z-index: 1; }
+input, select, textarea { background-color: #fff !important; }
+html[dir="rtl"] .hero-text, html[dir="rtl"] .hero h1, html[dir="rtl"] .hero .by { text-align: right; }
+html[dir="rtl"] .hero .by { direction: ltr; unicode-bidi: isolate; }
+button, .lang, .about summary { min-height: 44px; }
+.about summary { display: inline-flex; align-items: center; padding: 6px 0; }
+@media(max-width:680px) {
+  .hero { padding: 14px 16px 18px !important; margin-bottom: 12px !important; }
+  .hero-in { margin-top: 8px !important; gap: 8px !important; }
+  .hero h1 { font-size: clamp(1.35rem, 6vw, 1.75rem) !important; margin-bottom: 6px !important; }
+  .hero-art { display: none !important; }
+}
+
+/* Dual-card SQL / Freemium Entry Funnel */
+#gate.ac-funnel { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 4px 0 18px; }
+.ac-funnel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.ac-fcard {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 20px;
+  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(11,31,58,.06); min-width: 0;
+}
+.ac-fcard-free { border-top: 5px solid var(--btn); }
+.ac-fcard-pro { border-top: 5px solid var(--accent); background: linear-gradient(180deg, #F8FAFD 0%, #FFFFFF 36%); }
+.ac-fbadge {
+  display: inline-flex; align-self: flex-start; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .01em;
+}
+.ac-fbadge-free { background: #FBF3DC; color: #7A5A00; border: 1px solid #E9D089; }
+.ac-fbadge-pro { background: #E6EBF3; color: #0B1F3A; border: 1px solid #C8D4E6; }
+.ac-fcard h2 { margin: 2px 0 0; font-size: 1.32rem; color: var(--fg); line-height: 1.3; }
+.ac-fcard .ac-fsub { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
+.ac-fpills { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 4px; }
+.ac-fpill { font-size: .8rem; font-weight: 600; color: var(--fg); background: #F2F5FA; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.ac-ffield { display: flex; flex-direction: column; gap: 4px; }
+.ac-ffield label { font-size: .84rem; font-weight: 600; color: var(--fg); margin: 0; }
+.ac-ffield input, .ac-ffield textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: .95rem; background: #fff; color: var(--fg); }
+.ac-ffield textarea { min-height: 54px; resize: vertical; }
+.ac-fcard .primary, .ac-fcard .ac-btn-navy { width: 100%; min-height: 46px; font-size: .98rem; font-weight: 700; border-radius: 11px; margin-top: 4px; }
+.ac-btn-navy { background: var(--accent); color: #fff; border: 1px solid var(--accent); cursor: pointer; box-shadow: 0 4px 0 #071426; transition: transform .1s ease; }
+.ac-btn-navy:hover { background: #143058; }
+.ac-btn-navy:active { transform: translateY(2px); box-shadow: 0 2px 0 #071426; }
+.ac-fsep { border: 0; border-top: 1px solid var(--line); margin: 8px 0 2px; }
+.ac-google-wrap { display: inline-flex; max-width: 100%; min-height: 44px; align-items: center; }
+.ac-google-wrap #gGoogle { max-width: 320px; width: auto; }
+.ac-fmsg { margin: 0; font-size: .86rem; min-height: 1.2em; color: var(--muted); }
+.ac-fmsg.err { color: var(--bad); font-weight: 600; }
+.ac-fnote { margin: auto 0 0; padding-top: 8px; font-size: .8rem; color: var(--muted); line-height: 1.5; border-top: 1px dashed var(--line); }
+#freeNote { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 0 0 12px; }
+#freeNote .ac-fn-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+@media(max-width:860px) {
+  .ac-funnel-grid { grid-template-columns: 1fr; gap: 14px; }
+  .ac-fcard { padding: 18px 16px; }
 }
 
 .ac-chart-explanation{font-size:.84rem;line-height:1.55;margin-top:12px}.ac-chart-explanation p{margin:6px 0}.ac-chart-key{font-size:.79rem}.ac-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.ac-chart-card{min-width:0}.ac-chart{width:100%;height:auto;display:block;background:#fff;border-radius:8px}.ac-chart-card h3{margin-top:0}.ac-idp-proposals{display:grid;gap:6px;margin:8px 0 12px}.ac-idp-proposal{border-inline-start:3px solid #B08500;background:#FBF3DC;color:#0B1F3A;padding:9px 11px;border-radius:5px;overflow-wrap:anywhere;break-inside:avoid}.ac-idp-proposal small{display:block;color:#6D5100;font-weight:700;font-size:.78rem;margin-bottom:3px}.ac-idp-proposal strong{display:block;font-size:.94rem;line-height:1.5}.ac-idp-section{font-weight:700;font-size:.85rem;margin:10px 0 6px}.ac-idp-levels{color:#4A5670;font-size:.86rem;margin:0 0 8px}.ac-idp-note{color:#4A5670;font-size:.82rem;margin:6px 0}.ac-idp-extra{border:1px solid #D5DCE8;border-radius:8px;padding:10px 12px;margin:12px 0}.ac-idp-extra>summary{font-weight:600}.ac-idp{margin:8px 0 14px;padding:10px;border:1px solid var(--line);border-radius:8px}.ac-idp dl{display:grid;grid-template-columns:minmax(100px,1fr) 3fr;gap:6px;margin:0}.ac-idp dt{font-weight:700}.ac-idp dd{margin:0;overflow-wrap:anywhere}@media(max-width:760px){.ac-dashboard-grid{grid-template-columns:1fr}.ac-idp dl{grid-template-columns:1fr}}
@@ -383,13 +440,43 @@ html[dir="rtl"] #stage::after {left:50%;}
   <header class="hero">
     <div class="hero-top"><div class="row"><button class="lang" id="langBtn"></button></div></div>
     <div class="hero-in">
-      <div class="hero-text"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
+      <div class="hero-text" dir="ltr"><h1 id="tTitle"></h1><p class="by">By: Dr. Saied El Saharty</p></div>
       <div class="hero-art" id="heroArt"></div>
     </div>
   </header>
   <details class="about"><summary id="tAbout"></summary><p id="tNote"></p></details>
   <details class="about" id="briefBox"><summary id="tBrief"></summary><div id="briefBody"></div></details>
-  <section class="card" id="gate" hidden><h2 id="gTitle"></h2><p class="q-ind" id="gText"></p><input id="gEmail" type="text" inputmode="email" autocomplete="email" dir="ltr" style="width:100%"><button class="primary" id="gReq" style="margin-top:8px;width:100%"></button><p class="q-ind" id="gReqMsg"></p><hr style="border:0;border-top:1px solid rgba(120,130,150,.35);margin:14px 0"><p class="q-ind" id="gOr"></p><div id="gGoogle" style="margin-top:6px"></div><p class="q-ind" id="gMsg"></p><div id="gAccess" style="margin-top:8px"></div></section>
+  <section class="ac-funnel" id="gate" hidden>
+    <div class="ac-funnel-grid">
+      <div class="ac-fcard ac-fcard-free">
+        <span class="ac-fbadge ac-fbadge-free" id="gfBadge"></span>
+        <h2 id="gfTitle"></h2>
+        <p class="ac-fsub" id="gfText"></p>
+        <div class="ac-fpills" id="gfPills"></div>
+        <div class="ac-ffield"><label for="gfName" id="gfNameLbl"></label><input id="gfName" type="text" maxlength="80" autocomplete="name"></div>
+        <div class="ac-ffield"><label for="gfEmail" id="gfEmailLbl"></label><input id="gfEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="120" placeholder="name@company.com"></div>
+        <button type="button" class="primary" id="gfStart"></button>
+        <p class="ac-fmsg" id="gfMsg"></p>
+        <p class="ac-fnote" id="gfNote"></p>
+      </div>
+      <div class="ac-fcard ac-fcard-pro">
+        <span class="ac-fbadge ac-fbadge-pro" id="gBadge"></span>
+        <h2 id="gTitle"></h2>
+        <p class="ac-fsub" id="gText"></p>
+        <div class="ac-ffield"><label for="gName" id="gNameLbl"></label><input id="gName" type="text" maxlength="80" autocomplete="name"></div>
+        <div class="ac-ffield"><label for="gEmail" id="gEmailLbl"></label><input id="gEmail" type="text" inputmode="email" autocomplete="email" dir="ltr" maxlength="120" placeholder="name@company.com"></div>
+        <div class="ac-ffield"><label for="gNote" id="gNoteLbl"></label><input id="gNote" type="text" maxlength="200"></div>
+        <input id="gHp" name="company_site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <button type="button" class="ac-btn-navy" id="gReq"></button>
+        <p class="ac-fmsg" id="gReqMsg"></p>
+        <hr class="ac-fsep">
+        <p class="ac-fsub" id="gOr" style="font-weight:600;color:var(--fg)"></p>
+        <div class="ac-google-wrap"><div id="gGoogle"></div></div>
+        <p class="ac-fmsg" id="gMsg"></p>
+        <div id="gAccess"></div>
+      </div>
+    </div>
+  </section>
   <div class="workspace-layout" id="workspaceLayout">
     <nav class="stepper" id="stepper" aria-label="Stages"></nav>
     <main id="stage"></main>
@@ -400,7 +487,7 @@ html[dir="rtl"] #stage::after {left:50%;}
 <script src="./exercise-generator.js"></script>
 <script src="./report-enhancements.js?v=3.0.4"></script>
 <script src="./assessment-quality.js?v=3.0.3"></script>
-<script src="./personality.js?v=1.0.1"></script>
+<script src="./personality.js?v=1.0.2"></script>
 <script>
 // ============ LANGUAGE ============
 const T = {
@@ -1709,7 +1796,7 @@ function suggestRating(hitsArr) {
 // ============ RENDER ============
 function applyStatic() {
   const h = document.documentElement; h.lang = state.lang; h.dir = state.lang === "ar" ? "rtl" : "ltr";
-  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة (Brief)":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang");
+  $("tTitle").textContent = t("title"); $("tNote").textContent = t("note"); $("tAbout").textContent = t("aboutSum"); $("tBrief").textContent = state.lang==="ar"?"نبذة مختصرة":"Brief"; $("briefBody").innerHTML = briefHtml(); $("heroArt").innerHTML = heroArt(); $("langBtn").textContent = t("switchLang");
   document.title = t("title");
 }
 function renderStepper() {
@@ -2909,17 +2996,49 @@ function acLoadGsi() {
   s.id = "gsiScript"; s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.defer = true;
   document.head.appendChild(s);
 }
+let acFreeMode = false;
 function acGateShow() {
+  acFreeMode = false;
   acGateTries = 0; acLoadGsi();
   $("gate").hidden = false; $("workspaceLayout").hidden = true;
   document.querySelectorAll(".about").forEach(d => d.hidden = true);
-  $("gTitle").textContent = ql("Request access", "طلب الوصول");
-  $("gText").textContent = ql("Enter your email and request access. Once the administrator approves it, sign in with Google using the same email.", "اكتب إيميلك واطلب الوصول. بعد موافقة المسؤول سجّل الدخول بـ Google بنفس الإيميل.");
-  $("gEmail").placeholder = "name@company.com"; $("gReq").textContent = ql("Request access", "طلب الوصول");
-  $("gOr").textContent = ql("Already approved? Sign in with Google:", "تمت الموافقة عليك؟ سجّل الدخول بـ Google:");
+  // Card 1: Free Personality entry (Name + Email -> opens full Personality intake with the 4 context fields)
+  $("gfBadge").textContent = ql("FREE · 20 ITEMS", "مجاني · 20 سؤال");
+  $("gfTitle").textContent = ql("Free Personality Assessment", "اختبار الشخصية المجاني");
+  $("gfText").textContent = ql("Enter your name and email to open the free 20-item assessment right away and get your initial reading across five traits.", "اكتب اسمك وإيميلك لفتح الاختبار المجاني فورًا والحصول على قراءة أولية عبر خمس سمات شخصية.");
+  const pills = $("gfPills"); pills.replaceChildren();
+  [ql("20 free statements", "20 عبارة مجانية"), ql("~8 minutes", "حوالي 8 دقائق"), ql("Instant preview", "نتيجة فورية")].forEach(txt => {
+    const sp = document.createElement("span"); sp.className = "ac-fpill"; sp.textContent = txt; pills.appendChild(sp);
+  });
+  $("gfNameLbl").textContent = ql("Your name *", "اسمك *");
+  $("gfName").placeholder = ql("As you want it on the report", "زي ما تحب يظهر في التقرير");
+  $("gfEmailLbl").textContent = ql("Your email *", "إيميلك *");
+  $("gfStart").textContent = ql("Start free assessment →", "ابدأ التجربة المجانية ←");
+  $("gfNote").textContent = ql("On the next screen you will complete four short context answers linked to your report before starting the questions.", "في الشاشة التالية هتكمّل أربع إجابات قصيرة مرتبطة بتقريرك قبل بدء الأسئلة مباشرة.");
+  $("gfMsg").textContent = ""; $("gfMsg").classList.remove("err");
+  $("gfStart").onclick = acStartFreeFromGate;
+  // Card 2: Full 8-stage Assessment Center (Approval + Google Sign-In)
+  $("gBadge").textContent = ql("PREMIUM · APPROVAL REQUIRED", "النسخة الكاملة · بموافقة مسبقة");
+  $("gTitle").textContent = ql("Full Assessment Center", "مركز التقييم الكامل (8 مراحل)");
+  $("gText").textContent = ql("Request access to unlock all eight stages, team workflows, reports, and the full 50-item personality report.", "اطلب صلاحية الدخول لفتح المراحل التمانية كاملة وإدارة المرشحين والتقارير وتقرير الشخصية الكامل (50 سؤال).");
+  $("gNameLbl").textContent = ql("Full name", "الاسم الكامل");
+  $("gName").placeholder = ql("e.g. Sara Ahmed", "مثال: سارة أحمد");
+  $("gEmailLbl").textContent = ql("Work email *", "الإيميل *");
+  $("gNoteLbl").textContent = ql("Company / role (optional)", "الشركة أو المسمى الوظيفي (اختياري)");
+  $("gNote").placeholder = ql("e.g. HR Manager at Acme", "مثال: مدير موارد بشرية");
+  $("gEmail").placeholder = "name@company.com";
+  $("gReq").textContent = ql("Request full access", "اطلب صلاحية كاملة");
+  $("gOr").textContent = ql("Already approved? Sign in with Google:", "تمت الموافقة عليك بالفعل؟ سجّل الدخول بحساب Google:");
   $("gReq").onclick = acGateRequest;
   const go = () => { if (window.google && google.accounts && google.accounts.id) acBeginLogin(AC_DEF_URL, AC_DEF_CLIENT); else if (++acGateTries < 60) setTimeout(go, 250); else $("gMsg").textContent = ql("Could not load Google sign-in. Reload the page.", "تعذر تحميل تسجيل الدخول من Google. أعد تحميل الصفحة."); };
   go();
+}
+function acStartFreeFromGate() {
+  const name = ($("gfName").value || "").trim(), email = ($("gfEmail").value || "").trim().toLowerCase(), m = $("gfMsg");
+  if (name.length < 2) { m.textContent = ql("Please write your name (at least 2 characters).", "اكتب اسمك من فضلك (حرفين على الأقل)."); m.classList.add("err"); $("gfName").focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { m.textContent = ql("Please enter a valid email address.", "اكتب إيميل صحيح من فضلك."); m.classList.add("err"); $("gfEmail").focus(); return; }
+  m.textContent = ""; m.classList.remove("err");
+  acFreeOpen({ name, email });
 }
 let acGateTries = 0, acGatePoll = null;
 const acValidBackendUrl = u => String(u || "").trim() === AC_DEF_URL;
@@ -2930,48 +3049,67 @@ async function acPublic(body) {
   const j = await r.json(); if (!j.ok) throw new Error(j.error || "request_failed"); return j;
 }
 function acGateState(st) {
-  const m = $("gReqMsg");
-  if (st === "active") { m.textContent = ql("Approved. Sign in with Google below using this email.", "تمت الموافقة. سجّل الدخول بـ Google بالأسفل بنفس هذا الإيميل."); if (acGatePoll) { clearInterval(acGatePoll); acGatePoll = null; } }
-  else if (st === "pending") m.textContent = ql("Request sent. Waiting for the administrator's approval; this page updates by itself.", "تم إرسال الطلب. في انتظار موافقة المسؤول، والصفحة بتتحدث تلقائيًا.");
-  else if (st === "denied") { m.textContent = ql("Access for this email was declined. Contact the administrator.", "تم رفض الوصول لهذا الإيميل. تواصل مع المسؤول."); if (acGatePoll) { clearInterval(acGatePoll); acGatePoll = null; } }
+  const m = $("gReqMsg"); m.classList.remove("err");
+  if (st === "active") { m.textContent = ql("Approved. Sign in with Google below using this email.", "تمت الموافقة. سجّل الدخول بحساب Google بالأسفل بنفس هذا الإيميل."); if (acGatePoll) { clearInterval(acGatePoll); acGatePoll = null; } }
+  else if (st === "pending") m.textContent = ql("Request sent. Waiting for the administrator's approval; this page updates automatically.", "تم إرسال الطلب. في انتظار موافقة المسؤول، والصفحة بتتحدث تلقائيًا.");
+  else if (st === "denied") { m.textContent = ql("Access for this email was declined. Contact the administrator.", "تم رفض الوصول لهذا الإيميل. تواصل مع المسؤول."); m.classList.add("err"); if (acGatePoll) { clearInterval(acGatePoll); acGatePoll = null; } }
 }
 async function acGateRequest() {
-  const email = $("gEmail").value.trim().toLowerCase(), m = $("gReqMsg");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { m.textContent = ql("Enter a valid email.", "اكتب إيميل صحيح."); return; }
-  $("gReq").disabled = true; m.textContent = "...";
+  const email = $("gEmail").value.trim().toLowerCase(), name = ($("gName") ? $("gName").value.trim() : ""), note = ($("gNote") ? $("gNote").value.trim() : ""), hp = ($("gHp") ? $("gHp").value : ""), m = $("gReqMsg");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { m.textContent = ql("Enter a valid email.", "اكتب إيميل صحيح."); m.classList.add("err"); $("gEmail").focus(); return; }
+  $("gReq").disabled = true; m.classList.remove("err"); m.textContent = "...";
   try {
-    const r = await acPublic({ action: "requestAccessPublic", email });
+    const r = await acPublic({ action: "requestAccessPublic", email, name, note, hp });
     acGateState(r.state);
     if (r.state === "pending" && r.status_token) {
       if (acGatePoll) clearInterval(acGatePoll);
       const stTok = r.status_token;
       acGatePoll = setInterval(async () => { try { acGateState((await acPublic({ action: "accessStatus", email, status_token: stTok })).state); } catch (_) {} }, 8000);
     }
-  } catch (e) { m.textContent = ql("Could not send the request: ", "تعذر إرسال الطلب: ") + (e.message === "too_many_requests" ? ql("too many pending requests, try later.", "عدد الطلبات كبير حاليًا، حاول لاحقًا.") : e.message); }
+  } catch (e) { m.classList.add("err"); m.textContent = ql("Could not send the request: ", "تعذر إرسال الطلب: ") + (e.message === "too_many_requests" ? ql("too many pending requests, try later.", "عدد الطلبات كبير حاليًا، حاول لاحقًا.") : e.message); }
   $("gReq").disabled = false;
 }
-function acFreeOpen() {
-  /* An anonymous visitor lands on the personality stage. The other eight stages
-     call acGateShow() from go(), so the door is one click away and never in the way. */
+function acEnsureFreeBanner() {
+  if (!acFreeMode || acIdToken) return;
+  const host = $("stage"); if (!host) return;
+  const old = document.getElementById("freeNote"); if (old) old.remove();
+  const bar = document.createElement("div");
+  bar.id = "freeNote"; bar.className = "warnbox";
+  const txt = document.createElement("span");
+  txt.textContent = ql("Free mode: Personality assessment (first 20 statements free). Full 8-stage workspace requires approval.", "الوضع المجاني: اختبار الشخصية (أول 20 عبارة مجانًا). فتح المراحل التمانية كاملة يحتاج موافقة.");
+  const acts = document.createElement("div"); acts.className = "ac-fn-actions";
+  const backBtn = document.createElement("button");
+  backBtn.type = "button"; backBtn.className = "ghost";
+  backBtn.textContent = ql("← Back to start", "رجوع للبداية ←");
+  backBtn.onclick = function () { acGateShow(); };
+  const reqBtn = document.createElement("button");
+  reqBtn.type = "button"; reqBtn.className = "primary";
+  reqBtn.textContent = ql("Request full access", "اطلب النسخة الكاملة");
+  reqBtn.onclick = function () { acGateShow(); if ($("gEmail")) $("gEmail").focus(); };
+  acts.appendChild(backBtn); acts.appendChild(reqBtn);
+  bar.appendChild(txt); bar.appendChild(acts);
+  host.insertBefore(bar, host.firstChild);
+}
+function acFreeOpen(prefill) {
+  acFreeMode = true;
   if ($("gate")) $("gate").hidden = true;
   if ($("workspaceLayout")) $("workspaceLayout").hidden = false;
   document.querySelectorAll(".about").forEach(d => d.hidden = false);
   state.stage = 7;
   render();
-  var host = $("stage");
-  if (host && !document.getElementById("freeNote")) {
-    var bar = document.createElement("div");
-    bar.id = "freeNote"; bar.className = "warnbox"; bar.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0";
-    var txt = document.createElement("span");
-    txt.textContent = ql("The personality stage is open to everyone. The other eight stages need access.", "مرحلة الشخصية مفتوحة للجميع. المراحل التمانية التانية تحتاج وصول.");
-    var btn = document.createElement("button");
-    btn.type = "button"; btn.className = "ghost"; btn.textContent = ql("Request access", "طلب الوصول");
-    btn.onclick = function () { acGateShow(); };
-    bar.appendChild(txt); bar.appendChild(btn);
-    host.insertBefore(bar, host.firstChild);
+  if ($("stepper")) $("stepper").classList.add("hidden");
+  if (prefill) {
+    const setField = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) { el.value = val; el.dispatchEvent(new Event("input", { bubbles: true })); }
+    };
+    setField("psName", prefill.name);
+    setField("psEmail", prefill.email);
   }
+  acEnsureFreeBanner();
+  if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function acGateHide() { if (!$("gate")) return; $("gate").hidden = true; $("workspaceLayout").hidden = false; document.querySelectorAll(".about").forEach(d => d.hidden = false); }
+function acGateHide() { acFreeMode = false; if ($("stepper")) $("stepper").classList.remove("hidden"); if (!$("gate")) return; $("gate").hidden = true; $("workspaceLayout").hidden = false; document.querySelectorAll(".about").forEach(d => d.hidden = false); }
 const acCfg = () => { try { const u = String(localStorage.getItem("ac_backend_url") || "").trim(); return { url: acValidBackendUrl(u) ? u : "", clientId: localStorage.getItem("ac_google_client_id") || "" }; } catch (_) { return { url: "", clientId: "" }; } };
 let acRole = "", acIdToken = "", acCatalog = null;
 async function acCall(body) {
@@ -3508,13 +3646,13 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-go]"); if (g) { go(Number(g.dataset.go)); return; }
   if (e.target.closest("[data-next]")) { go(state.stage + 1); return; }
   if (e.target.closest("[data-prev]")) { go(state.stage - 1); return; }
-  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if ($("gate") && !$("gate").hidden) { acGateShow(); return; } if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(acRole==="line_manager")acManagerPortal(); else if(managerOpen)openManager(); else if(portfolioOpen)openPortfolio(); else render(); }
+  if (e.target.closest("#langBtn")) { state.lang = state.lang === "en" ? "ar" : "en"; try { localStorage.setItem("ac_lang", state.lang); } catch (_) {} applyStatic(); state.predicted = predictProfile(state.title, state.dept); if ($("gate") && !$("gate").hidden) { acGateShow(); return; } if (acRole === "assessor") acAssessorPortal(); else if(acRole==="candidate")acCandidatePortal(); else if(acRole==="line_manager")acManagerPortal(); else if(managerOpen)openManager(); else if(portfolioOpen)openPortfolio(); else render(); if (acFreeMode && !acIdToken) { if ($("stepper")) $("stepper").classList.add("hidden"); acEnsureFreeBanner(); } }
 });
 
 try { const s = localStorage.getItem("ac_lang"); if (s === "ar" || s === "en") state.lang = s; } catch (_) {}
 state.title = T[state.lang].sampleTitle;
 applyPrediction(); applyStatic(); render();
-if (ACGATED && !acIdToken) { try { acFreeOpen(); } catch (_) { acGateShow(); } }
+if (ACGATED && !acIdToken) { acGateShow(); }
 else if(new URLSearchParams(window.location.search).get("report")==="portfolio")openPortfolio();
 </script>
 </body>
