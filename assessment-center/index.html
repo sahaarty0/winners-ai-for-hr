@@ -2938,9 +2938,10 @@ async function acGateRequest() {
   try {
     const r = await acPublic({ action: "requestAccessPublic", email });
     acGateState(r.state);
-    if (r.state === "pending") {
+    if (r.state === "pending" && r.status_token) {
       if (acGatePoll) clearInterval(acGatePoll);
-      acGatePoll = setInterval(async () => { try { acGateState((await acPublic({ action: "accessStatus", email })).state); } catch (_) {} }, 8000);
+      const stTok = r.status_token;
+      acGatePoll = setInterval(async () => { try { acGateState((await acPublic({ action: "accessStatus", email, status_token: stTok })).state); } catch (_) {} }, 8000);
     }
   } catch (e) { m.textContent = ql("Could not send the request: ", "تعذر إرسال الطلب: ") + (e.message === "too_many_requests" ? ql("too many pending requests, try later.", "عدد الطلبات كبير حاليًا، حاول لاحقًا.") : e.message); }
   $("gReq").disabled = false;

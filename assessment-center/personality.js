@@ -107,11 +107,9 @@ var NORM = {
 /* The public submission. One constant so the exec URL changes in one place.
    Nothing here can block the report: every failure is logged and swallowed. */
 var SUBMIT_URL = "https://script.google.com/macros/s/AKfycbxFZ77soI2VgHSHC10LbSR4KL_KNS_3XEAfaH0GqqJi4_d5VgrXSklikNwZBvAvfAEs/exec";
-/* How many answers the public submission needs. 50 is live: the fifty-item scores
-   are the ones the report prints. Setting this to 20 turns on the free-page capture
-   as well, and nothing else has to change: the scores are computed from the answers
-   that exist, and the request carries the count. */
-var SUBMIT_AT = 20;
+/* How many answers the public submission needs. Aligned with the user disclosure:
+   data is ONLY sent after all 50 items are answered (never silently at 20). */
+var SUBMIT_AT = 50;
 function deviceId() {
   try {
     var k = "ac_device_id", v = localStorage.getItem(k);
@@ -124,6 +122,7 @@ function deviceId() {
   } catch (e) { return "no-store"; }
 }
 var SUBMITTED = {};
+var INFLIGHT = {};
 function submitPersonality(who) {
   try {
     var a = answersOf(who);
@@ -133,14 +132,13 @@ function submitPersonality(who) {
     if (answered < SUBMIT_AT) return;
     var m = metaOf(who);
     var email = String(m.email || "").trim().toLowerCase();
-    /* Twenty goes to its own tab with its own action; fifty to the full one.
-       Both can be sent for the same person, each once. */
+    /* Full 50-item submission only when all 50 answers are complete. */
     var free = answered < ITEMS.length;
     var action = free ? "submitPersonalityFreePublic" : "submitPersonalityPublic";
     var count = free ? FREE : ITEMS.length;
     var key = action + "|" + who + "|" + email;
-    if (SUBMITTED[key]) return;
-    SUBMITTED[key] = 1;
+    if (SUBMITTED[key] || INFLIGHT[key]) return;
+    INFLIGHT[key] = 1;
     var body = {
       action: action,
       name: String(m.name || "").trim(),
@@ -167,21 +165,31 @@ function submitPersonality(who) {
       body.scores[t] = Number(mean.toFixed(3));
       body.pcts[t] = Math.round(percentile(t, mean, tbl));
     });
-    postPersonality(body, 1);
+    postPersonality(body, 1, key);
   } catch (e) { try { console.warn("personality submit skipped:", e && e.message); } catch (_) {} }
 }
-function postPersonality(body, tries) {
+function postPersonality(body, tries, key) {
   try {
     fetch(SUBMIT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), keepalive: true })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "rejected"); })
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || "rejected");
+        if (key) { delete INFLIGHT[key]; SUBMITTED[key] = 1; }
+      })
       .catch(function (err) {
         try { console.warn("personality submit failed:", (err && err.message) || err); } catch (_) {}
         /* A rejection on the payload itself will not get better by asking again. */
-        var fatal = /invalid_answers|scores_mismatch|bad_request|too_many/i.test(String((err && err.message) || ""));
-        if (tries > 0 && !fatal) setTimeout(function () { postPersonality(body, tries - 1); }, 2500);
+        var fatal = /invalid_answers|scores_mismatch|bad_request|too_many|unsupported_action|login_required/i.test(String((err && err.message) || ""));
+        if (tries > 0 && !fatal) {
+          setTimeout(function () { postPersonality(body, tries - 1, key); }, 2500);
+        } else if (key) {
+          delete INFLIGHT[key];
+        }
       });
-  } catch (e) { try { console.warn("personality submit failed:", e && e.message); } catch (_) {} }
+  } catch (e) {
+    if (key) delete INFLIGHT[key];
+    try { console.warn("personality submit failed:", e && e.message); } catch (_) {}
+  }
 }
 
 var NORM4 = {

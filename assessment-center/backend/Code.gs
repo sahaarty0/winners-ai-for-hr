@@ -27,6 +27,7 @@ var AC_HEADERS = {
   'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
   'Exercise_Packs':['project_id','revision','exercise_id','language','pack_json','mapping_json','status','reviewed_by','saved_at','generator_version'],
   'Team_Access':['project_id','candidate_id','manager_email','view_mode','assessor_ids','status','granted_by','granted_at'],
+  'Personality_Responses':['submission_id','kind','name','email','lang','item_count','answers_json','scores_json','pcts_json','norm','device_id','submitted_at'],
   'Job_Profile_Proposals':['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
 };
 function sheet_(name) {
@@ -101,28 +102,91 @@ function auth_(token,soft) {
 }
 var AC_REQUESTABLE_ROLES = ['manager','assessor','viewer','candidate','line_manager'];
 var AC_MAX_PENDING = 100;
+var AC_MAX_PUBLIC_REQ_10M = 15;
+var AC_MAX_PERS_EMAIL_10M = 3;
+var AC_MAX_PERS_GLOBAL_10M = 60;
 function cleanText_(v,n){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);}
-// Public (no Google token): an email-only access request. It grants nothing; the admin still approves and the person must still sign in with Google as that email.
+function pubCache_(){try{return typeof CacheService!=='undefined'&&CacheService.getScriptCache()?CacheService.getScriptCache():null;}catch(_){return null;}}
+function pubHash_(s){
+  var bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(s||''),Utilities.Charset.UTF_8);
+  return bytes.map(function(b){return ('0'+(b&0xff).toString(16)).slice(-2);}).join('');
+}
+function pubRateOk_(bucket,max,ttlSec){
+  var c=pubCache_();if(!c)return true;
+  var k='acrl_'+bucket,cur=Number(c.get(k)||0);
+  if(cur>=max)return false;
+  c.put(k,String(cur+1),ttlSec||600);
+  return true;
+}
+function pubStatusToken_(){return (Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');}
+// Public (no Google token): enumeration-safe, rate-limited access request.
+// Returns uniform state='pending' plus a session-scoped status_token so polling cannot enumerate other emails.
 function requestAccessPublic_(b) {
+  if (b && b.hp) return {ok:true,state:'pending'};
   var email=String(b.email||'').trim().toLowerCase();
   if (!validMail_(email)||email.length>120) return fail_('bad_request');
+  var eh=pubHash_(email).slice(0,20);
+  if (!pubRateOk_('reqe_'+eh,2,600)) return fail_('too_many_requests');
+  var statusTok=pubStatusToken_();
+  var c=pubCache_();
+  if (c) c.put('acst_'+pubHash_(statusTok).slice(0,32),email,21600);
   var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
   var last=rows.length?String(rows[rows.length-1].status||'').toLowerCase():'';
-  if (last==='active') return {ok:true,state:'active'};
-  if (last==='pending') return {ok:true,state:'pending'};
-  if (last==='rejected'||last==='revoked') return {ok:true,state:'denied'};
+  if (last==='active'||last==='pending'||last==='rejected'||last==='revoked') {
+    return {ok:true,state:'pending',status_token:statusTok};
+  }
+  if (!pubRateOk_('reqg',AC_MAX_PUBLIC_REQ_10M,600)) return fail_('too_many_requests');
   if (rows_('Access').filter(function(r){return String(r.status||'').toLowerCase()==='pending';}).length>=AC_MAX_PENDING) return fail_('too_many_requests');
   var name=cleanText_(b.name,80)||email, note=cleanText_(b.note,200);
   append_('Access',{code_sha256:'',role:'',name:name,status:'pending',created_at:now_(),email:email,scope:'',last_seen_at:'',idp:'google'});
   audit_('access_requested','access',{email:email,role:''},'public; name='+name+(note?'; note='+note:''),'','');
-  return {ok:true,state:'pending'};
+  return {ok:true,state:'pending',status_token:statusTok};
 }
+// Requires matching status_token returned by requestAccessPublic_ to prevent arbitrary email enumeration.
 function accessStatusPublic_(b) {
   var email=String(b.email||'').trim().toLowerCase();
+  var tok=String(b.status_token||'').trim();
   if (!validMail_(email)) return fail_('bad_request');
+  var c=pubCache_();
+  if (!tok||!c) return {ok:true,state:'unknown'};
+  var bound=c.get('acst_'+pubHash_(tok).slice(0,32));
+  if (!bound||bound!==email) return {ok:true,state:'unknown'};
   var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
   var last=rows.length?String(rows[rows.length-1].status||'').toLowerCase():'';
   return {ok:true,state:last==='active'?'active':(last==='pending'?'pending':(last?'denied':'none'))};
+}
+// Public personality submission handler (supports 50-item full and 20-item free submissions).
+function submitPersonalityPublic_(b,expectedCount,kind) {
+  if (b && b.hp) return {ok:true,ignored:true};
+  var email=String(b.email||'').trim().toLowerCase();
+  var name=cleanText_(b.name,100);
+  var lang=b.lang==='ar'?'ar':'en';
+  if (!validMail_(email)||email.length>120||name.length<2) return fail_('bad_request');
+  var answers=b.answers;
+  if (!Array.isArray(answers)||answers.length!==expectedCount) return fail_('bad_request');
+  for (var i=0;i<answers.length;i++) {
+    var v=Number(answers[i]);
+    if (!isFinite(v)||Math.floor(v)!==v||v<1||v>5) return fail_('bad_request');
+  }
+  var eh=pubHash_(email).slice(0,20);
+  if (!pubRateOk_('pe_'+eh,AC_MAX_PERS_EMAIL_10M,600)||!pubRateOk_('pg',AC_MAX_PERS_GLOBAL_10M,600)) return fail_('too_many_requests');
+  var dup=rows_('Personality_Responses').some(function(r){
+    return String(r.email||'').trim().toLowerCase()===email && String(r.kind||'')===kind && Number(r.item_count||0)===expectedCount;
+  });
+  if (dup) return {ok:true,duplicate:true};
+  var ua=String(b.ua||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
+  var scores=(b.scores&&typeof b.scores==='object'&&!Array.isArray(b.scores))?b.scores:{};
+  var pcts=(b.pcts&&typeof b.pcts==='object'&&!Array.isArray(b.pcts))?b.pcts:{};
+  var norm=cleanText_(kind==='full'?(b.norm||''):(b.norm4||''),80);
+  var sid='PS-'+Utilities.getUuid().slice(0,12);
+  append_('Personality_Responses',{
+    submission_id:sid,kind:kind,name:safe_(name),email:safe_(email),lang:lang,
+    item_count:expectedCount,answers_json:JSON.stringify(answers.map(Number)),
+    scores_json:JSON.stringify(scores).slice(0,1000),pcts_json:JSON.stringify(pcts).slice(0,1000),
+    norm:safe_(norm),device_id:safe_(ua),submitted_at:now_()
+  });
+  audit_('personality_submitted','personality',{email:email,role:''},kind+' n='+expectedCount,'',sid);
+  return {ok:true,submission_id:sid};
 }
 function requestAccess_(u,b) {
   if (u.role) return {ok:true,state:'active',role:u.role};
@@ -772,6 +836,8 @@ function doPost(e){
     var act0=String(b.action||'');
     if(act0==='requestAccessPublic')return out_(mutate_(function(){return requestAccessPublic_(b);}));
     if(act0==='accessStatus')return out_(accessStatusPublic_(b));
+    if(act0==='submitPersonalityPublic')return out_(mutate_(function(){return submitPersonalityPublic_(b,50,'full');}));
+    if(act0==='submitPersonalityFreePublic')return out_(mutate_(function(){return submitPersonalityPublic_(b,20,'free');}));
     var u=auth_(b.id_token,true),act=String(b.action||'');
     if(act==='ping')return out_({ok:true,role:u.role,state:u.state,name:u.name,email:u.email,backend:AC_VERSION,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES});
     if(act==='requestAccess')return out_(mutate_(function(){return requestAccess_(u,b);}));
