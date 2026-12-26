@@ -411,6 +411,11 @@ button, .lang, .about summary { min-height: 44px; }
 .ac-fcard .ac-fsub { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
 .ac-fpills { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 0 4px; }
 .ac-fpill { font-size: .8rem; font-weight: 600; color: var(--fg); background: #F2F5FA; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.ac-fpill-pro { background: #EEF3FA; border-color: #CBD7EA; color: #0B1F3A; }
+.about summary::before { content: "▸"; display: inline-block; margin-inline-end: 6px; font-size: .85em; transition: transform .15s ease; }
+.about[open] summary::before { transform: rotate(90deg); }
+html[dir="rtl"] .about summary::before { content: "◂"; }
+html[dir="rtl"] .about[open] summary::before { transform: rotate(-90deg); }
 .ac-ffield { display: flex; flex-direction: column; gap: 4px; }
 .ac-ffield label { font-size: .84rem; font-weight: 600; color: var(--fg); margin: 0; }
 .ac-ffield input, .ac-ffield textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: .95rem; background: #fff; color: var(--fg); }
@@ -463,6 +468,8 @@ button, .lang, .about summary { min-height: 44px; }
         <span class="ac-fbadge ac-fbadge-pro" id="gBadge"></span>
         <h2 id="gTitle"></h2>
         <p class="ac-fsub" id="gText"></p>
+        <p class="ac-fsub" id="gIncludesLbl" style="font-size:.82rem;font-weight:700;color:var(--fg);margin-top:2px"></p>
+        <div class="ac-fpills" id="gPills"></div>
         <div class="ac-ffield"><label for="gName" id="gNameLbl"></label><input id="gName" type="text" maxlength="80" autocomplete="name"></div>
         <div class="ac-ffield"><label for="gEmail" id="gEmailLbl"></label><input id="gEmail" type="text" inputmode="email" autocomplete="email" dir="ltr" maxlength="120" placeholder="name@company.com"></div>
         <div class="ac-ffield"><label for="gNote" id="gNoteLbl"></label><input id="gNote" type="text" maxlength="200"></div>
@@ -3021,6 +3028,22 @@ function acGateShow() {
   $("gBadge").textContent = ql("PREMIUM · APPROVAL REQUIRED", "النسخة الكاملة · بموافقة مسبقة");
   $("gTitle").textContent = ql("Full Assessment Center", "مركز التقييم الكامل (8 مراحل)");
   $("gText").textContent = ql("Request access to unlock all eight stages, team workflows, reports, and the full 50-item personality report.", "اطلب صلاحية الدخول لفتح المراحل التمانية كاملة وإدارة المرشحين والتقارير وتقرير الشخصية الكامل (50 سؤال).");
+  $("gIncludesLbl").textContent = ql("Included exercises & modules:", "التمارين والأدوات المتاحة داخل النسخة الكاملة:");
+  const proPills = $("gPills"); proPills.replaceChildren();
+  [
+    ql("CBI Interview", "مقابلة الكفاءات · CBI"),
+    ql("Role Play", "لعب الأدوار · Role Play"),
+    ql("In-tray / E-tray", "صندوق الوارد · In-tray"),
+    ql("Case Study", "دراسة حالة · Case Study"),
+    ql("Group Discussion", "نقاش جماعي · Group"),
+    ql("Presentation", "عرض تقديمي · Presentation"),
+    ql("Fact-Finding", "جمع الحقائق · Fact-Finding"),
+    ql("50-item Personality", "الشخصية الكاملة (50 سؤال)"),
+    ql("Assessor & Line Manager Portals", "بوابة المقيم والمدير المباشر"),
+    ql("PDF & IDP Reports", "تقارير PDF وخطط التطوير")
+  ].forEach(txt => {
+    const sp = document.createElement("span"); sp.className = "ac-fpill ac-fpill-pro"; sp.textContent = txt; proPills.appendChild(sp);
+  });
   $("gNameLbl").textContent = ql("Full name", "الاسم الكامل");
   $("gName").placeholder = ql("e.g. Sara Ahmed", "مثال: سارة أحمد");
   $("gEmailLbl").textContent = ql("Work email *", "الإيميل *");
