@@ -35,7 +35,7 @@ function schedule(candidates,exercises,assignments,roomCount,start,groupSize=5,d
   out.push({ex:ex.id,candidates:group.map(c=>c.id),assessors:aids,room:room.i+1,start:room.t,end});
   rooms[room.i]=end+10;group.forEach(c=>cs[c.id]=end+10);aids.forEach(a=>as[a]=end+10);
  };
- for(const ex of exercises){if(ex.id==="group"){let n=candidates.length;if(n<4){errors.push("group_minimum_4");continue;}let k=Math.ceil(n/6);if(Math.floor(n/k)<4){errors.push("group_size_infeasible");continue;}let off=0;for(let i=0;i<k;i++){let size=Math.floor(n/k)+(i<n%k?1:0);place(ex,candidates.slice(off,off+size));off+=size;}}else for(const c of candidates)place(ex,[c]);}
+ for(const ex of exercises){if(ex.id==="group"){let n=candidates.length;if(n<4){errors.push("group_minimum_4");continue;}let target=Math.max(4,Math.min(6,Math.round(Number(groupSize)||5)));let k=Math.max(1,Math.ceil(n/target));if(Math.floor(n/k)<4)k=Math.max(1,Math.ceil(n/6));if(Math.floor(n/k)<4){errors.push("group_size_infeasible");continue;}let off=0;for(let i=0;i<k;i++){let size=Math.floor(n/k)+(i<n%k?1:0);place(ex,candidates.slice(off,off+size));off+=size;}}else for(const c of candidates)place(ex,[c]);}
  return {sessions:out.sort((a,b)=>a.start-b.start||a.room-b.room),errors,end:out.length?Math.max(...out.map(x=>x.end)):start};
 }
 function conflict(sessions){for(let i=0;i<sessions.length;i++)for(let j=i+1;j<sessions.length;j++){const a=sessions[i],b=sessions[j];if(a.start<b.end&&b.start<a.end&&(a.room===b.room||a.assessors.some(x=>b.assessors.includes(x))||a.candidates.some(x=>b.candidates.includes(x))))return true;}return false;}

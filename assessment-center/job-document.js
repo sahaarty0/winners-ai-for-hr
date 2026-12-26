@@ -125,6 +125,18 @@ function indicatorMatch(code,evidence,library,cap,floor=1){
  options.sort((a,b)=>b.score-a.score||a.level-b.level||a.index-b.index);
  return options[0]||null;
 }
+function isTermNegated(s,hits){
+ const t=lex(s);
+ const negRe=/(?:^|[\s،,])(?:no|not|never|without|cannot|can't|does not|do not|is not|are not|لا|ليس|ليست|غير|دون|بدون)\s+/gi;
+ return hits.every(h=>{
+   const idx=t.indexOf(lex(h));
+   if(idx<0)return false;
+   const before=t.slice(Math.max(0,idx-42),idx);
+   if(/(?:without|دون|بدون)\s+(?:compromising|sacrificing|errors?|mistakes?|delay|delays|الاخلال|المساس|تقصير|اخطاء|تأخير)\b/i.test(before))return false;
+   let m,last=-1;negRe.lastIndex=0;while((m=negRe.exec(before))!==null)last=m.index+m[0].length;
+   return last>=0 && (before.length-last)<=36;
+ });
+}
 function analyze(text,comps,baseLevels,deptCodes,jobTitle,library){
  const source=norm(String(text||"").slice(0,100000));
  if(source.length<60)return {mappings:[],totalMatches:0,notice:"DOCUMENT_TOO_SHORT"};
@@ -134,9 +146,9 @@ function analyze(text,comps,baseLevels,deptCodes,jobTitle,library){
    if(!c||c.custom||!K[c.code])continue;
    const evidence=[];
    for(const {s,kind} of segments){
-     if(NEG.test(s))continue;
      const hits=K[c.code].filter(x=>hasTerm(s,x));
      if(!hits.length)continue;
+     if(isTermNegated(s,hits))continue;
      const lev=directLevel(s);
      // Generic verbs and purpose statements cannot establish high authority on their own.
      let cap=lev?.level||3;
@@ -165,29 +177,66 @@ function analyze(text,comps,baseLevels,deptCodes,jobTitle,library){
  result.sort((a,b)=>b.score-a.score||a.code.localeCompare(b.code));
  return {mappings:result,totalMatches:result.length,notice:result.length?"DRAFT_MATCH":"NO_MATCH",excludedAssessmentSections:section.excluded};
 }
+const SRI_MAMMOTH="sha384-uvBxVufq+yj4tHg73GHHpkfd2ShoR6nNqE4Ckhwt3jYVm79X4TMRo1VhN5EejJGy";
+const SRI_PDFJS="sha384-+0ti2moQlmLN7WZHE2RHIf5lV8hHxhxEalN0il3YZceG26fUPyOkR0hp9daxk1i7";
+const SRI_PDFJS_WORKER="sha384-ToeVvShCxKc6CEvhHeMt0Q8A06pSPDbAlngO9nokrDmh914gk/pYd0N7D0a4Lz2o";
 const loading={};
-function loadScript(url,flag){
+function loadScript(url,flag,integrity){
  if(root[flag])return Promise.resolve();
  if(loading[url])return loading[url];
  loading[url]=new Promise((resolve,reject)=>{
    const tag=document.createElement("script");tag.src=url;tag.async=true;tag.referrerPolicy="no-referrer";
+   if(integrity){tag.integrity=integrity;tag.crossOrigin="anonymous";}
    tag.onload=()=>root[flag]?resolve():reject(new Error("dependency_unavailable"));
-   tag.onerror=()=>reject(new Error("dependency_unavailable"));
+   tag.onerror=()=>{delete loading[url];reject(new Error("dependency_unavailable"));};
    document.head.appendChild(tag);
  });
  return loading[url];
+}
+async function verifySha384(bytes,expected){
+ const want=String(expected||"").replace(/^sha384-/,"");
+ if(!want||!root.crypto||!root.crypto.subtle)throw new Error("integrity_check_unavailable");
+ const digest=new Uint8Array(await root.crypto.subtle.digest("SHA-384",bytes));
+ let bin="";for(let i=0;i<digest.length;i++)bin+=String.fromCharCode(digest[i]);
+ const got=btoa(bin);
+ if(got!==want)throw new Error("dependency_integrity_mismatch");
+}
+async function loadVerifiedPdfJs(){
+ if(root.pdfjsLib && root.__acPdfWorkerUrl)return root.pdfjsLib;
+ if(loading.pdfjs)return loading.pdfjs;
+ loading.pdfjs=(async()=>{
+   const opts={referrerPolicy:"no-referrer",mode:"cors",credentials:"omit"};
+   const [libRes,wrkRes]=await Promise.all([
+     fetch("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs",opts),
+     fetch("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs",opts)
+   ]);
+   if(!libRes.ok||!wrkRes.ok)throw new Error("dependency_unavailable");
+   const [libBuf,wrkBuf]=await Promise.all([libRes.arrayBuffer(),wrkRes.arrayBuffer()]);
+   await Promise.all([verifySha384(libBuf,SRI_PDFJS),verifySha384(wrkBuf,SRI_PDFJS_WORKER)]);
+   const libUrl=URL.createObjectURL(new Blob([libBuf],{type:"text/javascript"}));
+   const wrkUrl=URL.createObjectURL(new Blob([wrkBuf],{type:"text/javascript"}));
+   try{
+     const mod=await import(libUrl);
+     mod.GlobalWorkerOptions.workerSrc=wrkUrl;
+     root.pdfjsLib=mod;
+     root.__acPdfWorkerUrl=wrkUrl;
+     return mod;
+   }finally{
+     URL.revokeObjectURL(libUrl);
+   }
+ })().catch(e=>{delete loading.pdfjs;throw e;});
+ return loading.pdfjs;
 }
 async function readFile(file){
  if(!file||file.size>10*1024*1024)throw new Error("invalid_file_size");
  const ext=String(file.name||"").split(".").pop().toLowerCase();let text="";
  if(["txt","md"].includes(ext))text=await file.text();
  else if(ext==="docx"){
-   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.10.0/mammoth.browser.min.js","mammoth");
+   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.10.0/mammoth.browser.min.js","mammoth",SRI_MAMMOTH);
    text=(await root.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value||"";
  }else if(ext==="pdf"){
-   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
-   root.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-   const pdf=await root.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+   const pdfjs=await loadVerifiedPdfJs();
+   const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:false}).promise;
    const parts=[];
    for(let n=1;n<=Math.min(pdf.numPages,50);n++){
      const page=await pdf.getPage(n),content=await page.getTextContent();

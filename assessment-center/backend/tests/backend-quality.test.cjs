@@ -394,4 +394,42 @@ check('Removing a manager revokes access',()=>{
   assert.equal(call('admin','teamSet',{project_id:'p1',candidate_id:'c1',managers:['mgr2@example.test'],view_mode:'final'}).ok,true);
   assert.equal(team('mgr1').items.length,0);assert.equal(team('mgr2').items.length,1);});
 check('Team assignment and reads are audited',()=>{const a=db.Audit_Log.map(r=>r[1]);assert.ok(a.includes('team_set'));assert.ok(a.includes('team_read'));});
+check('Backend URL is pinned to AC_DEF_URL and pdf.js uses 4.10.38 with SRI and isEvalSupported:false',()=>{
+  const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+  assert.ok(html.includes('const acValidBackendUrl = u => String(u || "").trim() === AC_DEF_URL;'));
+  assert.ok(html.includes('Content-Security-Policy'));
+  assert.ok(!html.includes('${c.code}</td>'));
+  assert.ok(!html.includes('data-cell="${e.id}|${c.code}"'));
+  const jd=fs.readFileSync(path.resolve(__dirname,'../../job-document.js'),'utf8');
+  assert.ok(!jd.includes('3.11.174'));
+  assert.ok(jd.includes('pdf.js/4.10.38/pdf.min.mjs'));
+  assert.ok(jd.includes('pdf.js/4.10.38/pdf.worker.min.mjs'));
+  assert.ok(jd.includes('isEvalSupported:false'));
+  assert.ok(jd.includes('SRI_MAMMOTH')&&jd.includes('SRI_PDFJS')&&jd.includes('SRI_PDFJS_WORKER'));
+});
+check('Chunk budget, candidateJobs_ allowlist, parseJson_, and tokeninfo caching work',()=>{
+  assert.equal(ctx.CHUNK,48000);
+  assert.equal(ctx.parseJson_('{bad',null),null);
+  assert.equal(JSON.stringify(ctx.parseJson_('{"a":1}',null)),'{"a":1}');
+  const bg=fs.readFileSync(path.resolve(__dirname,'../Code.gs'),'utf8');
+  assert.ok(bg.includes("'Job-specific brief'")&&bg.includes("'Candidate task & expected output'"));
+  assert.ok(bg.includes("'موجز خاص بالوظيفة'")&&bg.includes("'تكليف المرشح والمخرج المتوقع'"));
+  assert.ok(!bg.includes("'Assessor interview questions — confidential'"));
+  assert.ok(bg.includes('exercise_design_too_large'));
+  assert.ok(bg.includes("var tokKey='actok_'+hash_"));
+});
+check('groupSize partitions cohorts and job-document negation preserves qualified hits',()=>{
+  const w={};new Function('window',fs.readFileSync(path.resolve(__dirname,'../../assessment-quality.js'),'utf8'))(w);
+  const cands=Array.from({length:20},(_,i)=>({id:'c'+i})),exs=[{id:'group',min:45}],asgn=Object.fromEntries(cands.map((c,i)=>[c.id+'|group','a'+i%5]));
+  const s4=w.ACQuality.schedule(cands,exs,asgn,5,540,4);
+  assert.equal(s4.sessions.length,5); // 20 / 4 = 5 groups
+  const s6=w.ACQuality.schedule(cands,exs,asgn,5,540,6);
+  assert.equal(s6.sessions.length,4); // ceil(20/6) = 4 groups
+  const jw={};new Function('window',fs.readFileSync(path.resolve(__dirname,'../../job-document.js'),'utf8'))(jw);
+  const comps=[{code:'FC01',en:'Commercial',ar:'تجاري'}];
+  const kept=jw.AssessmentJobTools.analyze('Responsibilities: Without compromising accuracy, manage the annual budget and forecast profit targets across business units.',comps,{},[],'Finance Lead');
+  const skipped=jw.AssessmentJobTools.analyze('Responsibilities: This coordinator position does not manage the budget and has no budget authority in the current structure.',comps,{},[],'Coordinator');
+  assert.ok(kept.mappings.some(x=>x.code==='FC01'),'Expected FC01 to be preserved on "Without compromising accuracy, manage the annual budget"');
+  assert.equal(skipped.mappings.filter(x=>x.code==='FC01').length,0,'Expected FC01 to be skipped when negated');
+});
 console.log('Assessment Center backend mock checks completed: '+total+' tests.');
