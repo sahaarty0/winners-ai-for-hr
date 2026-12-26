@@ -27,8 +27,9 @@ var AC_HEADERS = {
   'Indicator_Plans':['project_id','exercise_id','competency_code','indicator_key','indicator_id','indicator_en','indicator_ar','status','selected_by','selected_at'],
   'Exercise_Packs':['project_id','revision','exercise_id','language','pack_json','mapping_json','status','reviewed_by','saved_at','generator_version'],
   'Team_Access':['project_id','candidate_id','manager_email','view_mode','assessor_ids','status','granted_by','granted_at'],
-  'Personality_Responses':['submission_id','kind','name','email','lang','item_count','answers_json','scores_json','pcts_json','norm','device_id','submitted_at'],
-  'Job_Profile_Proposals':['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at']
+  'Job_Profile_Proposals':['proposal_id','project_id','job_title','department','source_name','source_kind','competency_code','competency_name','suggested_level','matched_terms','status','created_by','created_at'],
+  'Personality_Responses':['Timestamp','Name','Email','Lang','E','A','C','ES','O','PctE','PctA','PctC','PctES','PctO','Norm','Norm4','AnswersJson','IpHash','UaHash'],
+  'Personality_Free':['Timestamp','Name','Email','Lang','E','A','C','ES','O','PctE','PctA','PctC','PctES','PctO','Norm4','AnswersJson','UaHash']
 };
 function sheet_(name) {
   var ss=SpreadsheetApp.getActiveSpreadsheet(), sh=ss.getSheetByName(name);
@@ -113,90 +114,47 @@ function auth_(token,soft) {
 var AC_REQUESTABLE_ROLES = ['manager','assessor','viewer','candidate','line_manager'];
 var AC_MAX_PENDING = 100;
 var AC_MAX_PUBLIC_REQ_10M = 15;
-var AC_MAX_PERS_EMAIL_10M = 3;
-var AC_MAX_PERS_GLOBAL_10M = 60;
 function cleanText_(v,n){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);}
-function pubCache_(){try{return typeof CacheService!=='undefined'&&CacheService.getScriptCache()?CacheService.getScriptCache():null;}catch(_){return null;}}
-function pubHash_(s){
-  var bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(s||''),Utilities.Charset.UTF_8);
-  return bytes.map(function(b){return ('0'+(b&0xff).toString(16)).slice(-2);}).join('');
-}
-function pubRateOk_(bucket,max,ttlSec){
+function pubCache_(){try{return CacheService.getScriptCache();}catch(_){return null;}}
+function pubHash_(v){return hash_(String(v||''));}
+function pubRateOk_(key,limit,ttl){
   var c=pubCache_();if(!c)return true;
-  var k='acrl_'+bucket,cur=Number(c.get(k)||0);
-  if(cur>=max)return false;
-  c.put(k,String(cur+1),ttlSec||600);
-  return true;
+  var cur=Number(c.get(key)||0);if(cur>=limit)return false;
+  c.put(key,String(cur+1),ttl);return true;
 }
-function pubStatusToken_(){return (Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');}
-// Public (no Google token): enumeration-safe, rate-limited access request.
-// Returns uniform state='pending' plus a session-scoped status_token so polling cannot enumerate other emails.
+function pubStatusToken_(email){
+  var tok=Utilities.getUuid()+Utilities.getUuid().slice(0,8);
+  var c=pubCache_();if(c)c.put('st_'+pubHash_(email+'|'+tok).slice(0,32),'1',3600);
+  return tok;
+}
+// Public (no Google token): enumeration-safe, rate-limited email-only access request. It grants nothing.
 function requestAccessPublic_(b) {
-  if (b && b.hp) return {ok:true,state:'pending'};
+  if (b.hp!==undefined&&String(b.hp||'').trim()!=='') return {ok:true,state:'pending'};
   var email=String(b.email||'').trim().toLowerCase();
   if (!validMail_(email)||email.length>120) return fail_('bad_request');
   var eh=pubHash_(email).slice(0,20);
-  if (!pubRateOk_('reqe_'+eh,2,600)) return fail_('too_many_requests');
-  var statusTok=pubStatusToken_();
-  var c=pubCache_();
-  if (c) c.put('acst_'+pubHash_(statusTok).slice(0,32),email,21600);
-  var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
+  if (!pubRateOk_('req_'+eh,2,600)) return fail_('too_many_requests');
+  var all=rows_('Access');
+  var rows=all.filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
   var last=rows.length?String(rows[rows.length-1].status||'').toLowerCase():'';
-  if (last==='active'||last==='pending'||last==='rejected'||last==='revoked') {
-    return {ok:true,state:'pending',status_token:statusTok};
+  if (!last) {
+    if (!pubRateOk_('reqg',AC_MAX_PUBLIC_REQ_10M,600)) return fail_('too_many_requests');
+    if (all.filter(function(r){return String(r.status||'').toLowerCase()==='pending';}).length>=AC_MAX_PENDING) return fail_('too_many_requests');
+    var name=cleanText_(b.name,80)||email, note=cleanText_(b.note,200);
+    append_('Access',{code_sha256:'',role:'',name:name,status:'pending',created_at:now_(),email:email,scope:'',last_seen_at:'',idp:'google'});
+    audit_('access_requested','access',{email:email,role:''},'public; name='+name+(note?'; note='+note:''),'','');
   }
-  if (!pubRateOk_('reqg',AC_MAX_PUBLIC_REQ_10M,600)) return fail_('too_many_requests');
-  if (rows_('Access').filter(function(r){return String(r.status||'').toLowerCase()==='pending';}).length>=AC_MAX_PENDING) return fail_('too_many_requests');
-  var name=cleanText_(b.name,80)||email, note=cleanText_(b.note,200);
-  append_('Access',{code_sha256:'',role:'',name:name,status:'pending',created_at:now_(),email:email,scope:'',last_seen_at:'',idp:'google'});
-  audit_('access_requested','access',{email:email,role:''},'public; name='+name+(note?'; note='+note:''),'','');
-  return {ok:true,state:'pending',status_token:statusTok};
+  return {ok:true,state:'pending',status_token:pubStatusToken_(email)};
 }
-// Requires matching status_token returned by requestAccessPublic_ to prevent arbitrary email enumeration.
 function accessStatusPublic_(b) {
   var email=String(b.email||'').trim().toLowerCase();
   var tok=String(b.status_token||'').trim();
-  if (!validMail_(email)) return fail_('bad_request');
+  if (!validMail_(email)||email.length>120) return fail_('bad_request');
   var c=pubCache_();
-  if (!tok||!c) return {ok:true,state:'unknown'};
-  var bound=c.get('acst_'+pubHash_(tok).slice(0,32));
-  if (!bound||bound!==email) return {ok:true,state:'unknown'};
+  if (!tok||!c||!c.get('st_'+pubHash_(email+'|'+tok).slice(0,32))) return {ok:true,state:'unknown'};
   var rows=rows_('Access').filter(function(r){return String(r.email||'').trim().toLowerCase()===email;});
   var last=rows.length?String(rows[rows.length-1].status||'').toLowerCase():'';
   return {ok:true,state:last==='active'?'active':(last==='pending'?'pending':(last?'denied':'none'))};
-}
-// Public personality submission handler (supports 50-item full and 20-item free submissions).
-function submitPersonalityPublic_(b,expectedCount,kind) {
-  if (b && b.hp) return {ok:true,ignored:true};
-  var email=String(b.email||'').trim().toLowerCase();
-  var name=cleanText_(b.name,100);
-  var lang=b.lang==='ar'?'ar':'en';
-  if (!validMail_(email)||email.length>120||name.length<2) return fail_('bad_request');
-  var answers=b.answers;
-  if (!Array.isArray(answers)||answers.length!==expectedCount) return fail_('bad_request');
-  for (var i=0;i<answers.length;i++) {
-    var v=Number(answers[i]);
-    if (!isFinite(v)||Math.floor(v)!==v||v<1||v>5) return fail_('bad_request');
-  }
-  var eh=pubHash_(email).slice(0,20);
-  if (!pubRateOk_('pe_'+eh,AC_MAX_PERS_EMAIL_10M,600)||!pubRateOk_('pg',AC_MAX_PERS_GLOBAL_10M,600)) return fail_('too_many_requests');
-  var dup=rows_('Personality_Responses').some(function(r){
-    return String(r.email||'').trim().toLowerCase()===email && String(r.kind||'')===kind && Number(r.item_count||0)===expectedCount;
-  });
-  if (dup) return {ok:true,duplicate:true};
-  var ua=String(b.ua||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
-  var scores=(b.scores&&typeof b.scores==='object'&&!Array.isArray(b.scores))?b.scores:{};
-  var pcts=(b.pcts&&typeof b.pcts==='object'&&!Array.isArray(b.pcts))?b.pcts:{};
-  var norm=cleanText_(kind==='full'?(b.norm||''):(b.norm4||''),80);
-  var sid='PS-'+Utilities.getUuid().slice(0,12);
-  append_('Personality_Responses',{
-    submission_id:sid,kind:kind,name:safe_(name),email:safe_(email),lang:lang,
-    item_count:expectedCount,answers_json:JSON.stringify(answers.map(Number)),
-    scores_json:JSON.stringify(scores).slice(0,1000),pcts_json:JSON.stringify(pcts).slice(0,1000),
-    norm:safe_(norm),device_id:safe_(ua),submitted_at:now_()
-  });
-  audit_('personality_submitted','personality',{email:email,role:''},kind+' n='+expectedCount,'',sid);
-  return {ok:true,submission_id:sid};
 }
 function requestAccess_(u,b) {
   if (u.role) return {ok:true,state:'active',role:u.role};
@@ -843,15 +801,110 @@ function teamResults_(u) {
   audit_('team_read','team',u,'viewed '+out.length+' people','','');
   return {ok:true,items:out};
 }
+/* ===== Public personality submissions (no Google token) =====
+ * The ONLY write actions that work without a Google id_token. Each is fully validated on the server,
+ * writes one row to its own sheet and one row to Audit_Log, and touches nothing else.
+ *   submitPersonalityPublic     -> Personality_Responses  (50 answers, full test)
+ *   submitPersonalityFreePublic -> Personality_Free       (first 20 answers, free version: name + email register of who tried it)
+ * Apps Script does not expose the visitor IP or headers, so limits use the email and a client-sent UA hash.
+ * Script Property PERSONALITY_SALT is created automatically on first use (keep it; changing it resets hashes). */
+var AC_PERS_NORM = 'osp_ipip50_2018_n874434', AC_PERS_NORM4 = 'osp_ipip50_2018_n874434_four';
+var AC_PERS_TRAITS = ['E','A','C','ES','O'];
+var AC_PERS_KEY = '10001010101010101010101010100010101010011110001101'; // item i -> trait TRAITS[i%5]; 1 = positive, 0 = reverse scored (matches personality.js)
+var AC_PERS_BLOCKED = ['example.com','test.com','mailinator.com','guerrillamail.com','10minutemail.com','tempmail.com','yopmail.com'];
+var AC_PERS_MODES = {
+  full:{action:'submitPersonalityPublic',sheet:'Personality_Responses',n:50,needNorm:true},
+  free:{action:'submitPersonalityFreePublic',sheet:'Personality_Free',n:20,needNorm:false}
+};
+var AC_PERS_LIMITS = {emailPerDay:3, uaPerHour:5, totalPerDay:2000, rejectLogPerHour:60, maxBody:4000, scanRows:2100};
+function persValidate_(b,bodyLen,mode) {
+  var m=AC_PERS_MODES[mode], per=m.n/5;
+  if (bodyLen>AC_PERS_LIMITS.maxBody) return {error:'too_large'};
+  if (b.hp!==undefined&&b.hp!==null&&b.hp!=='') return {error:'bad_request',honeypot:true};
+  var rawName=typeof b.name==='string'?b.name.trim():'';
+  if (rawName.length<2||rawName.length>80) return {error:'invalid_name'};
+  var name=cleanText_(rawName,80);
+  if (name.length<2) return {error:'invalid_name'};
+  var email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
+  if (!email||email.length>120||!validMail_(email)) return {error:'invalid_email'};
+  var domain=email.split('@')[1];
+  if (AC_PERS_BLOCKED.some(function(d){return domain===d||domain.slice(-(d.length+1))==='.'+d;})) return {error:'invalid_email'};
+  if (b.lang!=='ar'&&b.lang!=='en') return {error:'invalid_lang'};
+  var a=b.answers;
+  if (!Array.isArray(a)||a.length!==m.n||a.some(function(x){return typeof x!=='number'||!isFinite(x)||Math.floor(x)!==x||x<1||x>5;})) return {error:'invalid_answers'};
+  if (b.norm4!==AC_PERS_NORM4||(m.needNorm&&b.norm!==AC_PERS_NORM)) return {error:'invalid_norm'};
+  var ok=function(o,lo,hi){return o&&typeof o==='object'&&!Array.isArray(o)&&AC_PERS_TRAITS.every(function(t){return typeof o[t]==='number'&&isFinite(o[t])&&o[t]>=lo&&o[t]<=hi;});};
+  if (!ok(b.scores,1,5)) return {error:'invalid_scores'};
+  if (!ok(b.pcts,0,100)) return {error:'invalid_pcts'};
+  // The client is not a trusted source: recompute each trait mean (reverse keyed) from the answers.
+  var sums={E:0,A:0,C:0,ES:0,O:0};
+  a.forEach(function(v,i){sums[AC_PERS_TRAITS[i%5]]+=AC_PERS_KEY.charAt(i)==='1'?v:6-v;});
+  var scores={};
+  for (var i=0;i<5;i++){var t=AC_PERS_TRAITS[i];scores[t]=sums[t]/per;if(Math.abs(scores[t]-b.scores[t])>0.011)return {error:'scores_mismatch'};}
+  var ua=typeof b.ua==='string'?b.ua.slice(0,300):'';
+  return {clean:{name:name,email:email,lang:b.lang,answers:a,scores:scores,pcts:b.pcts,ua:ua}};
+}
+function persAudit_(mode,result,id) {
+  append_('Audit_Log',{timestamp:now_(),action:AC_PERS_MODES[mode].action,entity:'personality',entity_id:id||'',actor:'public',
+    notes:result,request_id:Utilities.getUuid(),before_hash:'',after_hash:'',context:AC_VERSION});
+}
+function persRejectAudit_(mode,code) { // capped per hour so a flood cannot grow Audit_Log without limit
+  try {
+    var cache=CacheService.getScriptCache(), key='pers_rej_'+Math.floor(Date.now()/3600000), n=Number(cache.get(key)||0);
+    if (n>=AC_PERS_LIMITS.rejectLogPerHour) return;
+    cache.put(key,String(n+1),3600);
+    persAudit_(mode,'rejected:'+code,'');
+  } catch(_) {}
+}
+function persWrite_(c,mode) {
+  var m=AC_PERS_MODES[mode];
+  var props=PropertiesService.getScriptProperties(), salt=props.getProperty('PERSONALITY_SALT');
+  if (!salt){salt=Utilities.getUuid()+Utilities.getUuid();props.setProperty('PERSONALITY_SALT',salt);}
+  var uaHash=c.ua?hash_(salt+'|ua|'+c.ua):'', ipHash='';
+  var sh=sheet_(m.sheet), last=sh.getLastRow(), nowMs=Date.now(), total=0, mine=0;
+  // Daily counts come from the sheet itself (CacheService entries live at most 6h and can be evicted early).
+  if (last>1) {
+    var start=Math.max(2,last-AC_PERS_LIMITS.scanRows+1);
+    sh.getRange(start,1,last-start+1,3).getValues().forEach(function(r){
+      var t=new Date(r[0]).getTime();
+      if (isNaN(t)||nowMs-t>86400000) return;
+      total++;
+      if (String(r[2]).replace(/^'/,'').toLowerCase()===c.email) mine++;
+    });
+  }
+  if (total>=AC_PERS_LIMITS.totalPerDay) return fail_('capacity_reached');
+  if (mine>=AC_PERS_LIMITS.emailPerDay) return fail_('too_many_requests');
+  var cache=CacheService.getScriptCache(), ukey='persua_'+mode+'_'+uaHash, uaState=null;
+  if (uaHash) {
+    var raw=String(cache.get(ukey)||'').split('|'), exp=Number(raw[1]);
+    uaState=(raw.length===2&&exp>nowMs)?{n:Number(raw[0])||0,exp:exp}:{n:0,exp:nowMs+3600000};
+    if (uaState.n>=AC_PERS_LIMITS.uaPerHour) return fail_('too_many_requests');
+  }
+  var s=c.scores, p=c.pcts;
+  // append_ writes only the columns each sheet defines (the free sheet has no Norm or IpHash column).
+  append_(m.sheet,{Timestamp:now_(),Name:c.name,Email:c.email,Lang:c.lang,E:s.E,A:s.A,C:s.C,ES:s.ES,O:s.O,
+    PctE:p.E,PctA:p.A,PctC:p.C,PctES:p.ES,PctO:p.O,Norm:AC_PERS_NORM,Norm4:AC_PERS_NORM4,AnswersJson:JSON.stringify(c.answers),IpHash:ipHash,UaHash:uaHash});
+  var id=String(sh.getLastRow());
+  if (uaState) cache.put(ukey,(uaState.n+1)+'|'+uaState.exp,Math.max(1,Math.ceil((uaState.exp-nowMs)/1000)));
+  return {ok:true,id:id};
+}
+function submitPersonality_(mode,b,bodyLen) {
+  var v=persValidate_(b,bodyLen,mode);
+  if (v.error) {persRejectAudit_(mode,v.honeypot?'honeypot':v.error);return fail_(v.error);}
+  var res;
+  try {res=mutate_(function(){var r=persWrite_(v.clean,mode);persAudit_(mode,r.ok?'ok':'rejected:'+r.error,r.ok?r.id:'');return r;});}
+  catch(err) {persRejectAudit_(mode,'server_error');return fail_('request_failed');}
+  return res;
+}
 function doPost(e){
   try {
     if(!e||!e.postData||!e.postData.contents)return out_(fail_('empty_request'));
     var b=JSON.parse(e.postData.contents);
     var act0=String(b.action||'');
+    if(act0==='submitPersonalityPublic')return out_(submitPersonality_('full',b,e.postData.contents.length));
+    if(act0==='submitPersonalityFreePublic')return out_(submitPersonality_('free',b,e.postData.contents.length));
     if(act0==='requestAccessPublic')return out_(mutate_(function(){return requestAccessPublic_(b);}));
     if(act0==='accessStatus')return out_(accessStatusPublic_(b));
-    if(act0==='submitPersonalityPublic')return out_(mutate_(function(){return submitPersonalityPublic_(b,50,'full');}));
-    if(act0==='submitPersonalityFreePublic')return out_(mutate_(function(){return submitPersonalityPublic_(b,20,'free');}));
     var u=auth_(b.id_token,true),act=String(b.action||'');
     if(act==='ping')return out_({ok:true,role:u.role,state:u.state,name:u.name,email:u.email,backend:AC_VERSION,maxJobs:AC_MAX_JOBS,maxCandidates:AC_MAX_CANDIDATES});
     if(act==='requestAccess')return out_(mutate_(function(){return requestAccess_(u,b);}));
